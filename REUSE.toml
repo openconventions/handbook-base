@@ -13,6 +13,7 @@ path = [
   "scripts/**",
   "src/**",
   "tests/**",
+  "tools/**",
   "flake.nix",
   "flake.lock",
   "VERSION",

@@ -12,3 +12,5 @@ All notable changes to this repository are documented here. The format follows
 - Specification 0.1.0 (draft): rules, profiles, deviations, releases.
 - JSON Schemas v1 for rules, profiles, deviations and release manifests; the pack catalogue.
 - Offline validation of every specification example against its schema.
+- `tools/oc_release.py`: manifest, `SHA256SUMS`, offline verification and deterministic ZIP of a
+  release, shared by every base.

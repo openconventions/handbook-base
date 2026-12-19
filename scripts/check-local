@@ -6,3 +6,5 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 python3 scripts/validate_examples.py
 nixfmt --check flake.nix
+
+python3 -m unittest discover -s tests -q
