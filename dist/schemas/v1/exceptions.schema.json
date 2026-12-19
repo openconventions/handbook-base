@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openconventions.github.io/handbook-base/schemas/v1/exceptions.schema.json",
+  "title": "Deviations of an organisation",
+  "description": "exceptions.toml of an organisation's handbook repository, parsed to JSON: explanations for SHOULD rules and exceptions for MUST rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "ruleId": {
+      "type": "string",
+      "pattern": "^(X-)?[A-Z]{2,6}-[1-9][0-9]*$"
+    },
+    "scope": {
+      "oneOf": [
+        {
+          "const": "*"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "sentence": {
+      "type": "string",
+      "minLength": 12
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "properties": {
+    "explanation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "scope",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "$ref": "#/$defs/ruleId"
+          },
+          "scope": {
+            "$ref": "#/$defs/scope"
+          },
+          "reason": {
+            "$ref": "#/$defs/sentence"
+          }
+        }
+      }
+    },
+    "exception": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "revision",
+          "scope",
+          "reason",
+          "risk",
+          "mitigation",
+          "approver",
+          "granted",
+          "expires"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "$ref": "#/$defs/ruleId"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "scope": {
+            "$ref": "#/$defs/scope"
+          },
+          "reason": {
+            "$ref": "#/$defs/sentence"
+          },
+          "risk": {
+            "$ref": "#/$defs/text"
+          },
+          "mitigation": {
+            "$ref": "#/$defs/text"
+          },
+          "approver": {
+            "type": "string",
+            "minLength": 1
+          },
+          "granted": {
+            "type": "string",
+            "format": "date"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date"
+          },
+          "target": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    }
+  }
+}

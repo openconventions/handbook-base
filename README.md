@@ -8,18 +8,34 @@ every repository of the organisation follows.
 deviate from any rule: from a `SHOULD` rule with a reason, from a `MUST` rule only through a
 registered, time-limited exception.
 
-> Status: draft 0.1.0. The specification and schemas exist; the catalogue and the build tool
-> follow.
+> Status: draft 0.1.0. The specification, the schemas, a seed catalogue of general rules and the
+> build tool exist; the catalogue grows towards the first release.
 
 ## Quick start for an organisation
 
-1. Create a repository `handbook` and vendor this base into `external/handbook-base/`, pinned to a
-   tag.
-2. Write `handbook.toml`: language, packs, parameters
-   ([profiles](spec/profiles.md)).
+1. Create a repository `handbook` and vendor the `dist/` folder of a tag of this base into
+   `external/handbook-base/`.
+2. Write `handbook.toml`: language, packs, parameters, the release name and version
+   ([profiles](spec/profiles.md)). Own rules go to `rules/<family>/X-<FAMILY>-<n>.<lang>.md`.
 3. Record deviations in `exceptions.toml` ([deviations](spec/deviations.md)).
-4. Build and release the handbook; every other repository vendors that release into
-   `external/handbook/`.
+4. Check and build the handbook release, and commit `dist/`:
+
+   ```sh
+   python3 external/handbook-base/tools/handbook.py check .
+   python3 external/handbook-base/tools/handbook.py build . --out dist
+   ```
+
+5. Tag the release. Every other repository vendors its `dist/` into `external/handbook/`, links
+   `external/handbook/agents/handbook.md` to `.agents/handbook.md` and lists its deviations in
+   `AGENTS.md`.
+6. Audit the organisation with every release:
+
+   ```sh
+   python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot > conformance.md
+   ```
+
+The tool needs Python 3.11 or later with `jsonschema`. A complete example organisation lives in
+[`tests/fixtures/example-co/`](tests/fixtures/example-co/).
 
 ## Documentation
 
@@ -31,6 +47,8 @@ registered, time-limited exception.
 | deviate from a rule | [spec/deviations.md](spec/deviations.md) |
 | publish a release or choose a version number | [spec/releases.md](spec/releases.md) |
 | see the packs and areas | [catalog/catalog.toml](catalog/catalog.toml) |
+| read the rules | [catalog/rules/](catalog/rules/) |
+| work on this repository | [AGENTS.md](AGENTS.md) |
 
 ## Licence
 

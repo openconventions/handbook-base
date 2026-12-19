@@ -8,11 +8,12 @@ organisation builds from them (handbook, brand, design system).
 - A release MUST be a tag `vX.Y.Z` (a pre-release `vX.Y.Z-<label>` is allowed) whose `dist/` folder
   is the only contract with consumers.
 - `dist/manifest.json` MUST validate against [`manifest.schema.json`](../schemas/v1/manifest.schema.json)
-  and list every file of `dist/` (except itself) with its SHA-256.
+  and list every file of `dist/` with its SHA-256 and size, except itself and `SHA256SUMS`,
+  which is derived from it.
 - Files that must be executable MUST be listed under `executable`; the list MAY be empty but MUST
   be present.
-- `dist/SHA256SUMS` SHOULD repeat the hashes in the format of `sha256sum`, so anyone can verify a
-  release without tooling.
+- `dist/SHA256SUMS` SHOULD repeat the hashes in the format of `sha256sum`, including
+  `manifest.json`, so anyone can verify a release without tooling; if present, it MUST match.
 - A consumer SHOULD verify the vendored files against the manifest offline, without access to the
   source repository.
 

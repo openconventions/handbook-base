@@ -1,0 +1,38 @@
+# Labels of a built handbook in German, a translation of en.toml.
+
+managed = "Verwaltet vom Handbuch-Build von {organisation} ({release} {version}). Diese Datei nicht bearbeiten; stattdessen das Handbuch-Repo ändern."
+
+short = "Kurz"
+rule = "Regel"
+why = "Warum"
+example = "Beispiel"
+amendment = "Ergänzung von {organisation}"
+applies_to = "Gilt für"
+deprecated = "Veraltet; ersetzt durch {replaced_by}."
+
+handbook = "Handbuch von {organisation}"
+handbook_intro = "Der Kern des Handbuchs für Agents: die Kernregeln im vollen Wortlaut und eine Zeile für jede weitere Regel. Lies vor der Arbeit in einem Bereich seine Datei; Pfade sind relativ zum Wurzelverzeichnis des Repos. Die Abweichungen der Organisation stehen in `{deviations}`."
+core_rules = "Kernregeln"
+other_rules = "Weitere Regeln"
+full_text = "Volltext: `{path}`"
+
+own_area = "Eigene Regeln"
+
+deviations = "Abweichungen von {organisation} vom Katalog"
+deviations_intro = "Einen Parameter zu setzen oder eine erweiterbare Regel zu ergänzen ist keine Abweichung und steht nicht hier."
+exceptions = "Ausnahmen"
+explanations = "Begründungen"
+none = "Keine."
+scope = "Geltungsbereich"
+scope_all = "die ganze Organisation"
+reason = "Grund"
+risk = "Risiko"
+mitigation = "Gegenmaßnahme"
+approver = "Genehmigt von"
+granted = "Erteilt"
+expires = "Läuft ab"
+target = "Eingehalten ab"
+revision = "Erteilt für Revision"
+no_longer_counts = "Gilt nicht mehr: erteilt für Revision {granted}, die Regel ist bei Revision {current}."
+
+repository_deviations = "Abweichungen vom Handbuch"

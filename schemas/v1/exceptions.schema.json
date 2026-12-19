@@ -29,6 +29,10 @@
     "sentence": {
       "type": "string",
       "minLength": 12
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
     }
   },
   "properties": {
@@ -86,10 +90,10 @@
             "$ref": "#/$defs/sentence"
           },
           "risk": {
-            "$ref": "#/$defs/sentence"
+            "$ref": "#/$defs/text"
           },
           "mitigation": {
-            "$ref": "#/$defs/sentence"
+            "$ref": "#/$defs/text"
           },
           "approver": {
             "type": "string",

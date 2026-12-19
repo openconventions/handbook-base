@@ -1,0 +1,29 @@
+# Deviations of Example Co: one valid exception, one expired exception, one explanation.
+
+[[exception]]
+rule = "AGT-4"
+revision = 1
+scope = ["deploy-bot"]
+reason = "The repository's only purpose is the automated deployment of the static website."
+risk = "A faulty merge reaches the live website without a separate release step."
+mitigation = "Branch protection with a required preview check; a rollback is one revert."
+approver = "Owner"
+granted = 2026-02-01
+expires = 2027-02-01
+
+[[exception]]
+rule = "SEC-2"
+revision = 1
+scope = ["legacy-*"]
+reason = "The old shop export still contains customer e-mail addresses in its test data."
+risk = "Personal data spreads with every clone of the repository."
+mitigation = "The repository is private and readable by two people only."
+approver = "Owner"
+granted = 2025-03-01
+expires = 2026-03-01
+target = 2026-02-01
+
+[[explanation]]
+rule = "DOC-7"
+scope = ["website"]
+reason = "Decisions for the website live in the issue tracker of the agency that builds it."

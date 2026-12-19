@@ -7,6 +7,7 @@
   "required": [
     "standard",
     "organisation",
+    "release",
     "packs"
   ],
   "additionalProperties": false,
@@ -39,7 +40,7 @@
         },
         "version": {
           "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
         },
         "language": {
           "type": "string",
@@ -62,6 +63,26 @@
         "repositories": {
           "type": "string",
           "format": "uri"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "description": "The handbook release this profile builds: its manifest name and version.",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+$",
+          "description": "<owner>/<repository>, as in the release manifest."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
         }
       }
     },

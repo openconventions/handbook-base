@@ -13,14 +13,20 @@ Setting a parameter is never a deviation.
 
 ## Explanations
 
-An explanation MUST name the rule ID and give a reason of at least one full sentence. In a
-repository it is a list item under "Deviations from the handbook" in `AGENTS.md`:
+An explanation MUST name the rule ID and give a reason of at least one full sentence: at least two
+words and twelve characters, ending with a full stop, question mark or exclamation mark. In a
+repository it is a list item `- ID: reason` under the heading "Deviations from the handbook" in
+`AGENTS.md`, or under that heading in the handbook's language (the label `repository_deviations`
+of `locales/`); case does not matter. A reason may continue on indented lines.
 
 ```markdown
 ## Deviations from the handbook
 
 - DOC-7: Decisions live in the issue tracker of the client, who owns them.
 ```
+
+The same list names `MUST` rules the repository does not follow; each of them needs a valid
+exception in the organisation's handbook whose scope covers the repository.
 
 For the whole organisation it is an `[[explanation]]` entry with `rule`, `scope` and `reason` in
 `exceptions.toml` of the handbook repository.
@@ -62,10 +68,14 @@ scope = ["client-*"]
 reason = "Decisions for client projects live in the client's own tracker."
 ```
 
-- `expires` MUST NOT be later than `granted` plus `settings.exception_max_months` of the profile
-  (default 12).
+- An exception counts from `granted` to `expires`. `expires` MUST be later than `granted` and
+  MUST NOT be later than `granted` plus `settings.exception_max_months` of the profile (default 12).
+- `reason` MUST be at least one full sentence; `risk` and `mitigation` MUST NOT be empty.
 - An exception stops counting when the rule's `revision` is higher than the one recorded; it
-  counts again once someone has reviewed it and recorded the new revision.
+  counts again once someone has reviewed it and recorded the new revision. A recorded revision
+  higher than the rule's is an error.
+- Explanations name `SHOULD` rules and exceptions name `MUST` rules of the handbook; any other
+  entry is an error. Scopes are repository names or globs matched against them.
 
 ## Audit and conformance report
 
@@ -76,3 +86,12 @@ The audit:
   match any repository or rule.
 - SHOULD produce a conformance report with every release of the handbook: the catalogue version,
   the packs, every deviation with its reason, and the exceptions with their expiry.
+
+The reference implementation (`handbook.py audit`, see [profiles](profiles.md#reference-implementation))
+also audits the repositories it is given: it reads the deviations in each `AGENTS.md` and checks
+that every repository pins a handbook release that verifies against its manifest (rule `AGT-3`).
+It reports as errors: expired exceptions, exceptions for an outdated revision, unknown rule IDs,
+reasons shorter than a sentence, `MUST` deviations without a valid exception, and a missing,
+foreign or modified handbook release. It reports as warnings: entries that match none of the
+audited repositories and a pinned release whose version differs from the profile. It exits
+non-zero when there is an error.

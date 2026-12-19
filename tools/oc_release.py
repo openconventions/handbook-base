@@ -4,7 +4,9 @@ Python standard library only. Functions:
 
 - write_manifest(dist, name, version, standard=None, executable=(), extra=None, image_sizes=True)
 - write_sha256sums(dist)
-- verify(dist) -> list of problems (offline: manifest, hashes, sizes, executable bits, no strays)
+- verify(dist) -> list of problems (offline: manifest, hashes, sizes, executable bits, no strays,
+  SHA256SUMS)
+- replace_problem(out, name) -> why out may not be replaced by a release called name, or None
 - deterministic_zip(dist, out, top) -> Path
 
 Command line:
@@ -66,15 +68,44 @@ def write_manifest(dist, name, version, standard=None, executable=(), extra=None
     return manifest
 
 
-def write_sha256sums(dist):
-    """Writes dist/SHA256SUMS in the format of sha256sum, including manifest.json."""
-    dist = Path(dist)
+def _sums_text(dist: Path) -> str:
     lines = [
         f"{_sha256(path)}  {path.relative_to(dist).as_posix()}"
         for path in sorted(dist.rglob("*"))
         if path.is_file() and path.relative_to(dist).as_posix() != SUMS
     ]
-    (dist / SUMS).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "\n".join(lines) + "\n"
+
+
+def write_sha256sums(dist):
+    """Writes dist/SHA256SUMS in the format of sha256sum, including manifest.json."""
+    dist = Path(dist)
+    (dist / SUMS).write_text(_sums_text(dist), encoding="utf-8")
+
+
+def replace_problem(out, name):
+    """Why the folder out may not be replaced by a release called name, or None if it may.
+
+    A missing or empty folder may be replaced, and so may an earlier release of the same name.
+    Anything else (a file, a foreign release, a folder of other files) is refused.
+    """
+    out = Path(out)
+    if out.is_symlink():
+        return f"{out} is a symbolic link; give the folder itself"
+    if not out.exists():
+        return None
+    if not out.is_dir():
+        return f"{out} is not a folder"
+    if not any(out.iterdir()):
+        return None
+    try:
+        manifest = json.loads((out / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return f"{out} is not empty and holds no release; refusing to replace it"
+    found = manifest.get("name") if isinstance(manifest, dict) else None
+    if found != name:
+        return f"{out} holds the release '{found}', not '{name}'; refusing to replace it"
+    return None
 
 
 def verify(dist):
@@ -83,9 +114,11 @@ def verify(dist):
     problems = []
     try:
         manifest = json.loads((dist / MANIFEST).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, ValueError) as error:
         return [f"{dist}: no readable {MANIFEST}: {error}"]
-    listed = manifest.get("files", {})
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict):
+        return [f"{dist}: {MANIFEST} has no files table"]
+    listed = manifest["files"]
     present = {p.relative_to(dist).as_posix() for p in _files(dist)}
     for rel in sorted(set(listed) - present):
         problems.append(f"{rel}: listed but missing")
@@ -93,13 +126,27 @@ def verify(dist):
         problems.append(f"{rel}: present but not listed")
     for rel in sorted(set(listed) & present):
         entry = listed[rel]
-        digest = entry["sha256"] if isinstance(entry, dict) else entry
-        if _sha256(dist / rel) != digest:
+        if not isinstance(entry, dict) or not isinstance(entry.get("sha256"), str):
+            problems.append(f"{rel}: the manifest entry has no sha256")
+            continue
+        if _sha256(dist / rel) != entry["sha256"]:
             problems.append(f"{rel}: content differs from the manifest")
-    for rel in manifest.get("executable", []):
+        elif "bytes" in entry and entry["bytes"] != (dist / rel).stat().st_size:
+            problems.append(f"{rel}: size differs from the manifest")
+    executable = manifest.get("executable")
+    if not isinstance(executable, list):
+        problems.append(f"{MANIFEST}: executable is missing or not a list")
+        executable = []
+    for rel in executable:
+        if not isinstance(rel, str) or rel not in listed:
+            problems.append(f"{MANIFEST}: executable entry {rel!r} is not a file of the release")
+            continue
         path = dist / rel
         if not path.is_file() or not path.stat().st_mode & stat.S_IXUSR:
             problems.append(f"{rel}: must be executable")
+    sums = dist / SUMS
+    if sums.is_file() and sums.read_text(encoding="utf-8") != _sums_text(dist):
+        problems.append(f"{SUMS}: does not match the files of the release")
     return problems
 
 

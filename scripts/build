@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Builds dist/, the release of handbook-base that organisations vendor (spec/releases.md):
+# the catalogue, the locales, the schemas and the tools, with manifest.json and SHA256SUMS.
+# Usage: scripts/build [out-dir]   (default: dist/ of this repository; a relative out-dir is
+# relative to the current folder)
+set -euo pipefail
+out="$(realpath -m "${1:-$(dirname "${BASH_SOURCE[0]}")/../dist}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+name="openconventions/handbook-base"
+catalogue="$(python3 -c 'import tomllib; print(tomllib.load(open("catalog/catalog.toml", "rb"))["version"])')"
+if [ "$catalogue" != "$(cat VERSION)" ]; then
+  echo "build: VERSION is $(cat VERSION), but catalog/catalog.toml says $catalogue" >&2
+  exit 1
+fi
+if ! problem="$(python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, "tools"); import oc_release; p = oc_release.replace_problem(sys.argv[1], sys.argv[2]); print(p or ""); sys.exit(1 if p else 0)' "$out" "$name")"; then
+  echo "build: $problem" >&2
+  exit 1
+fi
+rm -rf "$out"
+mkdir -p "$out/tools"
+cp -R catalog locales schemas "$out/"
+cp tools/handbook.py tools/oc_release.py "$out/tools/"
+find "$out" -type d -exec chmod 755 {} +
+find "$out" -type f -exec chmod 644 {} +
+chmod 755 "$out/tools/handbook.py"
+
+python3 - "$out" "$(cat VERSION)" <<'PY'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, "tools")
+import oc_release
+
+dist, version = sys.argv[1], sys.argv[2]
+oc_release.write_manifest(dist, "openconventions/handbook-base", version, executable=["tools/handbook.py"])
+oc_release.write_sha256sums(dist)
+problems = oc_release.verify(dist)
+for problem in problems:
+    print(problem, file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+echo "build: $out: openconventions/handbook-base $(cat VERSION)"

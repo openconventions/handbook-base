@@ -59,6 +59,45 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("logo/a-2.png: listed but missing", problems)
         self.assertIn("hook: must be executable", problems)
 
+    def test_verify_reports_a_broken_manifest_instead_of_failing(self):
+        self.build()
+        manifest = json.loads((self.dist / "manifest.json").read_text())
+        del manifest["files"]["logo/a.svg"]["sha256"]
+        manifest["files"]["hook"]["bytes"] = 1
+        (self.dist / "manifest.json").write_text(json.dumps(manifest))
+        problems = "\n".join(oc_release.verify(self.dist))
+        self.assertIn("logo/a.svg: the manifest entry has no sha256", problems)
+        self.assertIn("hook: size differs", problems)
+        self.assertIn("SHA256SUMS: does not match", problems)
+        (self.dist / "manifest.json").write_text("[]")
+        self.assertIn("has no files table", "\n".join(oc_release.verify(self.dist)))
+
+    def test_verify_reports_broken_executable_entries_and_changed_sums(self):
+        self.build()
+        manifest = json.loads((self.dist / "manifest.json").read_text())
+        manifest["executable"] = [1, "../../outside"]
+        (self.dist / "manifest.json").write_text(json.dumps(manifest))
+        problems = "\n".join(oc_release.verify(self.dist))
+        self.assertIn("executable entry 1 is not a file", problems)
+        self.assertIn("executable entry '../../outside' is not a file", problems)
+        del manifest["executable"]
+        (self.dist / "manifest.json").write_text(json.dumps(manifest))
+        self.assertIn("executable is missing", "\n".join(oc_release.verify(self.dist)))
+        self.build()
+        (self.dist / "SHA256SUMS").write_text("0  hook\n")
+        self.assertEqual(oc_release.verify(self.dist), ["SHA256SUMS: does not match the files of the release"])
+
+    def test_replace_problem(self):
+        self.assertIsNone(oc_release.replace_problem(self.dist.parent / "new", "example-co/brand"))
+        self.assertIn("holds no release", oc_release.replace_problem(self.dist, "example-co/brand"))
+        self.build()
+        self.assertIsNone(oc_release.replace_problem(self.dist, "example-co/brand"))
+        self.assertIn("holds the release", oc_release.replace_problem(self.dist, "example-co/other"))
+        self.assertIn("not a folder", oc_release.replace_problem(self.dist / "hook", "example-co/brand"))
+        link = self.dist.parent / "link"
+        link.symlink_to(self.dist)
+        self.assertIn("symbolic link", oc_release.replace_problem(link, "example-co/brand"))
+
     def test_sha256sums_matches_sha256sum(self):
         self.build()
         result = subprocess.run(

@@ -9,9 +9,12 @@ of `+++`. The English file is canonical; every other language is a translation o
 catalog/rules/<family>/<ID>.<lang>.md     e.g. catalog/rules/sec/SEC-4.en.md
 ```
 
+The folder is the family in lower case; `<lang>` is a BCP 47 language tag.
+
 The front matter of the canonical file MUST validate against
 [`rule.schema.json`](../schemas/v1/rule.schema.json). A translation MUST repeat `id` and
-`revision` and MAY repeat `title` and `short`; all other fields come from the canonical file.
+`revision` and MAY repeat `title` and `short`; it MUST NOT carry other fields, which come from the
+canonical file.
 
 <!-- validate: rule.schema.json -->
 ```toml
@@ -20,11 +23,10 @@ id = "SEC-4"
 pack = "core"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 3
+revision = 1
 status = "active"
 title = "Material from live systems"
-short = "Material from live systems or customers lives outside the repository in {{private_dir}}."
-checks = ["sec-private-dir"]
+short = "Material from live systems or customers lives outside the repository in `{{private_dir}}`."
 
 [params.private_dir]
 description = "Folder for material that never enters a repository, relative to the repository."
@@ -44,8 +46,9 @@ default = "../_private/<repo>/"
 …
 ```
 
-The body MUST contain the sections `## Rule` and `## Why`, and MAY contain `## Example`. These
-headings are markers in every language; a build replaces them with localised labels.
+The body MUST contain the sections `## Rule` and `## Why`, and MAY contain `## Example`; it has no
+other second-level sections and no text before the first one. These headings are markers in every
+language; a build replaces them with localised labels.
 
 ## Fields
 
@@ -80,12 +83,21 @@ headings are markers in every language; a build replaces them with localised lab
 
 ## Parameters
 
-A rule MAY declare parameters and use them as `{{name}}` in `short` and in its body. Only declared
-parameters may be used; there is no other templating. Setting a parameter is configuration, not a
-deviation.
+A rule MAY declare parameters and use them as `{{name}}` in `title`, `short` and its body, in the
+canonical file and in translations. Only declared parameters may be used, and an unknown one is an
+error; there is no other templating. A `default` MUST be one of the `enum` values if the
+parameter has any. Parameters share one namespace across the catalogue and the own rules: two
+rules that use the same name mean the same value, so they MUST declare the same `default` and
+`enum`. Setting a parameter is configuration, not a deviation.
 
 ## Translations
 
 - A translation MUST carry the same `revision` as the canonical file; a build MUST fail if it does
   not, so no translation silently describes an older meaning.
 - A missing translation falls back to English, and the build reports it.
+
+## Status
+
+The build takes rules whose `status` is `active` or `deprecated`; a `deprecated` rule MUST name
+its successor in `replaced_by`. `draft` and `retired` rules are not part of a handbook, and
+nothing in a profile may refer to them.

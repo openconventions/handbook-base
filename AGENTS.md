@@ -8,7 +8,12 @@ format and catalogue that organisations inherit.
 Tools come from the Nix dev shell (`nix develop` or direnv).
 
 - `scripts/check` – the check gate: licences (REUSE), EditorConfig, Markdown, links and anchors,
-  typos, JSON Schemas. Green before every commit.
+  typos, JSON Schemas, the catalogue, the unit tests and the freshness of `dist/`. Green before
+  every commit.
+- `scripts/build` – rebuilds `dist/`, the release organisations vendor. Run it after changing
+  `catalog/`, `locales/`, `schemas/` or `tools/`, and commit the result.
+- `python3 tools/handbook.py check|build|audit` – the handbook tool; see
+  [spec/profiles.md](spec/profiles.md#reference-implementation).
 
 ## Hard rules
 
@@ -20,7 +25,8 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
 - Schemas under `schemas/v1/` are a contract: a breaking change needs `schemas/v2/` and a major
   version. `$id` URLs never change.
 - Rule IDs are never reused or renumbered; a rule on a different subject gets a new ID, a refined
-  or tightened rule a new `revision`.
+  or tightened rule a new `revision`. The only exception is one compaction of the IDs before the
+  first release, decided in the project handbook (decision 0019).
 - Requirements are phrased as outcomes, not as tools; tools appear only as the reference
   implementation.
 - Every change goes into `CHANGELOG.md` under "Unreleased".

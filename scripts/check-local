@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
 # Checks of this repository beyond the shared gate: the specification's examples against their
-# schemas (offline), every TOML and JSON file parses, Nix formatting.
+# schemas (offline), every TOML and JSON file parses, Nix formatting, the catalogue and the
+# example organisation, the unit tests, and that dist/ matches a fresh build.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 python3 scripts/validate_examples.py
 nixfmt --check flake.nix
 
+python3 tools/handbook.py check tests/fixtures/example-co/handbook
 python3 -m unittest discover -s tests -q
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+scripts/build "$tmp/dist" >/dev/null
+if ! diff -r dist "$tmp/dist"; then
+  echo "dist/ is out of date: run scripts/build" >&2
+  exit 1
+fi
+python3 tools/oc_release.py verify dist

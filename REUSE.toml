@@ -1,7 +1,15 @@
 version = 1
 
 [[annotations]]
-path = ["**/*.md", "spec/**", "docs/**", "catalog/**"]
+path = [
+  "**/*.md",
+  "spec/**",
+  "docs/**",
+  "catalog/**",
+  "locales/**",
+  "dist/catalog/**",
+  "dist/locales/**",
+]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
@@ -14,6 +22,10 @@ path = [
   "src/**",
   "tests/**",
   "tools/**",
+  "dist/schemas/**",
+  "dist/tools/**",
+  "dist/manifest.json",
+  "dist/SHA256SUMS",
   "flake.nix",
   "flake.lock",
   "VERSION",
@@ -23,6 +35,7 @@ path = [
   ".envrc",
   ".markdownlint-cli2.yaml",
   ".editorconfig-checker.json",
+  ".typos.toml",
   ".claude/**",
   "REUSE.toml",
 ]
