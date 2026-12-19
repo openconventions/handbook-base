@@ -1,0 +1,98 @@
+# The catalogue: packs, their rule families and the areas the build writes one file for.
+# Rules themselves live in catalog/rules/<family>/<ID>.<lang>.md (rules.md of the spec).
+
+version = "0.1.0"
+languages = ["en", "de"]
+canonical = "en"
+
+# IDs that are never assigned again, with their reason.
+retired = []
+
+[packs.core]
+description = "Every organisation and every repository."
+families = ["PRE", "AGT", "WORK", "SEC", "DOC", "REPO"]
+
+[packs.software]
+description = "Repositories with code: review, tests, style, dependencies, commits."
+families = ["CODE", "GIT", "DEP"]
+
+[packs.release]
+description = "Repositories that publish versions."
+families = ["REL", "CI"]
+
+[packs.ops]
+description = "Organisations that operate services."
+families = ["ENV"]
+
+[packs.ui]
+description = "Products with a user interface."
+families = ["UI"]
+
+[packs.brand]
+description = "Repositories that use a brand release."
+families = ["BRAND"]
+
+[packs.oss]
+description = "Public repositories."
+families = ["OSS"]
+
+[packs.data]
+description = "Research data and datasets."
+families = ["DATA"]
+
+# Areas: one agents/<key>.md and one docs/<key>.md per area, English keys in every language.
+[areas.agents]
+families = ["PRE", "AGT"]
+title = { en = "Agents and permissions", de = "Agents und Befugnisse" }
+
+[areas.working]
+families = ["WORK"]
+title = { en = "Way of working", de = "Arbeitsweise" }
+
+[areas.security]
+families = ["SEC"]
+title = { en = "Security and data", de = "Sicherheit und Daten" }
+
+[areas.documentation]
+families = ["DOC"]
+title = { en = "Documentation", de = "Dokumentation" }
+
+[areas.repositories]
+families = ["REPO"]
+title = { en = "Repositories", de = "Repos" }
+
+[areas.code]
+families = ["CODE"]
+title = { en = "Code and checks", de = "Code und Prüfen" }
+
+[areas.git]
+families = ["GIT"]
+title = { en = "Git", de = "Git" }
+
+[areas.dependencies]
+families = ["DEP"]
+title = { en = "Dependencies", de = "Abhängigkeiten" }
+
+[areas.releases]
+families = ["REL", "CI"]
+title = { en = "Releases and CI", de = "Releases und CI" }
+
+[areas.environments]
+families = ["ENV"]
+title = { en = "Operation and environments", de = "Betrieb und Umgebungen" }
+
+[areas.user-interfaces]
+families = ["UI"]
+title = { en = "User interfaces", de = "Oberflächen" }
+
+[areas.brand]
+families = ["BRAND"]
+title = { en = "Brand", de = "Marke" }
+
+[areas.open-source]
+families = ["OSS"]
+title = { en = "Open source", de = "Open Source" }
+
+[areas.data]
+families = ["DATA"]
+title = { en = "Research data", de = "Forschungsdaten" }
