@@ -67,9 +67,12 @@ Everything here has a default; add it when the organisation needs it
 | --- | --- | --- |
 | More packs, parameter values (`git_autonomy`, folders) | `handbook.toml` | [profiles](spec/profiles.md#profile-file) |
 | Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](spec/profiles.md#own-rules) |
-| Text added to an extensible rule | `[[amend]]` in `handbook.toml` | [amendments](spec/profiles.md#amendments) |
+| Text added to an extensible rule, or a wider scope of a catalogue rule | `[[amend]]` in `handbook.toml` | [amendments](spec/profiles.md#amendments) |
+| How the agents' core and the pages for people look (short core, budget, emojis, local links) | `[settings]` in `handbook.toml` | [two audiences](spec/profiles.md#two-audiences) |
+| Retired own IDs | `[[retired]]` in `handbook.toml` | [profile file](spec/profiles.md#profile-file) |
 | Own labels, languages and translations | `locales/`, `translations/` | [own languages](spec/profiles.md#own-languages-and-translations) |
-| Own kit components, replacing a catalogue one | `kit/x-<id>/` | [kit](spec/kit.md) |
+| Own kit components, replacing a catalogue one, or leaving one out | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](spec/kit.md) |
+| Own checks that the audit runs in every repository | `kit/x-<id>/` of kind `check` | [checks](spec/kit.md#checks) |
 | Deviations of the organisation | `exceptions.toml` | [deviations](spec/deviations.md) |
 
 ## Repositories follow the handbook
@@ -125,7 +128,8 @@ nothing else and its hints and the adoption skill point into it.
 | publish a release or choose a version number | [releases][releases] of common |
 | read the tools' findings and exit codes | [tooling][tooling] of common |
 | see how every base is extended | the [extension model][extension-model] of common, [spec/README.md](spec/README.md#extension-model) |
-| ship skills, templates or configuration with the handbook | [spec/kit.md](spec/kit.md) |
+| ship skills, templates, configuration or checks with the handbook | [spec/kit.md](spec/kit.md) |
+| move an existing handbook onto the bases | [references/migrate.md](skills/adopt-open-conventions/references/migrate.md) of the skill |
 | see the packs and areas | [catalog/catalog.toml](catalog/catalog.toml) |
 | read the rules | [catalog/rules/](catalog/rules/) |
 | see the kit components | [kit/](kit/) |

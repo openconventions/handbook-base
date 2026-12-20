@@ -13,8 +13,10 @@ the organisation then vendors the organisation's releases. You make the choices 
 the tools prove the result. The terms are defined in the [glossary][common-glossary]; use
 them as defined there (placement, repository kind, kit component, asset kind …).
 
-Use this skill for three jobs: **adopt** (nothing exists yet), **update** (a vendored release
-has a new version) and **check** (run the checks and the audit, fix the findings).
+Use this skill for four jobs: **adopt** (nothing exists yet), **migrate** (the organisation has a
+handbook of its own and moves it onto the bases: follow
+[references/migrate.md](references/migrate.md) as well), **update** (a vendored release has a new
+version) and **check** (run the checks and the audit, fix the findings).
 
 ## Requirements
 
@@ -88,7 +90,9 @@ Follow the reference of each base in this order, each with its exact commands:
 3. [references/design-system.md](references/design-system.md), if it has a design system.
 
 Fill in what the skeletons leave open (parameters, own rules, deviations, artwork) only with the
-people's answers, and run the checks after each change.
+people's answers, and run the checks after each change. Give every rule its level and scope as
+[levels and scope][levels-and-scope] says: `SHOULD` and `all` by default, `MUST` or a narrower
+scope only where the people confirm it.
 
 ## Read the findings
 
@@ -142,5 +146,6 @@ major version, `### Migration`).
   prove the result.
 
 [common-glossary]: ../../external/common/spec/glossary.md
+[levels-and-scope]: ../../spec/rules.md#levels-and-scope
 [common-releases-versioning]: ../../external/common/spec/releases.md#versioning
 [common-tooling]: ../../external/common/spec/tooling.md

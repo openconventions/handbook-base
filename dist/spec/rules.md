@@ -68,11 +68,32 @@ language; a build replaces them with localised labels.
 | `replaced_by` | no | IDs that replace a deprecated or retired rule. |
 | `core` | no | `true` if the full text belongs in the agents' core file. |
 | `extensible` | no | `true` if an organisation may add text to the rule without it counting as a deviation. |
-| `checks` | no | Keys of automated checks that test this rule. |
+| `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values. |
 | `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
 | `review_by` | no | Date by which the rule should be reviewed. |
 | `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning][common-releases-versioning] requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
+
+## Levels and scope
+
+The level says what a deviation needs ([deviations](deviations.md)), so it decides how much
+work the rule causes; `applies_to` decides where it causes it. For the catalogue and for an
+organisation that writes down its existing rules, comply or explain applies:
+
+- `SHOULD` is the default. It asks for the rule and lets a repository depart with a reason, which
+  covers most rules of a way of working.
+- `MUST` only where not following the rule clearly causes harm that is hard to undo: leaked
+  secrets or personal data, a deployment or a message to people without an instruction, lost
+  records that the law or the organisation's statutes require. A text that already allows
+  exceptions ("as a rule", "where possible") is a `SHOULD` rule.
+- `MAY` for an allowed option that people should know about; it needs no deviation and is rare.
+- `applies_to` stays `all` unless the rule makes no sense elsewhere, as when its text names the
+  repositories it is for ("repositories that deploy something", "public repositories"); then name
+  those kinds or that visibility. A rule that applies but is not followed needs a deviation, not a
+  narrower scope.
+
+When in doubt, choose `SHOULD` and `all`, and list the rules for which `MUST` or a narrower scope
+is still open as questions for the people who decide.
 
 ## IDs
 
@@ -91,12 +112,13 @@ language; a build replaces them with localised labels.
 
 A rule MAY declare parameters and use them as `{{name}}` in `title`, `short` and its body, in the
 canonical file and in translations. A parameter name consists of lower-case letters, digits and
-underscores and may have spaces inside the braces (`{{ name }}`); other text in double braces is
-not a parameter and stays as it is. Only declared parameters may be used, and an unknown one is an
-error; there is no other templating. A `default` MUST be one of the `enum` values if the
-parameter has any. Parameters share one namespace across the catalogue and the own rules: two
-rules that use the same name mean the same value, so they MUST declare the same `default` and
-`enum`. Setting a parameter is configuration, not a deviation.
+underscores and may have spaces inside the braces (`{{ name }}`); other text in double braces is not
+a parameter and stays as it is. Only declared parameters may be used, and an unknown one is an
+error; there is no other templating. One parameter is built in and declared by nobody:
+`{{release_version}}`, the version of the handbook release that the build writes. A `default` MUST
+be one of the `enum` values if the parameter has any. Parameters share one namespace across the
+catalogue and the own rules: two rules that use the same name mean the same value, so they MUST
+declare the same `default` and `enum`. Setting a parameter is configuration, not a deviation.
 
 ## Translations
 

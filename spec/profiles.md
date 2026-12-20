@@ -10,6 +10,8 @@ The handbook repository MUST contain `handbook.toml`, valid against
 [`handbook.schema.json`](../schemas/v1/handbook.schema.json), a file `VERSION` next to it with the
 version of the next release (`1.4.0`), the only place of that version, and a `CHANGELOG.md` with
 a section for that version ([changelog][common-releases-changelog]); `check` reports a missing one.
+It checks only the heading `## [<VERSION>]` and, for a major version, `### Migration`; category
+names of the organisation's own below a version are allowed.
 
 <!-- validate: handbook.schema.json -->
 ```toml
@@ -32,6 +34,25 @@ name = "example-co/handbook"         # name of the built release; its version is
 [settings]
 exception_max_months = 12
 
+[settings.core]
+form = "full"                        # or "short": one line for every rule
+examples = false                     # the Example sections stay in the area files
+max_lines = 250                      # optional budget that check enforces; also max_words
+
+[settings.agents]
+local_links = "text"                 # a local link becomes its text in the files for agents
+
+[settings.docs]
+emoji_style = "guided"               # emojis of the legend on the pages for people only
+emoji = { security = "🔒", deviations = "🧭", exceptions = "⏳", explanations = "💬", MUST = "❗" }
+
+[kit]
+deselect = ["editorconfig"]          # catalogue components the organisation leaves out
+
+[[retired]]
+id = "X-OPS-2"
+reason = "The server room is gone, and with it the rule."
+
 [params]
 private_dir = "../_private/<repo>/"
 git_autonomy = "local"
@@ -42,6 +63,10 @@ X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte" } }
 [[amend]]
 rule = "DEP-1"
 text = "Our preset also groups the CMS updates in one pull request."
+
+[[amend]]
+rule = "DEP-1"
+applies_to = { kind = ["code", "infra"], visibility = ["all"] }
 ```
 
 - `[standard].source` is the folder of the catalogue release, relative to the profile; it holds
@@ -59,7 +84,13 @@ text = "Our preset also groups the CMS updates in one pull request."
   `SPDX-FileCopyrightText` of the organisation's part.
 - `[release]` names the handbook release the build produces; the name and the version from
   `VERSION` go into its `manifest.json`.
-- `[settings]` holds settings of the standard itself, such as the longest allowed exception.
+- `[settings]` holds settings of the standard itself, such as the longest allowed exception, and
+  how the build writes for each audience ([two audiences](#two-audiences)).
+- `[kit].deselect` lists catalogue [kit components](kit.md) that the organisation leaves out of its
+  handbook, so no repository receives them; that is not a deviation. An own component is left out
+  by removing its folder.
+- `[[retired]]` lists own rule IDs that are no longer used, each with its reason of at least one
+  full sentence; no rule file is needed, and the ID is never assigned again.
 - `[params]` holds values for the parameters that rules declare and for the options of
   [kit components](kit.md). A value that nothing declares, or outside the declared `enum`, is an
   error.
@@ -108,8 +139,13 @@ text = "Our preset also groups the CMS updates in one pull request."
 
 If a rule is `extensible`, an organisation MAY add text to it with `[[amend]]`; the build appends
 the text to the rule's "Rule" section, marked as the organisation's addition. An amendment MUST
-NOT weaken the rule; anything that does is a [deviation](deviations.md). Amending a rule that is
-not `extensible` is an error.
+NOT weaken the rule; anything that does is a [deviation](deviations.md). Adding text to a rule
+that is not `extensible` is an error.
+
+An amendment MAY also give any rule of the catalogue a wider `applies_to` for the whole
+organisation, such as a rule for code that the organisation applies to infrastructure as well. It
+MUST keep every kind and visibility the rule applies to; a narrower scope is a deviation and an
+error here. The built rule, `rules.json` and the audit use the wider scope.
 
 ## Build output
 
@@ -130,6 +166,39 @@ The build MUST produce a release whose `dist/` contains at least:
 `<area>` file names are the English area keys of the catalogue in every language, so paths are the
 same in every organisation. Only areas with at least one rule get files.
 
+### Two audiences
+
+Files for agents (`agents/`) and pages for people (`docs/`) come from one text; the profile says
+where they differ:
+
+- **The agents' core** (`[settings.core]`): `form = "full"` (the default) writes the core rules in
+  full and one line for every other rule, `"short"` one line for every rule. `examples = false`
+  leaves the Example sections out of the core. `max_lines` and `max_words` are an optional budget:
+  `check` and `build` report a core that exceeds it as an error and note its size.
+- **Local links** (`[settings.agents]`): with `local_links = "text"`, a Markdown link to a local
+  file or anchor, such as `[the legend](documentation.md#x-doc-2)`, becomes its link text in the
+  files for agents, which read paths, not links. That holds for inline links, also with
+  parentheses in the target or a title, and for reference links (`[text][label]`, `[text][]`,
+  `[text]`) whose definition in the same file is local, which is then left out. Links with a
+  scheme (`https:`, `mailto:`), images, code spans of any length and code blocks stay as written;
+  a code span that runs over a line break is not recognised. The default `keep` leaves every link
+  as written.
+- **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
+  legend `emoji` into the title and every second-level heading of the pages it generates in
+  `docs/`, and nowhere else: an area page takes the emoji of its area key, a rule heading that of
+  its rule ID or else of its level (`MUST`, `SHOULD`, `MAY`), and `docs/deviations.md` those of
+  `deviations`, `exceptions` and `explanations`. With the default `none` the pages carry none.
+  Files for agents never carry emojis, so `check` reports an emoji in an own text that reaches
+  `agents/` as an error: in the title, short text, Rule or Example of an own rule or of an own
+  translation, in an amendment, in an explanation of `exceptions.toml`, in the title of an own area
+  and in an own label. An emoji in a Why section, which only the pages for people show, is a
+  warning, since emojis come from the legend, not from running text. `check` also reports keys of
+  the legend it does not know and values that are not exactly one emoji (one grapheme, such as
+  `🔒`, `🏷️`, `1️⃣` or a sequence joined by zero-width joiners) as errors, and places without an
+  emoji under `guided` and a legend under `none` as warnings.
+- **Stable anchors**: every rule on a page for people starts with `<a id="<id>"></a>`, the rule ID
+  in lower case (`#x-doc-2`), so links to a rule survive emojis, translations and new titles.
+
 The build:
 
 - takes the rules of the adopted packs whose status is `active` or `deprecated`, and the own
@@ -137,10 +206,13 @@ The build:
 - writes the agents' core like the area files for agents: rule texts without "Why". Its one-line
   entries point to the area files by their path in the repository, below `handbook_dir`, because
   repositories link or copy the core to another place;
+- marks every rule that the organisation explains in `exceptions.toml`: the full text says for
+  which scope and why, a one-line entry in the core says "explained for" its scope;
 - uses the profile's language for rules and labels (`locales/<lang>.toml`, the organisation's
   before the catalogue's), falls back to the language's primary subtag and then to English for
   each missing translation, and reports every fallback;
-- fills in parameters with the profile's values or the declared defaults;
+- fills in parameters with the profile's values or the declared defaults, and the built-in
+  parameter `{{release_version}}` with the version from `VERSION`;
 - starts every generated Markdown file with a one-line comment that names the release and says
   the file is generated;
 - is deterministic: the same catalogue and profile give the same bytes, without timestamps. A
@@ -212,6 +284,7 @@ python3 handbook-base/dist/tools/handbook.py init handbook --name "Example Co" \
   --licence CC-BY-4.0 --copyright "2026 Example Co" --packs core,software --language en
 python3 external/handbook-base/tools/handbook.py check . --json
 python3 external/handbook-base/tools/handbook.py check . --since ../handbook-1.3.0/dist
+python3 external/handbook-base/tools/handbook.py check . --since ../old-ids.txt   # moving an own handbook
 python3 external/handbook-base/tools/handbook.py build .
 python3 external/handbook-base/tools/handbook.py build . --check
 python3 external/handbook-base/tools/handbook.py build . --since ../handbook-1.3.0/dist
@@ -226,18 +299,25 @@ python3 external/handbook/tools/handbook.py audit external/handbook/ . --markdow
 ```
 
 `init` writes a new handbook repository: `handbook.toml` with the given name, language, packs,
-licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs
-as comments, `VERSION` 0.1.0, `CHANGELOG.md` with its section, a commented `exceptions.toml`,
-`repository.toml`, `AGENTS.md` with its commands, `README.md`, `.gitattributes` (LF line endings,
-see [releases][common-releases-line-endings-and-executable-files]), `REUSE.toml` and the licence texts
-in `LICENSES/`, and a `vendir.yml` that vendors handbook-base into `external/handbook-base/`, from
-Git (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's own release) or from a folder
-(`--source <path to dist/>`). `AGENTS.md`, `README.md` and `CHANGELOG.md` are written in the
-handbook's language through the labels of `locales/`; the configuration files keep English
-comments. Licence texts the base ships are copied; for any other licence, such as `LicenseRef-…`,
-it writes a placeholder that `check` reports until people replace it with the terms they chose.
-It refuses a folder that is not empty, and with `--force` adds only the missing files; it never
-replaces a file. Once handbook-base is vendored, `check` and `build` pass.
+licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs as
+comments, `repository.toml` with the repository's name from `--repository`, else from the Git remote
+`origin`, else from the folder of the main working tree (never from a linked worktree's folder),
+else from the folder, `VERSION` 0.1.0, `CHANGELOG.md` with its section, a commented
+`exceptions.toml`, `repository.toml`, `AGENTS.md` with its commands, `README.md`, `.gitattributes`
+(LF line endings, see [releases][common-releases-line-endings-and-executable-files]), `REUSE.toml`
+and the licence texts in `LICENSES/`, and a `vendir.yml` that vendors handbook-base into
+`external/handbook-base/`, from Git (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's
+own release) or from a folder (`--source <path to dist/>`). A folder is named relative to the
+repository, so both can move together, unless they share only the root or the home folder, as with a
+temporary copy: then the path is absolute and marked as one of this machine, to be replaced by the
+Git source. `AGENTS.md`, `README.md` and `CHANGELOG.md` are written in the handbook's language
+through the labels of `locales/`; the configuration files keep English comments. Licence texts the
+base ships are copied; for any other licence it writes a placeholder that `check` reports until
+people replace it: for an SPDX licence with the link to its text on spdx.org, for `LicenseRef-…`
+with a request for the terms they chose. `init` warns about a placeholder only while the file is
+one, not about a licence text it kept. It refuses a folder that is not empty, and with `--force`
+adds only the missing files; it never replaces a file. Once handbook-base is vendored, `check` and
+`build` pass.
 
 `init-repository` writes the [repository declaration](#repository-declaration) of a consuming
 repository, `.gitattributes`, and its `AGENTS.md` with the instruction to read
@@ -246,21 +326,35 @@ heading for deviations (appended to an existing `AGENTS.md` that lacks it). The 
 `--language`, by default the language of the release in `--source`. With `--source` it writes a
 `vendir.yml` that vendors the handbook release into `handbook_dir`, from Git or from a folder (a
 path counts from the current folder); with `--licence` and `--copyright` a `REUSE.toml` for the
-repository's own files and their licence text. It never replaces a file.
+repository's own files and their licence text. It never replaces a file. The name comes from
+`--name`, else from Git as for `init`. When `--source` names the folder of a handbook release, or
+the tool is the one of a handbook release, `init-repository` writes with that release's labels, so
+an organisation whose own rule asks for a line in `AGENTS.md` overrides the label `agents_read` in
+its `locales/`; and a scaffold of that release whose target is `AGENTS.md`, `.gitattributes` or
+`REUSE.toml` and that applies to the repository takes the place of the file, for `apply` to copy.
 
-`check` validates the profile, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, the own rules,
-labels, translations and kit components and the catalogue against the schemas and the rules of
-this specification; `build` runs the same checks first, stops on an error and writes to `dist/`
-next to `handbook.toml` unless `--out` names another folder. With `--since <previous dist>` both
-compare with the previous release: a rule ID, area or kit component that is gone without a major
-version (in `0.x`, a minor version) is an error, as is a major version whose changelog section has
-no `### Migration`; new rules, and what is gone with a major version, are notes; a `VERSION` that
-is not later is a warning. `audit` prints the conformance report of [deviations](deviations.md)
-in Markdown, in the handbook's language, writes it with `--markdown FILE` and as JSON with
+`check` validates the profile, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, the own rules, labels,
+translations and kit components and the catalogue against the schemas and the rules of this
+specification; `build` runs the same checks first, stops on an error and writes to `dist/` next to
+`handbook.toml` unless `--out` names another folder. With `--since <previous dist>` both compare
+with the previous release: a rule ID, area or kit component that is gone without a major version (in
+`0.x`, a minor version) is an error, as is a major version whose changelog section has no
+`### Migration`; new rules, and what is gone with a major version, are notes; a `VERSION` that is
+not later is a warning. When an organisation moves its own handbook onto the bases, `--since` takes
+a text file instead: one old ID per line, optionally followed by the IDs that now carry it
+(`OPS-1 -> SEC-2, X-OPS-1`; `#` starts a comment). An old ID without new IDs is found as itself or
+as `X-<old ID>`, or in `retired`; any other old ID is an error, as is a section of `VERSION` without
+`### Migration`, because the first release on the bases is a major version for the repositories.
+Every rule that no old ID leads to is noted as new, and an own rule `X-<old ID>` beside the
+catalogue rule `<old ID>` counts as kept; a `VERSION` that is not a major version (`X.0.0`, at least
+`1.0.0`) is an error. `audit` prints the conformance report of [deviations](deviations.md) in
+Markdown, in the handbook's language, writes it with `--markdown FILE` and as JSON with
 `--report FILE`; it takes the profile folder or a built handbook release, so a repository audits
-itself against its vendored release. `apply` links and copies the [kit](kit.md) into a
-repository. Every command takes `--json` and then prints its findings in the shared format of
-[tooling][common-tooling] instead of its text; the audit's report files are written all the same.
+itself against its vendored release. It runs the [checks](kit.md#checks) of that handbook release,
+none with `--no-checks` and none from a release that lies inside an audited repository. `apply`
+links and copies the [kit](kit.md) into a repository. Every command takes `--json` and then prints
+its findings in the shared format of [tooling][common-tooling] instead of its text; the audit's
+report files are written all the same.
 
 [common-releases]: ../external/common/spec/releases.md
 [common-releases-changelog]: ../external/common/spec/releases.md#changelog

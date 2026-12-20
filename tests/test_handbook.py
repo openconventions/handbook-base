@@ -104,7 +104,7 @@ class CheckTest(unittest.TestCase):
     def test_fixture_passes(self):
         code, out, _ = run("check", PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s), 10 rules and 5 kit components", out)
+        self.assertIn("0 error(s), 0 warning(s), 10 rules and 6 kit components", out)
 
     def test_errors(self):
         explanation = '\n[[explanation]]\nrule = "{}"\nscope = "*"\nreason = "We follow our own practice here."\n'
@@ -204,7 +204,7 @@ class BuildTest(unittest.TestCase):
         areas = ["agents", "dependencies", "documentation", "git", "hardware", "security"]
         expected = {"SHA256SUMS", "manifest.json", "rules.json", "agents/handbook.md", "docs/deviations.md"}
         expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in areas}
-        expected |= {"kit.json", "REUSE.toml", "kit/decision-record/template.md",
+        expected |= {"kit.json", "REUSE.toml", "kit/agents-entry/check.py", "kit/decision-record/template.md",
                      "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
                      "kit/x-device-register/devices.md"}
         expected |= {f"LICENSES/{name}.txt" for name in ("CC-BY-4.0", "LicenseRef-Example-Co", "CC0-1.0",
@@ -457,8 +457,9 @@ class AuditTest(unittest.TestCase):
         self.assertFinding(findings, "error", "website/AGENTS.md:9", "SEC-2 is a MUST rule")
         self.assertFinding(findings, "error", "website/AGENTS.md:10", "DOC-9 is not a rule")
         self.assertFinding(findings, "error", "website", "pins no handbook release")
+        self.assertFinding(findings, "warning", "website/.agents/handbook.md", "check agents-entry: does not resolve")
         self.assertEqual([f for f in findings if f[1].startswith("deploy-bot")], [])
-        self.assertEqual(len(findings), 6, findings)
+        self.assertEqual(len(findings), 7, findings)
         repos = {r["name"]: r for r in data["repositories"]}
         self.assertEqual(repos["deploy-bot"]["handbook"],
                          {"name": "example-co/handbook", "version": "1.0.0", "verified": True})
@@ -775,9 +776,9 @@ class KitTest(unittest.TestCase):
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\ndevice_prefix = "LAB-"\nskills_dir = ".claude/skills"')
         code, out, err, dist = self.build()
         self.assertEqual(code, 0, err)
-        self.assertIn("5 kit components", out)
+        self.assertIn("6 kit components", out)
         kit = self.kit(dist)
-        self.assertEqual(list(kit), ["decision-record", "editorconfig", "handbook-core", "review-deviations",
+        self.assertEqual(list(kit), ["agents-entry", "decision-record", "editorconfig", "handbook-core", "review-deviations",
                                      "x-device-register"])
         self.assertEqual(kit["review-deviations"]["targets"], [{
             "source": "kit/review-deviations/SKILL.md", "path": ".claude/skills/review-deviations/SKILL.md"}])
@@ -946,7 +947,7 @@ class KitTest(unittest.TestCase):
         annotations = tomllib.loads((dist / "REUSE.toml").read_text())["annotations"]
         self.assertEqual([(a["path"], a["SPDX-License-Identifier"]) for a in annotations], [
             ("**", "CC-BY-4.0 AND LicenseRef-Example-Co"),
-            (["tools/**", "schemas/**", "kit/editorconfig/**"], "Apache-2.0"),
+            (["tools/**", "schemas/**", "kit/agents-entry/**", "kit/editorconfig/**"], "Apache-2.0"),
             (["kit/decision-record/**"], "CC0-1.0"),
             (["kit/review-deviations/**"], "CC-BY-4.0"),
             (["kit/x-device-register/**"], "CC0-1.0"),
@@ -1103,9 +1104,11 @@ class ApplyTest(unittest.TestCase):
         self.assertIn("kit.json: components/0/delivery: 'copy' is not one of", out)
 
         def unsafe(data):
-            data["components"][0]["delivery"] = "scaffold"
-            data["components"][0]["targets"][0]["path"] = ".git/hooks/template.md"
-            data["components"][1]["targets"][0]["path"] = "external/handbook/x"
+            components = {c["id"]: c for c in data["components"]}
+            data["components"][0]["delivery"] = "reference"
+            components["decision-record"]["delivery"] = "scaffold"
+            components["decision-record"]["targets"][0]["path"] = ".git/hooks/template.md"
+            components["editorconfig"]["targets"][0]["path"] = "external/handbook/x"
         self.rewrite_kit(unsafe)
         code, out, _ = run("apply", self.repo)
         self.assertEqual(code, 1, out)
@@ -1250,7 +1253,7 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
                 self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
-                self.assertIn("9 rules and 4 kit components", out)
+                self.assertIn("9 rules and 5 kit components", out)
                 code, _, err = run("build", folder)
                 self.assertEqual(code, 0, err)
                 self.assertEqual(oc_release.verify(folder / "dist"), [])
@@ -1302,10 +1305,21 @@ class InitTest(unittest.TestCase):
         for line in ('url: "https://github.com/openconventions/handbook-base"', 'ref: "v0.1.0"',
                      '- "dist/**/*"', "newRootPath: dist", "#     path: dist"):
             self.assertIn(line, vendir)
+        # A folder next to the repository stays relative, so that both can move together; a folder that
+        # shares only the root or the home folder with it is absolute and marked as one of this machine.
         local = self.root / "local" / "handbook"
-        code, out, _ = self.init(local, "--source", ROOT / "dist")
+        shutil.copytree(ROOT / "dist", self.root / "handbook-base-dist")
+        code, out, _ = self.init(local, "--source", self.root / "handbook-base-dist")
         self.assertEqual(code, 0, out)
-        self.assertIn(f'path: "{os.path.relpath(ROOT / "dist", local)}"', (local / "vendir.yml").read_text())
+        self.assertIn('path: "../../handbook-base-dist"', (local / "vendir.yml").read_text())
+        far = self.root / "far" / "handbook"
+        shared = Path(os.path.commonpath([ROOT.resolve(), far.parent.resolve()]))
+        if shared in (Path(shared.anchor), Path.home().resolve()):  # the temporary folder lies far from ROOT
+            code, out, _ = self.init(far, "--source", ROOT / "dist")
+            self.assertEqual(code, 0, out)
+            vendir = (far / "vendir.yml").read_text()
+            self.assertIn(f'path: "{(ROOT / "dist").resolve().as_posix()}"', vendir)
+            self.assertIn("# A folder of this machine only", vendir)
         code, out, _ = self.init(self.root / "tagged", "--ref", "v0.2.0")
         self.assertEqual(code, 0, out)
         self.assertIn('version = "0.2.0"', (self.root / "tagged/handbook.toml").read_text())

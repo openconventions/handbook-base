@@ -1,0 +1,9 @@
+# A check that the audit runs in every repository (rule AGT-3): AGENTS.md sends agents to the core.
+id = "agents-entry"
+kind = "check"
+pack = "core"
+description = "Checks that AGENTS.md tells agents to read .agents/handbook.md and that this file resolves."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["AGT-3"]
+licence = "Apache-2.0"
+run = "check.py"

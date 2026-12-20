@@ -24,6 +24,8 @@ python3 external/handbook-base/tools/handbook.py build .    # writes dist/
 - `init` pins handbook-base in `vendir.yml` to the tag of its own release; `--source <URL>
   --ref vX.Y.Z` names another tag, `--source <path to dist/>` a local folder, which vendir reads
   as a `directory:` source (`directory: { path: ../handbook-base-v0.1.0/dist }`).
+- `init` takes the repository's name from `--repository`, else the Git remote `origin`, else the
+  main working tree; check `repository.toml` when you run it in a worktree or a temporary folder.
 - `init` writes `AGENTS.md`, `README.md` and `CHANGELOG.md` in the handbook's language, and
   `.gitattributes`, which keeps LF line endings so that releases verify on every system.
 - `init` refuses a folder that is not empty; `--force` adds only the missing files.
@@ -50,8 +52,13 @@ Only with the people's answers, running `check . --json` after each change:
 - `[params]` in `handbook.toml`: `init` lists the parameters of the chosen packs as comments with
   their defaults; set `git_autonomy` and whatever else the people chose.
 - Own rules in `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, written in the handbook's language
-  (`X-HW-1.de.md` for a German handbook); own kit components in `kit/x-<id>/`; labels and
-  translations in `locales/` and `translations/` (profiles, kit).
+  (`X-HW-1.de.md` for a German handbook); own kit components in `kit/x-<id>/`, also own checks of
+  kind `check` that the audit runs in every repository; labels and translations in `locales/` and
+  `translations/` (profiles, kit). Catalogue components the organisation does not want go into
+  `[kit] deselect` of `handbook.toml`.
+- How the build writes for agents and for people: `[settings.core]` (full or short core, examples,
+  a budget in lines or words), `[settings.agents]` (local links as text) and `[settings.docs]`
+  (the emoji style and its legend); see "Two audiences" in profiles.
 - Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule,
   an exception with approver and expiry for a `MUST` rule (deviations). The approver is a role
   the people name. An explanation may record the rule's `revision`, so a later revision is
@@ -129,10 +136,15 @@ python3 external/handbook-base/tools/handbook.py audit . . ../website ../app \
   --json --markdown audits/conformance-1.0.0.md --report audits/conformance-1.0.0.json
 ```
 
-The findings object goes to stdout. The conformance report, in the handbook's language, goes
-next to the release it audits: commit `audits/conformance-<VERSION>.md` in the handbook repository
-with every release; the JSON form only where a tool reads it. The report names repositories and
-deviations, so it stays as private as the handbook repository. Expired exceptions, unknown rule
-IDs, `MUST` deviations without an exception and unpinned or modified releases are errors.
+The findings object goes to stdout. The conformance report, in the handbook's language, goes next to
+the release it audits: commit `audits/conformance-<VERSION>.md` in the handbook repository with
+every release; the JSON form only where a tool reads it. The report names repositories and
+deviations, so it stays as private as the handbook repository. Expired exceptions, unknown rule IDs,
+`MUST` deviations without an exception and unpinned or modified releases are errors. The audit also
+runs the checks of its own handbook release (built from the profile, or the release it is given, if
+that lies outside the audited repositories) for each repository, never code of the repository;
+`--no-checks` skips them, and so does a self-audit with the vendored release. A check that fails to
+run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook repository (run it
+by hand: `python3 dist/kit/<id>/check.py ../website`).
 
 [common-tooling]: ../../../external/common/spec/tooling.md

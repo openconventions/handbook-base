@@ -116,6 +116,78 @@
           "minimum": 1,
           "maximum": 60,
           "default": 12
+        },
+        "core": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The agents' core, agents/handbook.md.",
+          "properties": {
+            "form": {
+              "enum": [
+                "full",
+                "short"
+              ],
+              "default": "full",
+              "description": "full: the core rules in full; short: one line for every rule, also the core rules."
+            },
+            "examples": {
+              "type": "boolean",
+              "default": true,
+              "description": "false leaves the Example sections out of the core."
+            },
+            "max_lines": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Optional budget: check reports a core with more lines."
+            },
+            "max_words": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Optional budget: check reports a core with more words."
+            }
+          }
+        },
+        "agents": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The files for agents, agents/*.md.",
+          "properties": {
+            "local_links": {
+              "enum": [
+                "keep",
+                "text"
+              ],
+              "default": "keep",
+              "description": "text: a link to a local file becomes its link text in the files for agents; keep: links stay as written."
+            }
+          }
+        },
+        "docs": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The pages for people, docs/*.md.",
+          "properties": {
+            "emoji_style": {
+              "enum": [
+                "none",
+                "guided"
+              ],
+              "default": "none",
+              "description": "guided: the build puts the emoji of the legend in the title and in every second-level heading of the pages for people; the files for agents never carry emojis."
+            },
+            "emoji": {
+              "type": "object",
+              "description": "The legend: an emoji for an area key, deviations, exceptions, explanations, a level (MUST, SHOULD, MAY) or a rule ID.",
+              "propertyNames": {
+                "pattern": "^([a-z][a-z0-9-]*|MUST|SHOULD|MAY|(X-)?[A-Z]{2,6}-[1-9][0-9]*)$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16
+              }
+            }
+          }
         }
       }
     },
@@ -170,8 +242,7 @@
       "items": {
         "type": "object",
         "required": [
-          "rule",
-          "text"
+          "rule"
         ],
         "additionalProperties": false,
         "properties": {
@@ -180,6 +251,61 @@
             "pattern": "^[A-Z]{2,6}-[1-9][0-9]*$"
           },
           "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Text appended to the rule's Rule section; only for an extensible rule."
+          },
+          "applies_to": {
+            "$ref": "rule.schema.json#/properties/applies_to",
+            "description": "A wider applies_to for the whole organisation: every kind and visibility of the rule's own, and more."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "text"
+            ]
+          },
+          {
+            "required": [
+              "applies_to"
+            ]
+          }
+        ]
+      }
+    },
+    "kit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The kit of the handbook.",
+      "properties": {
+        "deselect": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": "Catalogue kit components that the organisation leaves out of its handbook; deselecting one is not a deviation."
+        }
+      }
+    },
+    "retired": {
+      "type": "array",
+      "description": "Own rule IDs that are no longer used and never assigned again, with their reason; no rule file is needed.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^X-[A-Z]{2,6}-[1-9][0-9]*$"
+          },
+          "reason": {
             "type": "string",
             "minLength": 1
           }

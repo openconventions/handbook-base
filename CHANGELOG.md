@@ -122,6 +122,53 @@ All notable changes to this repository are documented here. The format follows
     release instead of the main branch.
   - `oc_release.SEMVER`; `oc_release.verify` checks executable bits only where the file system
     has them.
+- The gaps of the pilot of 2026-12-20 (roadmap step 8 of the project handbook):
+  - Checks in the kit: a component of kind `check` names in `run` a Python or executable file
+    (`kit/agents-entry/check.py` as the seed, rule `AGT-3`) and in `implements` the rules it checks.
+    The audit runs the applicable checks of its own handbook release (built from the profile into a
+    temporary folder, or the release it is given), never code of an audited repository, with the
+    interface of checks in tooling of common: `--options` with the values of its options, the
+    repository as working directory, a small environment, Python isolated (`-I -B`), at most 1 MiB
+    per output stream and 60 seconds. Their findings join the audit with the check's name and the
+    repository in front of `where`; a check that cannot run or misbehaves (also another `tool`,
+    `command` or `target`) becomes one error; a check is skipped when the repository deviates from
+    every rule it implements, and every check with `audit --no-checks` or when the release given to
+    `audit` lies inside an audited repository; the conformance report lists every check of the
+    handbook per repository, also deselected and non-applicable ones, with the reason of a skip. The
+    search path holds only absolute folders outside the repository (on Windows also
+    `NoDefaultCurrentDirectoryInExePath=1`), Python checks run with `-X utf8`, output is cut off
+    while it is written, and the check ends with its whole process group (on Windows only the check
+    itself, a limit of the standard library). The build reads no linked file of a kit component.
+    `kit.json` names the file a check runs.
+  - Moving an own handbook onto the bases: `references/migrate.md` of the adoption skill (inventory,
+    ID policy, mapping table, levels and scope, texts, the first major with migration notes, what
+    consumers change); `check` and `build` take `--since <file>` with one old ID per line,
+    optionally followed by its new IDs, and report every old ID that is neither kept (as itself or
+    `X-<old ID>`; an own `X-<old ID>` beside a catalogue rule counts as kept), mapped nor retired, a
+    first release without `### Migration` and one that is no major version.
+  - "Levels and scope" in `spec/rules.md`, linked from the skill: `SHOULD` and `all` by default,
+    `MUST` only where harm is clear.
+  - `[settings.core]`: the agents' core in `full` or `short` form, with or without examples, and an
+    optional budget `max_lines` or `max_words` that `check` and `build` enforce.
+  - Two audiences from one text: `[settings.agents] local_links = "text"` turns local links into
+    their text in the files for agents; `[settings.docs]` with `emoji_style = "guided"` and a legend
+    `emoji` (areas, deviations, exceptions, explanations, levels, rule IDs) puts one emoji into the
+    title and every second-level heading of the generated pages for people only; `check` accepts
+    exactly one emoji per legend entry (one grapheme), reports an emoji in an own text that reaches
+    the files for agents (rules, translations, amendments, explanations, area titles, labels) as an
+    error and one in a Why section as a warning. Local links include links with parentheses in the
+    target, titles and reference links; code spans of any length stay. Every rule on a page for
+    people has a stable anchor, its ID in lower case.
+  - Rules that the organisation explains are marked in the core and the area files.
+  - `[[amend]]` may widen `applies_to` of a catalogue rule for the whole organisation.
+  - `[kit] deselect` in `handbook.toml` leaves catalogue components out for the whole organisation.
+  - `[[retired]]` in `handbook.toml` retires an own ID with its reason, without a rule file.
+  - The built-in parameter `{{release_version}}`.
+  - `init --repository`; `init` and `init-repository` take the repository's name from the Git
+    remote `origin` or the main working tree, never from the folder of a linked worktree.
+  - `init-repository` writes with the labels of the handbook release in `--source` (or of its own
+    release), so an own `agents_read` gives `AGENTS.md` the line an own rule requires, and leaves
+    `AGENTS.md`, `.gitattributes` and `REUSE.toml` to an applicable scaffold of that release.
 
 ### Changed
 
@@ -165,3 +212,20 @@ All notable changes to this repository are documented here. The format follows
   release links the documents of common there (`external/common/spec/` in this repository, rewritten
   by `scripts/build`). The comparison of `external/common/` with `../common/dist` runs only while
   `vendir.yml` names that directory.
+- `init` writes the folder source of `vendir.yml` relative to the repository, or, when both share
+  only the root or the home folder, as an absolute path marked as one of this machine; the
+  placeholder of a `LicenseRef-…` licence asks for the organisation's terms without an spdx.org
+  link, and `init` warns about a placeholder only while the file is one.
+- A deviation reason that continues on unindented lines is one item; other text in the section
+  gives one finding per paragraph.
+- The hint of a missing changelog section and `spec/profiles.md` say that own category names below
+  a version are allowed; only `## [VERSION]` and, for a major version, `### Migration` are checked.
+- `AGT-4` says what its meaning always was for tags: creating a tag locally is Git work, while a
+  version tag marks a release, so pushing it is publishing and needs the operator's explicit
+  instruction at every level, like pushing any tag that publishes or deploys by itself (still
+  revision 1).
+- `delivery` and `targets` are optional for a kit component of kind `check`, which is always
+  `reference`; `[[amend]]` needs `text` or `applies_to`.
+- The vendored release of common has the interface of checks with its trust model,
+  `oc_release.py --help`, `verify` of several folders and `verify` reporting symbolic links in a
+  release.

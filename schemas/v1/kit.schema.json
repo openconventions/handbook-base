@@ -138,6 +138,10 @@
                 }
               }
             }
+          },
+          "run": {
+            "$ref": "#/$defs/relative",
+            "description": "A check: its file in the release, which the audit runs for each repository."
           }
         }
       }

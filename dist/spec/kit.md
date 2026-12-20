@@ -36,16 +36,17 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | Equals the folder name; own components start with `x-`. |
-| `kind` | yes | `skill`, `hook`, `config`, `template`, `workflow`, `script`, or an own kind starting with `x-`. |
+| `kind` | yes | `skill`, `hook`, `config`, `template`, `workflow`, `script`, `check` (see [checks](#checks)), or an own kind starting with `x-`. |
 | `pack` | yes | The pack the component belongs to; only components of adopted packs are part of a handbook. |
 | `description` | yes | One line that says what the component is for. |
 | `licence` | for own files | The SPDX identifier of the licence of the component's own files, see [licences](#licences). A component whose targets are all `release` files leaves it out: those files carry the release's licence. |
 | `applies_to` | yes | Repository kinds and visibility, as for [rules](rules.md#fields). |
 | `implements` | no | IDs of the rules the component helps to follow. A component never replaces a rule: a repository that deselects it still follows the rule some other way. |
-| `delivery` | yes | `reference` or `scaffold`, see below. |
+| `delivery` | yes, except for a check | `reference` or `scaffold`, see below; a check is always `reference`. |
 | `replaces` | no | Own components only: the catalogue component this one takes the place of. |
 | `options` | no | Parameters of the component, declared like [rule parameters](rules.md#parameters). |
-| `targets` | yes | Files to deliver: `source`, a file of the component, or `release`, a file the build writes for the rules (such as `agents/handbook.md`); and `path`, relative to the repository. |
+| `targets` | yes, except for a check | Files to deliver: `source`, a file of the component, or `release`, a file the build writes for the rules (such as `agents/handbook.md`); and `path`, relative to the repository. |
+| `run` | for a check | The file of the component that the audit runs for each repository. |
 | `templated` | no | Sources whose `{{parameters}}` the build fills in. Other files are copied byte for byte. |
 | `executable` | no | Sources that are executable, such as hooks and scripts. |
 
@@ -55,6 +56,10 @@ Options share one namespace with the parameters of rules: an option with the nam
 parameter MUST declare the same `default` and `enum`, and an organisation sets both in `[params]`
 of `handbook.toml`. A target path or a templated file MAY use the parameters of rules and the
 component's own options, not the options of other components.
+
+The build also fills in the built-in parameter `{{release_version}}`, the version of the handbook
+release from `VERSION`, in templated files and target paths as in rule texts; nothing declares it
+and `[params]` cannot set it.
 
 Only a name of lower-case letters, digits and underscores in double braces, such as
 `{{decisions_dir}}` or `{{ ci_image }}`, and not preceded by `$`, is a parameter; an undeclared
@@ -83,7 +88,78 @@ An organisation that needs a different file replaces a catalogue component with 
 names it in `replaces` and delivers exactly the same target paths. The catalogue component is then
 left out of the handbook, `check` reports the replacement, and `kit.json` and the audit name it.
 Replacing is not a deviation; deselecting in a single repository works through its
-[declaration](profiles.md#repository-declaration).
+[declaration](profiles.md#repository-declaration), and for the whole organisation through
+`kit.deselect` in `handbook.toml` ([profile file](profiles.md#profile-file)).
+
+## Checks
+
+A component of kind `check` is a [check][common-tooling-checks] that the audit runs for every
+repository it applies to, so that an organisation's own automated checks, such as the shape of its
+workflow files, its repository settings or a required section of its minutes template, join the
+findings of the audit. Its `implements` names the rules it checks; the rule field `checks` stays
+for checks outside the kit, such as a job of a build server.
+
+<!-- validate: component.schema.json -->
+```toml
+id = "x-minutes-template"
+kind = "check"
+pack = "core"
+description = "Checks that the minutes template has the sections the board agreed on."
+licence = "Apache-2.0"
+applies_to = { kind = ["docs"], visibility = ["all"] }
+implements = ["X-DOC-3"]
+run = "check.py"
+
+[options.sections]
+description = "Sections that the minutes template must have."
+default = ["Attendees", "Decisions", "Tasks"]
+```
+
+- `run` names the program: a Python file (`.py`), which the audit starts with its own Python
+  interpreter, or any other file listed in `executable`. A check stays in the vendored release and
+  has no targets of its own.
+- It follows the interface of [checks in tooling][common-tooling-checks]: it gets the absolute path
+  of the repository and `--options` with the values of its options, prints exactly one findings
+  object with `where` relative to the repository, exits with 0, 1 or 2, uses no network and writes
+  nothing.
+- It reports an error where the rule it checks is a `MUST` rule and a warning where it is a
+  `SHOULD` rule, since a deviation from a `SHOULD` rule needs only an explanation.
+
+A check is code of the organisation, and the audit runs it on the auditor's machine, so it runs
+only checks of its own handbook release: when it audits from the profile, the release it builds
+from the profile into a temporary folder; when it is given a built release, that release, which
+must verify against its manifest and lie outside every audited repository. It never runs a file of
+an audited repository, also not of the release vendored there, since a matching manifest proves
+only that a folder is unchanged since someone wrote it, and a release holds no symbolic links
+([releases][common-releases]). A release given to `audit` that lies inside an audited repository,
+as when a repository audits itself with its vendored release, runs no check; every check is then
+skipped with that reason. The audited repository is input that the check reads; it only chooses
+which checks apply to it, through its kinds, visibility and `kit.deselect`, and the options come
+from the handbook.
+
+The audit runs a check when it applies to the repository and the repository does not deselect it,
+and skips it when the repository deviates from every rule in `implements` (an explanation or
+exception, or rules that do not apply); `audit --no-checks` skips every check. It starts the check
+with the repository as working directory and a small environment: a search path of only the
+absolute folders outside the repository, the home and temporary folders, the language settings,
+`PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other
+variables, such as tokens. A Python check runs isolated in UTF-8 mode (`python3 -I -B -X utf8`),
+so neither the folder of the check nor `PYTHONPATH` or the user's modules come before the
+standard library. The audit reads at most 1 MiB of each output stream while it is written, stops a
+check after 60 seconds or once it prints more, and then ends it with every process it started: on
+POSIX the check leads a process group of its own, which the audit kills; on Windows it gets a
+process group of its own, but the standard library ends only the check itself, not processes it
+started. A check therefore never runs commands by a relative path: its working directory is
+untrusted input.
+
+Each finding of a check names the check and starts its `where` with the repository. A check that
+cannot be started, runs out of time, exits with 2, prints more than 1 MiB or anything but one
+valid findings object, names another `tool`, a `command` other than `check` or another `target`
+than the repository's absolute path, or whose exit code disagrees with `ok` becomes one error at
+the repository, and the audit goes on. The conformance report lists every check of the handbook
+per repository as passed, failed, could not run or skipped, with the reason of a skip: deselected,
+does not apply, the repository deviates from every rule it checks, `--no-checks`, the release
+lies in an audited repository, or the release could not be built.
 
 ## Delivery
 
@@ -166,5 +242,8 @@ that lets the copy belong to the repository is the practical choice.
 | [`handbook-core`](../kit/handbook-core/) | config | reference, the agents' core to `.agents/handbook.md` | the release's | `AGT-3` |
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC-BY-4.0 | `PRE-1` |
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code` | reference, to `.editorconfig` | Apache-2.0 | – |
+| [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | Apache-2.0 | `AGT-3` |
 
+[common-releases]: common/releases.md
 [common-releases-licences]: common/releases.md#licences
+[common-tooling-checks]: common/tooling.md#checks

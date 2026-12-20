@@ -21,6 +21,11 @@ ebenfalls diese Anweisung. Etwas veröffentlichen oder an andere Menschen senden
 Beiträge, Rundbriefe oder Nachrichten an Mitglieder oder Kunden, darf ein KI-Agent nur auf
 ausdrückliche Anweisung des Operators.
 
+Einen Git-Tag im lokalen Repository anzulegen ist Git-Arbeit. Ein Versions-Tag (`vX.Y.Z`)
+markiert ein Release; ihn zu pushen ist also Veröffentlichen und braucht auf jeder Stufe die
+ausdrückliche Anweisung des Operators, ebenso der Push jedes anderen Tags, der von selbst etwas
+veröffentlicht oder ausliefert.
+
 ## Why
 
 Arbeit in Git lässt sich rückgängig machen; eine Auslieferung, eine Änderung in einem Live-System

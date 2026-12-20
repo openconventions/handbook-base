@@ -17,8 +17,9 @@ An explanation MUST name the rule ID and give a reason of at least one full sent
 words and twelve characters, ending with a full stop, question mark or exclamation mark. In a
 repository it is a list item `- ID: reason` under the heading "Deviations from the handbook" in
 `AGENTS.md`, or under that heading in the handbook's language (the label `repository_deviations`
-of `locales/`); case does not matter. A reason may continue on indented lines; a line that is
-one HTML comment (`<!-- … -->`) is ignored.
+of `locales/`); case does not matter. A reason may continue on the next lines, indented or not, as
+in Markdown, and counts as one item; a line that is one HTML comment (`<!-- … -->`) is ignored, and
+other text gives one finding per paragraph.
 
 ```markdown
 ## Deviations from the handbook
@@ -98,16 +99,19 @@ its release ships, and only the exceptions whose scope covers it count. It takes
 repository's name, repository kinds and visibility from its
 [declaration](profiles.md#repository-declaration), reads the deviations in its
 `AGENTS.md`, checks that it pins a handbook release that verifies against its manifest (rule
-`AGT-3`) and checks the links of the [kit components](kit.md) that apply to it. Rules whose
+`AGT-3`), checks the links of the [kit components](kit.md) that apply to it and runs the
+[checks](kit.md#checks) of its own handbook release that apply to it, never code of the
+repository, whose findings join its own. Rules whose
 `applies_to` does not cover a repository are neither required of it nor listed as its
 deviations. The report lists the kit components with the rules they implement.
 
 It reports as errors: expired exceptions, exceptions for an outdated revision, unknown rule IDs,
 reasons shorter than a sentence, `MUST` deviations without a valid exception, a missing, foreign
 or modified handbook release, an invalid `repository.toml`, a `handbook_dir` that differs from
-the handbook's, a broken link to a kit component and a kit target outside the repository.
+the handbook's, a broken link to a kit component, a kit target outside the repository, errors of
+a check and a check that could not run or misbehaved.
 It reports as warnings: entries that match none of the audited repositories, a pinned release
 whose version differs from the profile, a missing `repository.toml` (the folder name is used
-instead), a deviation from a rule that does not apply, a missing or wrong link to a kit component
-and a licence text of the vendored release that the repository's `LICENSES/` lacks. It exits
-non-zero when there is an error.
+instead), a deviation from a rule that does not apply, a missing or wrong link to a kit component,
+a licence text of the vendored release that the repository's `LICENSES/` lacks, and warnings of
+a check. It exits non-zero when there is an error.

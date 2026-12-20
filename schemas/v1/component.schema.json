@@ -9,9 +9,7 @@
     "kind",
     "pack",
     "description",
-    "applies_to",
-    "delivery",
-    "targets"
+    "applies_to"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -36,14 +34,16 @@
             "config",
             "template",
             "workflow",
-            "script"
+            "script",
+            "check"
           ]
         },
         {
           "type": "string",
           "pattern": "^x-[a-z][a-z0-9-]*$"
         }
-      ]
+      ],
+      "description": "skill, hook, config, template, workflow, script, check (a program the audit runs for each repository), or an own kind starting with x-."
     },
     "pack": {
       "type": "string",
@@ -76,7 +76,7 @@
         "reference",
         "scaffold"
       ],
-      "description": "reference: the repository links to the vendored file; scaffold: copied once, then owned by the repository."
+      "description": "reference: the repository links to the vendored file; scaffold: copied once, then owned by the repository. A check stays in the vendored release and is always reference, the default for it."
     },
     "replaces": {
       "type": "string",
@@ -121,7 +121,12 @@
             "description": "Path in the repository; may use {{parameters}}."
           }
         }
-      }
+      },
+      "description": "Files to deliver into a repository; a check may have none."
+    },
+    "run": {
+      "$ref": "#/$defs/relative",
+      "description": "Only for kind check: the file of the component the audit runs for each repository, an executable or a Python file (spec/tooling.md of common)."
     },
     "templated": {
       "type": "array",
@@ -139,5 +144,40 @@
       },
       "description": "Sources that must be executable, such as hooks and scripts."
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "check"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "run"
+        ],
+        "properties": {
+          "delivery": {
+            "const": "reference"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "delivery",
+          "targets"
+        ],
+        "not": {
+          "required": [
+            "run"
+          ]
+        }
+      }
+    }
+  ]
 }
