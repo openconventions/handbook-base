@@ -17,7 +17,8 @@ An explanation MUST name the rule ID and give a reason of at least one full sent
 words and twelve characters, ending with a full stop, question mark or exclamation mark. In a
 repository it is a list item `- ID: reason` under the heading "Deviations from the handbook" in
 `AGENTS.md`, or under that heading in the handbook's language (the label `repository_deviations`
-of `locales/`); case does not matter. A reason may continue on indented lines.
+of `locales/`); case does not matter. A reason may continue on indented lines; a line that is
+one HTML comment (`<!-- … -->`) is ignored.
 
 ```markdown
 ## Deviations from the handbook

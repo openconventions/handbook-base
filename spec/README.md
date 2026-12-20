@@ -43,5 +43,9 @@ capitals, as shown here.
    is specialised.
 6. [Kit](kit.md): components besides rules, how a build ships them and how repositories use
    them.
+7. [Tooling](tooling.md): the exit codes and the machine-readable findings (`--json`) shared by
+   the tools of every base.
 
-Machine-readable schemas live in [`schemas/v1/`](../schemas/v1/).
+Machine-readable schemas live in [`schemas/v1/`](../schemas/v1/). Agents that adopt Open
+Conventions for an organisation start with the skill
+[`adopt-open-conventions`](../skills/adopt-open-conventions/SKILL.md).

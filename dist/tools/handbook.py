@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Checks, builds, audits and applies an organisation's handbook (spec/profiles.md, spec/kit.md).
 
+    handbook.py init <dir> --name <organisation> --licence <SPDX> --copyright <line> [options]
+    handbook.py init-repository <repo-dir> --kind <kinds> --visibility private|public [options]
     handbook.py check <profile-dir>
     handbook.py build <profile-dir> [--out <dist>] [--check]   (default: dist/ next to handbook.toml)
-    handbook.py audit <profile-dir> [<repo-dir> ...] [--json <file>] [--today YYYY-MM-DD]
+    handbook.py audit <profile-dir> [<repo-dir> ...] [--report <file.json>] [--markdown <file.md>]
+                      [--today YYYY-MM-DD]
     handbook.py apply <repo-dir> [--check]
+
+Every command takes --json: it then prints one findings object (schemas/v1/findings.schema.json)
+to stdout instead of its text output. Exit codes: 0 no errors, 1 errors found, 2 usage error or the
+tool could not run (spec/tooling.md).
 
 The profile directory holds handbook.toml and VERSION, optionally exceptions.toml, own rules under
 rules/, own labels under locales/, translations under translations/ and own kit components under
@@ -21,6 +28,7 @@ import argparse
 import calendar
 import datetime
 import fnmatch
+import io
 import json
 import os
 import re
@@ -30,18 +38,39 @@ import string
 import sys
 import tempfile
 import tomllib
+import traceback
 from collections import namedtuple
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # running from a vendored release must not add __pycache__ to it
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import oc_release  # noqa: E402
-from jsonschema import Draft202012Validator, FormatChecker  # noqa: E402
-from referencing import Registry, Resource  # noqa: E402
+TOOL = "handbook.py"
+TOOL_ROOT = Path(__file__).resolve().parent.parent  # holds schemas/ and VERSION next to tools/
+
+
+def base_version():
+    """The version of the handbook-base release this tool belongs to."""
+    try:
+        return (TOOL_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "0.0.0-unknown"
+
+
+try:
+    import oc_release  # noqa: E402
+    from jsonschema import Draft202012Validator, FormatChecker  # noqa: E402
+    from referencing import Registry, Resource  # noqa: E402
+except ImportError as missing:  # the tool cannot run: exit code 2, as spec/tooling.md says
+    message = f"cannot run: {missing}"
+    hint = "Run the tool with Python 3.11 or later and the package jsonschema, as the dev shell provides."
+    if "--json" in sys.argv:
+        print(json.dumps({"tool": TOOL, "version": base_version(), "command": "", "target": "", "ok": False,
+                          "findings": [{"level": "error", "where": TOOL, "message": message, "hint": hint}]}))
+    print(f"error: {TOOL}: {message}\n  hint: {hint}", file=sys.stderr)
+    sys.exit(2)
 
 STANDARD = "openconventions/handbook-base"
 STANDARD_URL = "https://github.com/openconventions/handbook-base"
-TOOL_ROOT = Path(__file__).resolve().parent.parent  # holds schemas/ next to tools/
 CANONICAL = "en"
 APPLIES = ("active", "deprecated")  # statuses whose rules are part of a handbook
 SECTIONS = ("Rule", "Why", "Example")
@@ -61,30 +90,39 @@ VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$")
 LANG = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 ITEM = re.compile(r"^[-*]\s+(?P<id>[^\s:]+):\s*(?P<reason>.*)$")
+COMMENT = re.compile(r"^\s*<!--.*-->\s*$")  # a one-line HTML comment, which the deviations list ignores
 
-Finding = namedtuple("Finding", "level where message code", defaults=(None,))
+Finding = namedtuple("Finding", "level where message hint code", defaults=(None, None))
+PLACEHOLDER = "PLACEHOLDER written by handbook.py init"  # first line of a licence text to replace
+CATALOGUE_HINT = ("The catalogue release in standard.source is broken: vendor an unchanged release of "
+                  "handbook-base again (vendir sync).")
+VENDOR_HINT = "Vendor the release into {folder} again unchanged (vendir sync); never edit vendored files."
+SENTENCE_HINT = ("Write the {field} in {file} as at least one full sentence: two words, twelve characters "
+                 "and a full stop, question mark or exclamation mark at the end.")
+RULE_FORMAT_HINT = ("Write the file in the rule format: a +++ front matter block, then the sections "
+                    "## Rule, ## Why and optionally ## Example (spec/rules.md).")
 
 
 # Helpers
 
 
 class Findings:
-    """Errors, warnings and notes, in the order they were found."""
+    """Errors, warnings and notes, in the order they were found; each may carry a hint how to fix it."""
 
     def __init__(self):
         self.items = []
 
-    def add(self, level, where, message, code=None):
-        self.items.append(Finding(level, str(where), message, code))
+    def add(self, level, where, message, hint=None, code=None):
+        self.items.append(Finding(level, str(where), message, hint, code))
 
-    def error(self, where, message, code=None):
-        self.add("error", where, message, code)
+    def error(self, where, message, hint=None, code=None):
+        self.add("error", where, message, hint, code)
 
-    def warning(self, where, message, code=None):
-        self.add("warning", where, message, code)
+    def warning(self, where, message, hint=None, code=None):
+        self.add("warning", where, message, hint, code)
 
-    def note(self, where, message):
-        self.add("note", where, message)
+    def note(self, where, message, hint=None):
+        self.add("note", where, message, hint)
 
     def count(self, level):
         return sum(1 for item in self.items if item.level == level)
@@ -92,6 +130,16 @@ class Findings:
     def print(self, stream):
         for item in self.items:
             print(f"{item.level}: {item.where}: {item.message}", file=stream)
+            if item.hint:
+                print(f"  hint: {item.hint}", file=stream)
+
+    def as_json(self, levels=("error", "warning", "note")):
+        """The findings in the shared format of findings.schema.json."""
+        return [
+            {"level": item.level, "where": item.where, "message": item.message,
+             **({"hint": item.hint} if item.hint else {})}
+            for item in self.items if item.level in levels
+        ]
 
 
 def plain(value):
@@ -154,9 +202,12 @@ def read_toml(path, findings, where):
     try:
         return plain(tomllib.loads(Path(path).read_text(encoding="utf-8")))
     except OSError as error:
-        findings.error(where, f"cannot be read: {error.strerror}")
+        hint = (f"Create {where}; for a new handbook, handbook.py init writes a skeleton."
+                if where == "handbook.toml" else f"Make {where} a readable file.")
+        findings.error(where, f"cannot be read: {error.strerror}", hint)
     except tomllib.TOMLDecodeError as error:
-        findings.error(where, f"does not parse: {error}")
+        findings.error(where, f"does not parse: {error}", f"Fix the TOML syntax of {where} where the "
+                       "message points.")
     return None
 
 
@@ -200,13 +251,40 @@ def load_schemas(root):
     return schemas, Registry().with_resources(resources)
 
 
+# Where each schema is explained, for the hints of validation errors.
+SCHEMA_DOCS = {
+    "handbook.schema.json": "spec/profiles.md (profile file)",
+    "exceptions.schema.json": "spec/deviations.md",
+    "rule.schema.json": "spec/rules.md",
+    "component.schema.json": "spec/kit.md",
+    "repository.schema.json": "spec/profiles.md (repository declaration)",
+}
+
+
+def schema_hint(name, error, where):
+    """How to fix one validation error, naming the file and the field."""
+    if name not in SCHEMA_DOCS:  # a file the build writes, such as manifest.json or kit.json
+        return ("Build the release again with handbook.py build and vendor it unchanged; never edit "
+                "the files of a release.")
+    field = ".".join(map(str, error.absolute_path))
+    doc = SCHEMA_DOCS[name]
+    if error.validator == "required":
+        missing = re.match(r"'([^']+)'", error.message)
+        key = missing[1] if missing else "the missing field"
+        return f"Add {field + '.' if field else ''}{key} to {where}, as {doc} describes."
+    if error.validator == "additionalProperties":
+        return (f"Remove the unknown field{' of ' + field if field else ''} from {where}, or correct its "
+                f"spelling ({doc}).")
+    return f"Correct {field or 'the content'} in {where} so that it matches {doc}."
+
+
 def validate(schemas, registry, name, data, where, findings):
     """Validates data against a schema by file name; reports every error. True if valid."""
     validator = Draft202012Validator(schemas[name], registry=registry, format_checker=FormatChecker())
     errors = sorted(validator.iter_errors(data), key=lambda e: [str(p) for p in e.absolute_path])
     for error in errors:
         path = "/".join(map(str, error.absolute_path)) or "(root)"
-        findings.error(where, f"{path}: {error.message}")
+        findings.error(where, f"{path}: {error.message}", schema_hint(name, error, where))
     return not errors
 
 
@@ -387,15 +465,20 @@ class Handbook:
     def handbook_rule(self, rule_id, where):
         """The rule if it is part of this handbook; reports an error otherwise."""
         rule = self.rules.get(rule_id)
+        file = where.split(":")[0]
         if rule is None:
-            self.findings.error(where, f"{rule_id} is not a rule of the catalogue or of the profile")
+            self.findings.error(where, f"{rule_id} is not a rule of the catalogue or of the profile",
+                                f"Correct the rule ID {rule_id} in {file}, or remove the entry.")
         elif not self.in_handbook(rule):
+            adopted = rule.meta["pack"] in self.packs
             reason = (
                 f"its pack '{rule.meta['pack']}' is not adopted"
-                if rule.meta["pack"] not in self.packs
+                if not adopted
                 else f"its status is '{rule.meta['status']}'"
             )
-            self.findings.error(where, f"{rule_id} is not part of this handbook: {reason}")
+            hint = (f"Add '{rule.meta['pack']}' to packs in handbook.toml, or remove the entry from {file}."
+                    if not adopted else f"Remove the entry from {file}; the rule is no longer part of a handbook.")
+            self.findings.error(where, f"{rule_id} is not part of this handbook: {reason}", hint)
             rule = None
         return rule
 
@@ -458,22 +541,27 @@ class Handbook:
             return False
         source = self.profile.get("standard", {}).get("source")
         if not isinstance(source, str):
-            f.error("handbook.toml", "standard.source is missing")
+            f.error("handbook.toml", "standard.source is missing",
+                    'Add source = "external/handbook-base" under [standard] in handbook.toml.')
             return False
         self.source = (self.dir / source).resolve()
         if not (self.source / "catalog" / "catalog.toml").is_file():
-            f.error("handbook.toml", f"standard.source: no catalog/catalog.toml in {self.source}")
+            f.error("handbook.toml", f"standard.source: no catalog/catalog.toml in {self.source}",
+                    f"Vendor handbook-base into {source} (vendir sync with vendir.yml, or a copy of the "
+                    "dist/ folder of a release), or correct standard.source in handbook.toml.")
             return False
         self.schemas, self.registry = load_schemas(self.source)
         if not self.validate("handbook.schema.json", self.profile, "handbook.toml"):
             return False
         version = self.dir / "VERSION"
         if not version.is_file():
-            f.error("VERSION", "is missing; it holds the version of the handbook release")
+            f.error("VERSION", "is missing; it holds the version of the handbook release",
+                    "Create VERSION next to handbook.toml with the version of the next release, such as 0.1.0.")
             return False
         self.version = version.read_text(encoding="utf-8").strip()
         if not VERSION.match(self.version):
-            f.error("VERSION", f"'{self.version}' is not a version X.Y.Z")
+            f.error("VERSION", f"'{self.version}' is not a version X.Y.Z",
+                    "Write the version of the next release, such as 1.0.0, as the only line of VERSION.")
             return False
         if (self.dir / "exceptions.toml").exists():
             self.deviations = read_toml(self.dir / "exceptions.toml", f, "exceptions.toml")
@@ -486,7 +574,8 @@ class Handbook:
             return False
         catalogue_version = self.source / "VERSION"
         if not catalogue_version.is_file():
-            f.error("handbook.toml", f"standard.source: no VERSION in {self.source}, the catalogue's version")
+            f.error("handbook.toml", f"standard.source: no VERSION in {self.source}, the catalogue's version",
+                    CATALOGUE_HINT)
             return False
         self.catalogue_version = catalogue_version.read_text(encoding="utf-8").strip()
         self._check_source()
@@ -511,10 +600,12 @@ class Handbook:
                 "handbook.toml",
                 f"standard.version is {wanted}, but the catalogue in {self.source} is "
                 f"{self.catalogue_version}",
+                f"Set standard.version in handbook.toml to {self.catalogue_version} after reading the "
+                f"catalogue's CHANGELOG, or vendor release {wanted} of handbook-base.",
             )
         if (self.source / oc_release.MANIFEST).exists():
             for problem in oc_release.verify(self.source):
-                self.findings.error(self.source, problem)
+                self.findings.error(self.source, problem, VENDOR_HINT.format(folder=self.rel(self.source)))
 
     def _load_structure(self):
         """Packs, families and areas of catalog.toml."""
@@ -523,16 +614,16 @@ class Handbook:
         for pack, info in self.catalog.get("packs", {}).items():
             for family in info.get("families", []):
                 if family in self.family_pack:
-                    f.error("catalog/catalog.toml", f"family {family} belongs to two packs")
+                    f.error("catalog/catalog.toml", f"family {family} belongs to two packs", CATALOGUE_HINT)
                 self.family_pack[family] = pack
         for area, info in self.catalog.get("areas", {}).items():
             for family in info.get("families", []):
                 if family in self.family_area:
-                    f.error("catalog/catalog.toml", f"family {family} belongs to two areas")
+                    f.error("catalog/catalog.toml", f"family {family} belongs to two areas", CATALOGUE_HINT)
                 self.family_area[family] = area
         for family in self.family_pack:
             if family not in self.family_area:
-                f.error("catalog/catalog.toml", f"family {family} has no area")
+                f.error("catalog/catalog.toml", f"family {family} has no area", CATALOGUE_HINT)
         self.families = list(self.family_pack)
 
     def _load_rules(self, root, origin):
@@ -543,19 +634,22 @@ class Handbook:
         for path in sorted(root.rglob("*.md")):
             match = RULE_FILE.match(path.name)
             if not match or path.parent.parent != root:
-                f.error(self.rel(path), "rule files are named <family>/<ID>.<lang>.md")
+                f.error(self.rel(path), "rule files are named <family>/<ID>.<lang>.md",
+                        "Move the file to rules/<family>/<ID>.<lang>.md, for example rules/hw/X-HW-1.en.md.")
                 continue
             try:
                 meta, sections = parse_rule_file(path)
             except ValueError as error:
-                f.error(self.rel(path), str(error))
+                f.error(self.rel(path), str(error), RULE_FORMAT_HINT)
                 continue
             found.setdefault(match["id"], {})[match["lang"]] = (path, meta, sections)
         for rule_id, files in found.items():
             canonical = files.pop(CANONICAL, None)
             if canonical is None:
                 for path, _, _ in files.values():
-                    f.error(self.rel(path), f"translation without a canonical {rule_id}.{CANONICAL}.md")
+                    f.error(self.rel(path), f"translation without a canonical {rule_id}.{CANONICAL}.md",
+                            f"Add the English file {rule_id}.{CANONICAL}.md next to it; every rule is "
+                            "written in English first.")
                 continue
             rule = self._check_canonical(rule_id, origin, *canonical)
             if rule is None:
@@ -567,49 +661,59 @@ class Handbook:
     def _check_texts(self, where, meta, sections, declared):
         for name in REQUIRED_SECTIONS:
             if name not in sections:
-                self.findings.error(where, f"section '## {name}' is missing")
+                self.findings.error(where, f"section '## {name}' is missing", f"Add a section '## {name}' to {where}.")
         texts = [meta.get("title", ""), meta.get("short", ""), *sections.values()]
         for name in sorted({n.strip() for text in texts for n in PARAM.findall(text)}):
             if name not in declared:
-                self.findings.error(where, f"unknown parameter {{{{{name}}}}}; declare it in [params]")
+                self.findings.error(where, f"unknown parameter {{{{{name}}}}}; declare it in [params]",
+                                    f"Declare [params.{name}] with description and default in the front "
+                                    f"matter of the English file, or remove {{{{{name}}}}} from {where}.")
 
     def _check_canonical(self, rule_id, origin, path, meta, sections):
         f, where = self.findings, self.rel(path)
         if not self.validate("rule.schema.json", meta, where):
             return None
         if meta["id"] != rule_id:
-            f.error(where, f"id {meta['id']} does not match the file name")
+            f.error(where, f"id {meta['id']} does not match the file name",
+                    f'Set id = "{rule_id}" in the front matter of {where}, or rename the file.')
             return None
         if rule_id in self.rules:
-            f.error(where, f"{rule_id} is defined twice")
+            f.error(where, f"{rule_id} is defined twice", "Give one of the two rules a new ID; IDs are never reused.")
             return None
         match = RULE_ID.match(rule_id)
         family = match["family"]
         if path.parent.name != family.lower():
-            f.error(where, f"belongs in the folder {family.lower()}/")
+            f.error(where, f"belongs in the folder {family.lower()}/", f"Move {where} into the folder {family.lower()}/.")
         if origin == "catalogue":
             if match["own"]:
-                f.error(where, "catalogue IDs never start with X-")
+                f.error(where, "catalogue IDs never start with X-", CATALOGUE_HINT)
             elif family not in self.family_pack:
-                f.error(where, f"family {family} is not listed in catalog/catalog.toml")
+                f.error(where, f"family {family} is not listed in catalog/catalog.toml", CATALOGUE_HINT)
             elif meta["pack"] != self.family_pack[family]:
                 f.error(where, f"pack is '{meta['pack']}', but family {family} belongs to pack "
-                        f"'{self.family_pack[family]}'")
+                        f"'{self.family_pack[family]}'", CATALOGUE_HINT)
         else:
             if not match["own"]:
-                f.error(where, "own rules start with X- (for example X-HW-1)")
+                f.error(where, "own rules start with X- (for example X-HW-1)",
+                        f"Rename the rule and its file with the prefix X-, for example X-{rule_id}.")
             if meta["pack"] not in self.packs:
-                f.error(where, f"pack '{meta['pack']}' is not one of the adopted packs")
+                f.error(where, f"pack '{meta['pack']}' is not one of the adopted packs",
+                        f"Set pack in the front matter of {where} to one of {', '.join(self.packs)}, or add "
+                        f"'{meta['pack']}' to packs in handbook.toml.")
             elif family in self.family_pack and meta["pack"] != self.family_pack[family]:
                 f.error(where, f"pack is '{meta['pack']}', but family {family} belongs to pack "
-                        f"'{self.family_pack[family]}'")
+                        f"'{self.family_pack[family]}'",
+                        f"Set pack = \"{self.family_pack[family]}\" in the front matter of {where}, or use "
+                        "an own family such as X-HW.")
         params = meta.get("params", {})
         self._check_texts(where, meta, sections, params)
         for name, spec in params.items():
             if "enum" in spec and spec["default"] not in spec["enum"]:
-                f.error(where, f"default of parameter {name} is not one of its allowed values")
+                f.error(where, f"default of parameter {name} is not one of its allowed values",
+                        f"Set params.{name}.default in the front matter of {where} to one of its enum values.")
         if meta["status"] == "deprecated" and not meta.get("replaced_by"):
-            f.error(where, "a deprecated rule names its successor in replaced_by")
+            f.error(where, "a deprecated rule names its successor in replaced_by",
+                    f'Add replaced_by = ["<ID>"] to the front matter of {where}.')
         own_family = origin == "own" and family not in self.family_pack
         rule = Rule(rule_id, origin, path, meta, sections, f"X-{family}" if own_family else family)
         self.rules[rule_id] = rule
@@ -620,15 +724,19 @@ class Handbook:
         before = f.count("error")
         extra = sorted(set(meta) - TRANSLATION_KEYS)
         if extra:
-            f.error(where, f"a translation carries only id, revision, title and short, not {', '.join(extra)}")
+            f.error(where, f"a translation carries only id, revision, title and short, not {', '.join(extra)}",
+                    f"Remove {', '.join(extra)} from the front matter of {where}; they come from the English file.")
         if meta.get("id") != rule.id:
-            f.error(where, f"id {meta.get('id')} does not match the file name")
+            f.error(where, f"id {meta.get('id')} does not match the file name",
+                    f'Set id = "{rule.id}" in the front matter of {where}.')
         if meta.get("revision") != rule.revision:
             f.error(where, f"revision {meta.get('revision')} differs from revision {rule.revision} of "
-                    "the canonical file; update the translation")
+                    "the canonical file; update the translation",
+                    f"Translate the changes of the English file into {where} and set revision = {rule.revision}.")
         for key, limit in (("title", 80), ("short", 120)):
             if key in meta and not (isinstance(meta[key], str) and 0 < len(meta[key]) <= limit):
-                f.error(where, f"{key} must be a text of 1 to {limit} characters")
+                f.error(where, f"{key} must be a text of 1 to {limit} characters",
+                        f"Write {key} in the front matter of {where} as a text of at most {limit} characters.")
         self._check_texts(where, meta, sections, rule.meta.get("params", {}))
         return f.count("error") == before
 
@@ -642,25 +750,32 @@ class Handbook:
             match = RULE_FILE.match(path.name)
             if not match or len(parts) != 3 or parts[0] != match["lang"] or match["lang"] == CANONICAL:
                 f.error(where, "translations are named translations/<lang>/<family>/<ID>.<lang>.md, "
-                        f"in a language other than {CANONICAL}")
+                        f"in a language other than {CANONICAL}",
+                        "Move the file to translations/<lang>/<family>/<ID>.<lang>.md, for example "
+                        "translations/fr/doc/DOC-7.fr.md.")
                 continue
             rule = self.rules.get(match["id"])
             if rule is None or rule.origin != "catalogue":
                 f.error(where, f"{match['id']} is not a rule of the catalogue; translations of own rules "
-                        "live next to them in rules/")
+                        "live next to them in rules/",
+                        "Correct the rule ID in the file name, or move the translation of an own rule next "
+                        "to it in rules/<family>/.")
                 continue
             if parts[1] != rule.family.lower():
-                f.error(where, f"belongs in the folder translations/{parts[0]}/{rule.family.lower()}/")
+                f.error(where, f"belongs in the folder translations/{parts[0]}/{rule.family.lower()}/",
+                        f"Move {where} into translations/{parts[0]}/{rule.family.lower()}/.")
                 continue
             try:
                 meta, sections = parse_rule_file(path)
             except ValueError as error:
-                f.error(where, str(error))
+                f.error(where, str(error), RULE_FORMAT_HINT)
                 continue
             revision = meta.get("revision")
             if isinstance(revision, int) and revision < rule.revision:
                 f.warning(where, f"revision {revision} is older than revision {rule.revision} of the "
-                          "catalogue rule; the build skips it and falls back, in the end to English")
+                          "catalogue rule; the build skips it and falls back, in the end to English",
+                          f"Translate the changes of the catalogue rule into {where} and set "
+                          f"revision = {rule.revision}.")
                 continue
             if self._check_translation(rule, path, meta, sections):
                 rule.own_translations[match["lang"]] = (meta, sections)
@@ -672,38 +787,47 @@ class Handbook:
         for folder in sorted(root.iterdir()):
             where = self.rel(folder / "component.toml")
             if not folder.is_dir() or not (folder / "component.toml").is_file():
-                f.error(self.rel(folder), "the kit holds one folder per component with a component.toml")
+                f.error(self.rel(folder), "the kit holds one folder per component with a component.toml",
+                        f"Add a component.toml to {self.rel(folder)} (spec/kit.md), or move it out of kit/.")
                 continue
             meta = read_toml(folder / "component.toml", f, where)
             if meta is None or not self.validate("component.schema.json", meta, where):
                 continue
             cid, own = meta["id"], meta["id"].startswith("x-")
             if cid != folder.name:
-                f.error(where, f"id {cid} does not match the folder name")
+                f.error(where, f"id {cid} does not match the folder name",
+                        f'Set id = "{folder.name}" in {where}, or rename the folder.')
                 continue
             if origin == "catalogue" and (own or meta["kind"].startswith("x-")):
-                f.error(where, "catalogue components and their kinds never start with x-")
+                f.error(where, "catalogue components and their kinds never start with x-", CATALOGUE_HINT)
             if origin == "own":
                 if not own:
-                    f.error(where, "own components start with x- (for example x-device-register)")
+                    f.error(where, "own components start with x- (for example x-device-register)",
+                            f"Rename the folder and the id in {where} with the prefix x-, for example x-{cid}.")
                 if meta["pack"] not in self.packs:
-                    f.error(where, f"pack '{meta['pack']}' is not one of the adopted packs")
+                    f.error(where, f"pack '{meta['pack']}' is not one of the adopted packs",
+                            f"Set pack in {where} to one of {', '.join(self.packs)}, or add '{meta['pack']}' "
+                            "to packs in handbook.toml.")
             elif meta["pack"] not in self.catalog.get("packs", {}):
-                f.error(where, f"pack '{meta['pack']}' is not in the catalogue")
+                f.error(where, f"pack '{meta['pack']}' is not in the catalogue", CATALOGUE_HINT)
             sources = {target["source"] for target in meta["targets"] if "source" in target}
             if origin == "catalogue" and "replaces" in meta:
-                f.error(where, "only own components replace a catalogue component")
+                f.error(where, "only own components replace a catalogue component", CATALOGUE_HINT)
             for key in ("templated", "executable"):
                 for source in meta.get(key, []):
                     if source not in sources:
-                        f.error(where, f"{key}: {source} is not the source of a target")
+                        f.error(where, f"{key}: {source} is not the source of a target",
+                                f'Remove {source} from {key} in {where}, or add a target with source = "{source}".')
             for source in sorted(sources):
                 path = folder / source
                 if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()):
-                    f.error(where, f"source {source} is not a file of the component")
+                    f.error(where, f"source {source} is not a file of the component",
+                            f"Add the file {source} to {self.rel(folder)}/ (a link does not count), or correct "
+                            f"source in {where}.")
             for name, spec in meta.get("options", {}).items():
                 if "enum" in spec and spec["default"] not in spec["enum"]:
-                    f.error(where, f"default of option {name} is not one of its allowed values")
+                    f.error(where, f"default of option {name} is not one of its allowed values",
+                            f"Set options.{name}.default in {where} to one of its enum values.")
             self.components[cid] = Component(origin, folder, meta)
 
     def _assign_areas(self):
@@ -713,7 +837,8 @@ class Handbook:
             own_areas[family] = key
             if titles and key in self.catalog.get("areas", {}):
                 self.findings.warning("handbook.toml", f"areas.{family}: the area '{key}' takes its "
-                                      "title from the catalogue")
+                                      "title from the catalogue",
+                                      f'Write areas.{family} = "{key}" in handbook.toml, without a title.')
             elif titles:
                 self.own_area_titles.setdefault(key, titles)
         self.own_areas = own_areas
@@ -727,7 +852,9 @@ class Handbook:
         f = self.findings
         for pack in self.packs:
             if pack not in self.catalog.get("packs", {}):
-                f.error("handbook.toml", f"pack '{pack}' is not in the catalogue")
+                f.error("handbook.toml", f"pack '{pack}' is not in the catalogue",
+                        f"Remove '{pack}' from packs in handbook.toml; the catalogue's packs are "
+                        f"{', '.join(self.catalog.get('packs', {}))}.")
         declared, first = {}, {}
         self.rule_params = {name for rule in self.rules.values() for name in rule.meta.get("params", {})}
         for rule in self.rules.values():
@@ -736,33 +863,46 @@ class Handbook:
                     declared[name], first[name] = spec, rule.id
                 elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum")):
                     f.error(self.rel(rule.path), f"parameter {name} is declared differently by "
-                            f"{first[name]}; parameters share one namespace, so use another name")
+                            f"{first[name]}; parameters share one namespace, so use another name",
+                            f"Rename params.{name} in the front matter of {self.rel(rule.path)}, or declare it "
+                            f"with the default and enum of {first[name]}.")
         for component in self.components.values():
             for name, spec in component.meta.get("options", {}).items():
                 if name not in declared:
                     declared[name], first[name] = spec, component.id
                 elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum")):
-                    f.error(self.rel(component.folder / "component.toml"), f"option {name} is declared "
+                    where = self.rel(component.folder / "component.toml")
+                    f.error(where, f"option {name} is declared "
                             f"differently by {first[name]}; options share one namespace with parameters, "
-                            "so use another name")
+                            "so use another name",
+                            f"Rename options.{name} in {where}, or declare it with the default and enum of "
+                            f"{first[name]}.")
         self.declared = declared
         for name, value in self.profile.get("params", {}).items():
             if name not in declared:
-                f.error("handbook.toml", f"params.{name}: no rule or kit component declares this parameter")
+                f.error("handbook.toml", f"params.{name}: no rule or kit component declares this parameter",
+                        f"Remove params.{name} from handbook.toml or correct its spelling; declared are "
+                        f"{', '.join(sorted(declared)) or 'none'}.")
             elif "enum" in declared[name] and value not in declared[name]["enum"]:
                 allowed = ", ".join(map(str, declared[name]["enum"]))
-                f.error("handbook.toml", f"params.{name}: '{value}' is not one of {allowed}")
+                f.error("handbook.toml", f"params.{name}: '{value}' is not one of {allowed}",
+                        f"Set params.{name} in handbook.toml to one of {allowed}.")
         own_families = {rule.family for rule in self.rules.values() if rule.origin == "own"}
         for family, area in self.own_areas.items():
             if area in RESERVED_AREAS:
-                f.error("handbook.toml", f"areas.{family}: '{area}' is reserved for a generated file")
+                f.error("handbook.toml", f"areas.{family}: '{area}' is reserved for a generated file",
+                        f"Choose another key than {', '.join(sorted(RESERVED_AREAS))} for areas.{family} "
+                        "in handbook.toml.")
             if family not in own_families:
-                f.warning("handbook.toml", f"areas.{family}: no own rule belongs to this family")
+                f.warning("handbook.toml", f"areas.{family}: no own rule belongs to this family",
+                          f"Remove areas.{family} from handbook.toml, or add a rule of that family in rules/.")
         for amend in self.profile.get("amend", []):
             rule = self.handbook_rule(amend["rule"], f"handbook.toml: amend {amend['rule']}")
             if rule and not rule.meta.get("extensible"):
                 f.error(f"handbook.toml: amend {rule.id}", "the rule is not extensible; text that "
-                        "changes it is a deviation")
+                        "changes it is a deviation",
+                        f"Remove this [[amend]] of {rule.id} from handbook.toml; to depart from the rule, "
+                        "record an explanation or exception in exceptions.toml.")
 
     def _check_kit(self):
         """Parameters, implemented and replaced components, licences and target paths of the kit."""
@@ -777,33 +917,43 @@ class Handbook:
                     try:
                         texts.append(path.read_text(encoding="utf-8"))
                     except (OSError, UnicodeDecodeError):
-                        f.error(where, f"templated file {self.rel(path)} is not UTF-8 text")
+                        f.error(where, f"templated file {self.rel(path)} is not UTF-8 text",
+                                f"Save {self.rel(path)} as UTF-8, or remove it from templated in {where}.")
             for name in sorted({n for text in texts for n in PARAM.findall(text)} - allowed):
                 if name in self.declared:
                     f.error(where, f"{{{{{name}}}}} is an option of another component; a component uses "
-                            "only parameters of rules and its own options")
+                            "only parameters of rules and its own options",
+                            f"Declare [options.{name}] in {where} with the same default and enum, or remove "
+                            f"{{{{{name}}}}}.")
                 else:
-                    f.error(where, f"unknown parameter {{{{{name}}}}}; declare it under [options]")
+                    f.error(where, f"unknown parameter {{{{{name}}}}}; declare it under [options]",
+                            f"Declare [options.{name}] with description and default in {where}, or remove "
+                            f"{{{{{name}}}}}.")
             for rule_id in component.meta.get("implements", []):
                 if rule_id not in self.rules:
-                    f.error(where, f"implements {rule_id}, which is not a rule of the catalogue or of the profile")
+                    f.error(where, f"implements {rule_id}, which is not a rule of the catalogue or of the profile",
+                            f"Correct or remove {rule_id} in implements of {where}.")
             replaced = component.meta.get("replaces")
             if replaced and component.origin == "own":
                 other = self.components.get(replaced)
                 if other is None or other.origin != "catalogue":
-                    f.error(where, f"replaces {replaced}, which is not a component of the catalogue")
+                    f.error(where, f"replaces {replaced}, which is not a component of the catalogue",
+                            f"Set replaces in {where} to the ID of a catalogue component, or remove it.")
                 elif other.meta["pack"] not in self.packs:
                     f.error(where, f"replaces {replaced}, which is not part of this handbook: its pack "
-                            f"'{other.meta['pack']}' is not adopted")
+                            f"'{other.meta['pack']}' is not adopted",
+                            f"Add '{other.meta['pack']}' to packs in handbook.toml, or remove replaces from {where}.")
                 elif replaced in replacing:
-                    f.error(where, f"replaces {replaced}, which {replacing[replaced]} replaces already")
+                    f.error(where, f"replaces {replaced}, which {replacing[replaced]} replaces already",
+                            f"Keep one replacement of {replaced}; remove replaces from the other component.")
                 else:
                     replacing[replaced] = component.id
                     mine = sorted(str(path) for _, path in self.targets(component))
                     theirs = sorted(str(path) for _, path in self.targets(other))
                     if mine != theirs:
                         f.error(where, f"replaces {replaced}, so it delivers the same targets: "
-                                + ", ".join(map(str, theirs)))
+                                + ", ".join(map(str, theirs)),
+                                f"Give the targets in {where} exactly these paths.")
                     else:
                         f.note(where, f"replaces the catalogue component {replaced}")
         paths, generated = {}, self.generated_paths()
@@ -816,14 +966,20 @@ class Handbook:
                     continue  # reported above
                 if "release" in target and target["release"] not in generated:
                     f.error(where, f"release {target['release']} is not a file the build writes for this "
-                            "handbook, such as agents/handbook.md")
+                            "handbook, such as agents/handbook.md",
+                            f"Set release in the target of {where} to a file the build writes, such as "
+                            "agents/handbook.md or agents/<area>.md of an area with rules.")
                 if path is None:
                     f.error(where, f"target {target['path']} becomes {self.fill(target['path'])}, which "
-                            "leaves the repository")
+                            "leaves the repository",
+                            f"Change the path of the target in {where}, or the parameter it uses in [params] "
+                            "of handbook.toml, so that it stays inside the repository.")
                 elif reserved_target(path, base):
-                    f.error(where, f"target {path} lies in .git/ or in the handbook folder {base}/")
+                    f.error(where, f"target {path} lies in .git/ or in the handbook folder {base}/",
+                            f"Choose a target path in {where} outside .git/ and {base}/.")
                 elif path in paths:
-                    f.error(where, f"target {path} is also a target of {paths[path]}")
+                    f.error(where, f"target {path} is also a target of {paths[path]}",
+                            f"Give the target in {where} another path, or replace {paths[path]} instead.")
                 else:
                     paths[path] = component.id
 
@@ -836,17 +992,22 @@ class Handbook:
         for path in sorted(root.iterdir()):
             where = self.rel(path)
             if path.suffix != ".toml" or not LANG.match(path.stem):
-                f.error(where, "own labels are named locales/<lang>.toml with a BCP 47 language tag")
+                f.error(where, "own labels are named locales/<lang>.toml with a BCP 47 language tag",
+                        "Rename the file to locales/<lang>.toml, for example locales/fr.toml, or move it out "
+                        "of locales/.")
                 continue
             labels = read_toml(path, f, where)
             for key, value in (labels or {}).items():
                 if key not in base:
-                    f.warning(where, f"{key}: not a label of the catalogue; it is never used")
+                    f.warning(where, f"{key}: not a label of the catalogue; it is never used",
+                              f"Remove {key} from {where}, or correct it to a key of the catalogue's "
+                              "locales/en.toml.")
                 elif not isinstance(value, str):
-                    f.error(where, f"{key}: a label is a text")
+                    f.error(where, f"{key}: a label is a text", f"Write {key} in {where} as a quoted text.")
                 elif not placeholders(value) <= placeholders(base[key]):
                     unknown = ", ".join(sorted(placeholders(value) - placeholders(base[key])))
-                    f.error(where, f"{key}: unknown placeholder {unknown}")
+                    f.error(where, f"{key}: unknown placeholder {unknown}",
+                            f"Use only the placeholders of {key} in the catalogue's locales/en.toml in {where}.")
 
     def licence_text(self, licence, own):
         """The text of a licence: from the organisation's LICENSES/ for own texts, else the catalogue's."""
@@ -859,20 +1020,29 @@ class Handbook:
         f = self.findings
         if not self.licence_text(CATALOGUE_LICENCE, own=False):
             f.error("handbook.toml", f"standard.source: no LICENSES/{CATALOGUE_LICENCE}.txt, the "
-                    "licence text of the catalogue")
+                    "licence text of the catalogue", CATALOGUE_HINT)
         licence = self.profile["organisation"]["licence"]
-        if not self.licence_text(licence, own=True):
-            f.error("handbook.toml", f"organisation.licence: LICENSES/{licence}.txt is missing")
+        text = self.licence_text(licence, own=True)
+        if not text:
+            f.error("handbook.toml", f"organisation.licence: LICENSES/{licence}.txt is missing",
+                    f"Add the text of {licence} as LICENSES/{licence}.txt next to handbook.toml (an SPDX "
+                    "licence's text is at https://spdx.org/licenses/), or correct organisation.licence.")
+        elif text.read_bytes().startswith(PLACEHOLDER.encode()):
+            f.warning(self.rel(text), "is the placeholder that handbook.py init wrote, not a licence text",
+                      f"Replace LICENSES/{licence}.txt with the terms of {licence} that the organisation chose.")
         for component in self.components.values():
             where, licence = self.rel(component.folder / "component.toml"), component.meta.get("licence")
             if not component.sources():
                 if licence:
                     f.error(where, "licence: the component has no files of its own; the release files it "
-                            "links carry the release's licence, so leave licence out")
+                            "links carry the release's licence, so leave licence out",
+                            f"Remove licence from {where}.")
             elif not licence:
-                f.error(where, "licence: a component with files of its own names their licence")
+                f.error(where, "licence: a component with files of its own names their licence",
+                        f'Add licence = "<SPDX identifier>" to {where}, such as "CC0-1.0" for a scaffold template.')
             elif component in self.kit_components() and not self.licence_text(licence, own=component.origin == "own"):
-                f.error(where, f"licence: LICENSES/{licence}.txt is missing")
+                f.error(where, f"licence: LICENSES/{licence}.txt is missing",
+                        f"Add the text of {licence} as LICENSES/{licence}.txt next to handbook.toml.")
 
     def _check_deviations(self):
         f = self.findings
@@ -881,30 +1051,46 @@ class Handbook:
             where = f"exceptions.toml: explanation {entry['rule']}"
             rule = self.handbook_rule(entry["rule"], where)
             if rule and rule.level != "SHOULD":
-                hint = "; a MUST rule needs an exception" if rule.level == "MUST" else ""
-                f.error(where, f"{rule.id} is a {rule.level} rule, explanations are for SHOULD rules{hint}")
+                note = "; a MUST rule needs an exception" if rule.level == "MUST" else ""
+                fix = ("Record it as an [[exception]] in exceptions.toml instead, with risk, mitigation, "
+                       "approver, granted and expires." if rule.level == "MUST"
+                       else "Remove the entry from exceptions.toml; a MAY rule needs no explanation.")
+                f.error(where, f"{rule.id} is a {rule.level} rule, explanations are for SHOULD rules{note}", fix)
             if not is_sentence(entry["reason"]):
-                f.error(where, "the reason must be at least one full sentence")
+                f.error(where, "the reason must be at least one full sentence", SENTENCE_HINT.format(
+                    file="exceptions.toml", field=f"reason of the explanation of {entry['rule']}"))
         for index, entry in enumerate(self.deviations.get("exception", [])):
             where = f"exceptions.toml: exception {entry['rule']}"
             rule = self.handbook_rule(entry["rule"], where)
             if rule and rule.level != "MUST":
+                fix = ("Record it as an [[explanation]] with rule, scope and reason in exceptions.toml instead."
+                       if rule.level == "SHOULD" else
+                       "Remove the entry from exceptions.toml; a MAY rule needs no exception.")
                 f.error(where, f"{rule.id} is a {rule.level} rule, exceptions are for MUST rules"
-                        + ("; a SHOULD rule needs an explanation" if rule.level == "SHOULD" else ""))
+                        + ("; a SHOULD rule needs an explanation" if rule.level == "SHOULD" else ""), fix)
             granted, expires = as_date(entry["granted"]), as_date(entry["expires"])
             limit = add_months(granted, months)
             if expires <= granted:
-                f.error(where, "expires must be later than granted")
+                f.error(where, "expires must be later than granted",
+                        f"Set expires of the exception of {entry['rule']} in exceptions.toml to a date after "
+                        f"granted ({granted}).")
             elif expires > limit:
-                f.error(where, f"expires {expires} is later than granted plus {months} months ({limit})")
+                f.error(where, f"expires {expires} is later than granted plus {months} months ({limit})",
+                        f"Set expires in exceptions.toml to {limit} or earlier, or raise "
+                        "settings.exception_max_months in handbook.toml.")
             if rule and entry["revision"] > rule.revision:
                 f.error(where, f"revision {entry['revision']} does not exist; the rule is at "
-                        f"revision {rule.revision}")
+                        f"revision {rule.revision}",
+                        f"Set revision = {rule.revision} for the exception of {rule.id} in exceptions.toml.")
             elif rule and entry["revision"] < rule.revision:
                 f.warning(where, f"no longer counts: granted for revision {entry['revision']}, the "
-                          f"rule is at revision {rule.revision}", code=f"outdated:{index}")
+                          f"rule is at revision {rule.revision}",
+                          f"Review the exception against revision {rule.revision} of {rule.id} and set "
+                          f"revision = {rule.revision} in exceptions.toml, or follow the rule.",
+                          code=f"outdated:{index}")
             if not is_sentence(entry["reason"]):
-                f.error(where, "the reason must be at least one full sentence")
+                f.error(where, "the reason must be at least one full sentence", SENTENCE_HINT.format(
+                    file="exceptions.toml", field=f"reason of the exception of {entry['rule']}"))
 
     # The rules of the handbook, in output order
 
@@ -1247,7 +1433,7 @@ def parse_deviations(text, headings):
             if heading[2].strip().casefold() in headings:
                 inside, level = True, len(heading[1])
             continue
-        if not inside or in_fence or not line.strip():
+        if not inside or in_fence or not line.strip() or COMMENT.match(line):
             continue
         item = ITEM.match(line)
         if item:
@@ -1274,10 +1460,14 @@ def audit(hb, repos, today):
             status = "outdated revision"
             f.items = [item for item in f.items if item.code != f"outdated:{index}"]
             f.error(where, f"granted for revision {entry['revision']}, the rule is at revision "
-                    f"{rule.revision}: review it and record the new revision")
+                    f"{rule.revision}: review it and record the new revision",
+                    f"Review the exception against revision {rule.revision} of {rule.id} and set "
+                    f"revision = {rule.revision} in exceptions.toml, or follow the rule.")
         if as_date(entry["expires"]) < today:
             status = "expired"
-            f.error(where, f"expired on {entry['expires']}")
+            f.error(where, f"expired on {entry['expires']}",
+                    f"Renew the exception of {entry['rule']} in exceptions.toml after a review (new granted "
+                    "and expires), or remove it once the rule is followed.")
         elif as_date(entry["granted"]) > today:
             status = "not yet granted"
             f.warning(where, f"counts only from {entry['granted']}")
@@ -1300,7 +1490,9 @@ def audit(hb, repos, today):
             for entry in items:
                 if not any(in_scope(entry["scope"], name) for name in names):
                     f.warning(f"exceptions.toml: {kind} {entry['rule']}",
-                              "matches none of the audited repositories")
+                              "matches none of the audited repositories",
+                              f"Audit the repositories its scope names, or correct or remove the {kind} in "
+                              "exceptions.toml.")
 
     components = [
         {"id": c.id, "kind": c.meta["kind"], "delivery": c.delivery, "licence": c.meta.get("licence"),
@@ -1317,7 +1509,7 @@ def audit(hb, repos, today):
         "explanations": explanations,
         "components": components,
         "repositories": report_repos,
-        "findings": [item._asdict() for item in f.items if item.level != "note"],
+        "findings": f.as_json(levels=("error", "warning")),
         "summary": {"errors": f.count("error"), "warnings": f.count("warning")},
     }
 
@@ -1329,12 +1521,14 @@ def read_declaration(repo, schemas, registry, findings, where, missing=None):
     is the error message for commands that cannot do without it.
     """
     path = repo / REPOSITORY_FILE
+    hint = (f"Write {REPOSITORY_FILE} with name, kind and visibility at the root of {where} "
+            "(handbook.py init-repository does).")
     if not path.is_file():
         if missing:
-            findings.error(where, missing)
+            findings.error(where, missing, hint)
         else:
             findings.warning(where, f"has no {REPOSITORY_FILE}; the audit uses the folder name and "
-                             "counts every rule and kit component as applying")
+                             "counts every rule and kit component as applying", hint)
         return None
     data = read_toml(path, findings, f"{where}/{REPOSITORY_FILE}")
     if data is None or not validate(schemas, registry, "repository.schema.json", data,
@@ -1415,7 +1609,8 @@ def audit_licences(f, repo, name, base):
     release = repo / base
     for text in missing_licences(repo, release):
         f.warning(f"{name}/LICENSES/{text.name}", f"is missing: REUSE reads licence texts only from the "
-                  f"repository's LICENSES/, so copy it from {base}LICENSES/ (handbook.py apply does)")
+                  f"repository's LICENSES/, so copy it from {base}LICENSES/ (handbook.py apply does)",
+                  f"Run handbook.py apply {name}, which copies missing licence texts into LICENSES/.")
     shipped = {path.stem for path in (release / "LICENSES").glob("*.txt")}
     present = sorted(path for path in (repo / "LICENSES").glob("*.txt") if path.stem not in shipped)
     if present:
@@ -1424,7 +1619,8 @@ def audit_licences(f, repo, name, base):
             if path.stem not in used:
                 f.warning(f"{name}/LICENSES/{path.name}", "is not a licence of the vendored release and nothing "
                           "else in the repository names it, so reuse lint reports it as unused; remove it "
-                          "if a licence change of the handbook left it behind")
+                          "if a licence change of the handbook left it behind",
+                          f"Delete {name}/LICENSES/{path.name} if no file of the repository uses that licence.")
     try:
         reuse = tomllib.loads((repo / "REUSE.toml").read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
@@ -1438,7 +1634,9 @@ def audit_licences(f, repo, name, base):
                 isinstance(p, str) and reuse_annotation_glob(p).match(probe) for p in paths):
             f.warning(f"{name}/REUSE.toml", f"an annotation with precedence '{precedence}' covers {base}; "
                       "the vendored release's own REUSE.toml then no longer decides alone, so leave the "
-                      "folder out or use 'closest'")
+                      "folder out or use 'closest'",
+                      f'Set precedence = "closest" in that annotation of {name}/REUSE.toml, or change its '
+                      f"path so that it leaves {base} out.")
 
 
 def audit_repository(hb, repo, name, declaration, headings, exceptions, explanations):
@@ -1459,19 +1657,24 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
     if agents.is_file():
         items, problems = parse_deviations(agents.read_text(encoding="utf-8"), headings)
         for number, message in problems:
-            f.warning(f"{name}/AGENTS.md:{number}", message)
+            f.warning(f"{name}/AGENTS.md:{number}", message,
+                      "Write each deviation as '- ID: reason' under the heading, and move other text out of "
+                      "that section.")
     else:
-        f.warning(name, "has no AGENTS.md")
+        f.warning(name, "has no AGENTS.md", f"Add {name}/AGENTS.md that starts with an instruction to read "
+                  ".agents/handbook.md (handbook.py init-repository writes one).")
     for number, rule_id, reason in items:
         where = f"{name}/AGENTS.md:{number}"
         rule = hb.rules.get(rule_id)
         entry = {"rule": rule_id, "level": rule.level if rule else None, "reason": reason}
         if rule is None or not hb.in_handbook(rule):
-            f.error(where, f"{rule_id} is not a rule of the handbook")
+            f.error(where, f"{rule_id} is not a rule of the handbook",
+                    f"Correct the rule ID {rule_id} in {name}/AGENTS.md, or remove the line.")
             entry["status"] = "unknown rule"
         elif rule_id in outside:
             f.warning(where, f"{rule_id} does not apply to this repository ({', '.join(declaration['kind'])}, "
-                      f"{declaration['visibility']}); it needs no deviation")
+                      f"{declaration['visibility']}); it needs no deviation",
+                      f"Remove the line of {rule_id} from {name}/AGENTS.md.")
             entry["status"] = "does not apply"
         elif rule.level == "MUST":
             covering = [
@@ -1482,15 +1685,19 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
                 entry["status"] = f"exception until {covering[0]['expires']}"
             else:
                 f.error(where, f"{rule_id} is a MUST rule; deviating needs a valid exception for "
-                        f"{name} in the handbook's exceptions.toml")
+                        f"{name} in the handbook's exceptions.toml",
+                        f"Register an [[exception]] of {rule_id} whose scope covers {name} in the handbook's "
+                        f"exceptions.toml, or follow the rule and remove the line from {name}/AGENTS.md.")
                 entry["status"] = "no valid exception"
         elif rule.level == "MAY":
-            f.warning(where, f"{rule_id} is a MAY rule; deviating from it needs no explanation")
+            f.warning(where, f"{rule_id} is a MAY rule; deviating from it needs no explanation",
+                      f"Remove the line of {rule_id} from {name}/AGENTS.md.")
             entry["status"] = "not needed"
         else:
             entry["status"] = "explained"
         if not is_sentence(reason):
-            f.error(where, f"the reason for {rule_id} must be at least one full sentence")
+            f.error(where, f"the reason for {rule_id} must be at least one full sentence",
+                    SENTENCE_HINT.format(file=f"{name}/AGENTS.md", field=f"reason after '{rule_id}:'"))
             entry["status"] = "reason too short"
         result["deviations"].append(entry)
 
@@ -1499,17 +1706,21 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
         declared = declaration.get("handbook_dir", DEFAULT_HANDBOOK_DIR)
         default = "" if "handbook_dir" in declaration else " (the default)"
         f.error(f"{name}/{REPOSITORY_FILE}", f"handbook_dir is {declared}{default}, but the handbook's is "
-                f"{base}; the generated files name the handbook's folder, so both must match")
+                f"{base}; the generated files name the handbook's folder, so both must match",
+                f'Set handbook_dir = "{base}" in {name}/{REPOSITORY_FILE} and vendor the handbook there, or '
+                "change the parameter handbook_dir in handbook.toml for every repository.")
         base = declared
     explained = "AGT-3" in {item[1] for item in items} or "AGT-3" in result["explanations"] or "AGT-3" in outside
     manifest = repo / base / oc_release.MANIFEST
     if not manifest.is_file():
         if not explained:
-            f.error(name, f"pins no handbook release: {base}{oc_release.MANIFEST} is missing")
+            f.error(name, f"pins no handbook release: {base}{oc_release.MANIFEST} is missing",
+                    f"Vendor the handbook release into {name}/{base} (vendir sync), or explain AGT-3 in "
+                    f"{name}/AGENTS.md.")
         return result
     problems = oc_release.verify(repo / base)
     for problem in problems:
-        f.error(f"{name}/{base}", problem)
+        f.error(f"{name}/{base}", problem, VENDOR_HINT.format(folder=f"{name}/{base}"))
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
     try:
@@ -1520,9 +1731,12 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
         return result
     result["handbook"] = {"name": data.get("name"), "version": data.get("version"), "verified": not problems}
     if data.get("name") != hb.release["name"]:
-        f.error(name, f"pins {data.get('name')}, not {hb.release['name']}")
+        f.error(name, f"pins {data.get('name')}, not {hb.release['name']}",
+                f"Vendor the release {hb.release['name']} into {name}/{base} instead.")
     elif data.get("version") != hb.release["version"]:
-        f.warning(name, f"pins version {data.get('version')}, the profile is at {hb.release['version']}")
+        f.warning(name, f"pins version {data.get('version')}, the profile is at {hb.release['version']}",
+                  f"Update the vendored handbook in {name} to {hb.release['version']} once it is released "
+                  "(the ref in vendir.yml, then vendir sync and handbook.py apply).")
     return result
 
 
@@ -1532,7 +1746,8 @@ def audit_kit(hb, repo, name, declaration, base, result):
     deselected = set((declaration or {}).get("kit", {}).get("deselect", []))
     components = hb.kit_components()
     for cid in sorted(deselected - {c.id for c in components}):
-        f.warning(f"{name}/{REPOSITORY_FILE}", f"kit.deselect: {cid} is not a component of the handbook")
+        f.warning(f"{name}/{REPOSITORY_FILE}", f"kit.deselect: {cid} is not a component of the handbook",
+                  f"Remove {cid} from kit.deselect in {name}/{REPOSITORY_FILE}.")
     for component in components:
         if component.id in deselected or not applies(component.meta["applies_to"], declaration):
             continue
@@ -1542,36 +1757,51 @@ def audit_kit(hb, repo, name, declaration, base, result):
             problem = target_problem(repo, path, base)
             if path is None or problem:
                 if path is not None:
-                    f.error(f"{name}/{path}", f"the target of the kit component {component.id} {problem}")
+                    f.error(f"{name}/{path}", f"the target of the kit component {component.id} {problem}",
+                            f"Remove or move what lies at {name}/{path}, or add {component.id} to kit.deselect "
+                            f"in {name}/{REPOSITORY_FILE}.")
                 continue
             state = link_state(repo / path, repo / base / source)
             result["kit"].append({"component": component.id, "path": path, "status": state})
             where = f"{name}/{path}"
             if state == "missing":
-                f.warning(where, f"the link to the kit component {component.id} is missing; run handbook.py apply")
+                f.warning(where, f"the link to the kit component {component.id} is missing; run handbook.py apply",
+                          f"Run handbook.py apply {name}.")
             elif state == "broken":
                 f.error(where, f"the link to the kit component {component.id} is broken: {base}{source} "
-                        "is missing")
+                        "is missing", f"Vendor the handbook release into {name}/{base} again (vendir sync).")
             elif state != "ok":
                 f.warning(where, f"{state} to {base}{source}; link it with handbook.py apply, or deselect "
-                          f"{component.id} in {REPOSITORY_FILE}")
+                          f"{component.id} in {REPOSITORY_FILE}",
+                          f"Remove {where} and run handbook.py apply, or add {component.id} to kit.deselect "
+                          f"in {name}/{REPOSITORY_FILE}.")
 
 
 def apply(repo, check, out):
-    """Links reference components and copies scaffold components into a repository; returns problems."""
-    repo, findings = Path(repo).resolve(), Findings()
+    """Links reference components and copies scaffold components into a repository.
+
+    Prints one line per target to out and returns the findings: every problem is an error, every
+    change and every kept or skipped target a note.
+    """
+    repo, findings, events = Path(repo).resolve(), Findings(), Findings()
     schemas, registry = load_schemas(TOOL_ROOT)
     declaration = read_declaration(repo, schemas, registry, findings, repo.name,
                                    missing=f"has no {REPOSITORY_FILE}; declare the repository first "
                                    "(spec/profiles.md, repository declaration)")
     base = (declaration or {}).get("handbook_dir", DEFAULT_HANDBOOK_DIR)
     release = repo / base
+    vendor_hint = VENDOR_HINT.format(folder=f"{repo.name}/{base}")
+
+    def done_with(result):
+        result.items = events.items + findings.items
+        return result
+
     if declaration is not None:
         for problem in oc_release.verify(release):
-            findings.error(f"{repo.name}/{base}", problem)
+            findings.error(f"{repo.name}/{base}", problem, vendor_hint)
     if findings.count("error"):
         findings.print(out)
-        return findings.count("error")
+        return done_with(Findings())
     try:
         kit = json.loads((release / KIT_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1579,34 +1809,46 @@ def apply(repo, check, out):
     if kit is None or not validate(schemas, registry, "kit.schema.json", kit, f"{repo.name}/{base}{KIT_FILE}",
                                    findings):
         if kit is None:
-            findings.error(f"{repo.name}/{base}", f"the release has no readable {KIT_FILE}")
+            findings.error(f"{repo.name}/{base}", f"the release has no readable {KIT_FILE}",
+                           f"Vendor a complete handbook release, built by handbook.py build, into {repo.name}/{base}.")
         findings.print(out)
-        return 1
+        return done_with(Findings())
     if kit["handbook_dir"] != base:
         findings.error(f"{repo.name}/{REPOSITORY_FILE}", f"handbook_dir is {base}, but the release was built for "
-                       f"{kit['handbook_dir']}; the generated files name that folder, so both must match")
+                       f"{kit['handbook_dir']}; the generated files name that folder, so both must match",
+                       f'Set handbook_dir = "{kit["handbook_dir"]}" in {REPOSITORY_FILE} and vendor the release '
+                       f'there, or build the handbook with the parameter handbook_dir = "{base}".')
         findings.print(out)
-        return 1
+        return done_with(Findings())
     deselected = set(declaration.get("kit", {}).get("deselect", []))
     for cid in sorted(deselected - {c["id"] for c in kit["components"]}):
-        findings.warning(f"{repo.name}/{REPOSITORY_FILE}", f"kit.deselect: {cid} is not a component of the release")
+        findings.warning(f"{repo.name}/{REPOSITORY_FILE}", f"kit.deselect: {cid} is not a component of the release",
+                         f"Remove {cid} from kit.deselect in {REPOSITORY_FILE}.")
     problems, done = 0, {"linked": 0, "copied": 0, "licences": 0}
 
-    def problem(path, message):
+    def problem(path, message, hint):
         nonlocal problems
         problems += 1
         print(f"problem: {path}: {message}", file=out)
+        events.error(path, message, hint)
 
+    def note(label, path, text):
+        print(f"{label}: {path}{text}", file=out)
+        events.note(path, f"{label}{text}")
+
+    write_hint = "Make the folder writable for the tool and run handbook.py apply again."
     for component in kit["components"]:
         cid = component["id"]
         if cid in deselected or not applies(component["applies_to"], declaration):
-            print(f"skipped: {cid} ({'deselected' if cid in deselected else 'does not apply'})", file=out)
+            note("skipped", cid, f" ({'deselected' if cid in deselected else 'does not apply'})")
             continue
         for target in component["targets"]:
             path, vendored = safe_path(target["path"]), release / target["source"]
             unsafe = target_problem(repo, path, base)
             if unsafe or safe_path(target["source"]) is None or not vendored.is_file():
-                problem(target["path"], unsafe or f"its source {target['source']} is not part of the release")
+                problem(target["path"], unsafe or f"its source {target['source']} is not part of the release",
+                        f"Correct the target of {cid} in the handbook's component.toml and build the handbook "
+                        f"again, or add {cid} to kit.deselect in {REPOSITORY_FILE}.")
                 continue
             dest = repo / path
             try:
@@ -1614,47 +1856,51 @@ def apply(repo, check, out):
                     link = os.path.relpath(vendored, dest.parent.resolve())
                     state = link_state(dest, vendored)
                     if state == "ok":
-                        print(f"ok: {path} -> {link}", file=out)
+                        note("ok", path, f" -> {link}")
                     elif state == "missing" and not check:
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         dest.symlink_to(link)
                         done["linked"] += 1
-                        print(f"linked: {path} -> {link}", file=out)
+                        note("linked", path, f" -> {link}")
+                    elif state == "missing":
+                        problem(path, f"{state} -> {link}", "Run handbook.py apply without --check.")
                     else:
-                        hint = "" if state == "missing" else f"; kept, remove it or deselect {cid}"
-                        problem(path, f"{state} -> {link}{hint}")
+                        problem(path, f"{state} -> {link}; kept, remove it or deselect {cid}",
+                                f"Remove {path} and run handbook.py apply again, or add {cid} to kit.deselect "
+                                f"in {REPOSITORY_FILE}.")
                 elif dest.exists() or dest.is_symlink():
-                    print(f"kept: {path} (scaffold of {cid}, owned by the repository)", file=out)
+                    note("kept", path, f" (scaffold of {cid}, owned by the repository)")
                 elif check:
-                    print(f"would copy: {path} (scaffold of {cid})", file=out)
+                    note("would copy", path, f" (scaffold of {cid})")
                 else:
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     create_file(dest, vendored.read_bytes())
                     dest.chmod(vendored.stat().st_mode & 0o777)
                     done["copied"] += 1
-                    print(f"copied: {path} (scaffold of {cid})", file=out)
+                    note("copied", path, f" (scaffold of {cid})")
             except OSError as error:
-                problem(path, f"cannot be written: {error.strerror or error}")
+                problem(path, f"cannot be written: {error.strerror or error}", write_hint)
     unsafe = licences_problem(repo)
     for text in missing_licences(repo, release) if not unsafe else []:
         rel = f"LICENSES/{text.name}"
         if check:
-            print(f"would copy: {rel} (licence text of the handbook release)", file=out)
+            note("would copy", rel, " (licence text of the handbook release)")
             continue
         try:
             (repo / "LICENSES").mkdir(exist_ok=True)
             create_file(repo / rel, text.read_bytes())
             done["licences"] += 1
-            print(f"copied: {rel} (licence text of the handbook release)", file=out)
+            note("copied", rel, " (licence text of the handbook release)")
         except OSError as error:
-            problem(rel, f"cannot be written: {error.strerror or error}")
+            problem(rel, f"cannot be written: {error.strerror or error}", write_hint)
     if unsafe:
-        problem("LICENSES", f"{unsafe}; no licence texts copied")
+        problem("LICENSES", f"{unsafe}; no licence texts copied",
+                "Make LICENSES/ a folder inside the repository and run handbook.py apply again.")
     findings.print(out)
     mode = "apply --check" if check else "apply"
     print(f"{mode}: {repo.name}: {done['linked']} linked, {done['copied']} copied, {done['licences']} "
           f"licence text(s), {problems} problem(s)", file=out)
-    return problems
+    return done_with(Findings())
 
 
 def cell(value):
@@ -1725,97 +1971,558 @@ def render_report(report):
     return "\n\n".join(blocks) + "\n"
 
 
+# Starting a handbook or a repository
+
+
+LICENCE_ID = re.compile(r"^(LicenseRef-[A-Za-z0-9.-]+|[A-Za-z0-9][A-Za-z0-9.+-]*)$")
+RELEASE_NAME = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+$")
+REPOSITORY_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+GIT_URL = re.compile(r"^([a-z][a-z0-9+.-]*://|[\w.-]+@[\w.-]+:)")
+TAG = re.compile(r"^v(?P<version>[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$")
+KINDS = ("code", "docs", "assets", "data", "infra")
+DEVIATIONS_STUB = ("## Deviations from the handbook\n\n"
+                   "<!-- One item per rule: `- ID: reason`, with a reason of at least one full sentence. -->\n")
+
+
+class UsageError(Exception):
+    """A wrong command line, or a target the command cannot work on: exit code 2."""
+
+    def __init__(self, message, hint=None):
+        super().__init__(message)
+        self.message, self.hint = message, hint
+
+
+def toml_string(value):
+    """A TOML basic string; JSON's escapes are valid in TOML."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+def toml_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(v) for v in value) + "]"
+    return toml_string(str(value))
+
+
+def source_spec(source, ref, folder, what):
+    """(vendir contents of a release, its version or None) for a path or a Git URL with a tag."""
+    if GIT_URL.match(source):
+        tag = TAG.match(ref or "")
+        if not tag:
+            raise UsageError(f"--ref {ref} is not a release tag vX.Y.Z",
+                             f"Pass the tag of a release of {what} with --ref, such as --ref v{base_version()}.")
+        contents = [f"git:\n  url: {json.dumps(source)}\n  ref: {json.dumps(ref)}\n  depth: 1",
+                    'includePaths:\n  - "dist/**/*"', "newRootPath: dist"]
+        return contents, tag["version"]
+    path = Path(os.path.abspath(source))
+    if not path.is_dir():
+        raise UsageError(f"--source {source} is neither a folder nor a Git URL",
+                         f"Pass the dist/ folder of {what} or its Git URL with --source.")
+    relative = Path(os.path.relpath(path, folder)).as_posix()
+    return [f"directory:\n  path: {json.dumps(relative)}"], None
+
+
+def vendir_yml(entries, comment=""):
+    """vendir.yml that vendors each (folder, name, contents) entry into folder/name."""
+    lines = ["# Vendored releases (https://carvel.dev/vendir/): vendir sync writes them and vendir.lock.yml.",
+             "# To update one, change its ref (or the folder it is copied from) after reading its CHANGELOG,",
+             "# then run vendir sync and the checks again.",
+             "apiVersion: vendir.k14s.io/v1alpha1", "kind: Config", "directories:"]
+    for folder in dict.fromkeys(entry[0] for entry in entries):
+        lines += [f"  - path: {json.dumps(folder)}", "    contents:"]
+        for _, name, contents in (entry for entry in entries if entry[0] == folder):
+            lines.append(f"      - path: {json.dumps(name)}")
+            for block in contents:
+                lines += ["        " + line for line in block.split("\n")]
+    return "\n".join(lines) + "\n" + comment
+
+
+def placeholder_licence(licence):
+    return (f"{PLACEHOLDER}: replace this whole file.\n\n"
+            f"This file stands for the text of {licence}, which handbook.toml names as the licence of the\n"
+            "organisation's own texts. Replace it with the full text: for an SPDX licence, the text from\n"
+            f"https://spdx.org/licenses/{licence}.html; for LicenseRef-..., the terms the organisation chose,\n"
+            "such as \"All rights reserved.\" Choosing the licence is a legal decision of the organisation.\n")
+
+
+def declared_params(root, packs):
+    """{name: (declaration, rule or component)} of the rules and kit components of the packs in root."""
+    found = {}
+    for path in sorted((root / "catalog" / "rules").glob(f"*/*.{CANONICAL}.md")):
+        try:
+            meta, _ = parse_rule_file(path)
+        except ValueError:
+            continue
+        if meta.get("pack") in packs and meta.get("status") in APPLIES:
+            for name, spec in meta.get("params", {}).items():
+                found.setdefault(name, (spec, meta["id"]))
+    for path in sorted((root / "kit").glob("*/component.toml")):
+        meta = tomllib.loads(path.read_text(encoding="utf-8"))
+        if meta.get("pack") in packs:
+            for name, spec in meta.get("options", {}).items():
+                found.setdefault(name, (spec, meta["id"]))
+    return found
+
+
+def write_files(folder, files, findings, out):
+    """Creates each file that does not exist yet; never replaces anything. Returns (written, kept)."""
+    written = kept = 0
+    for rel, content in files.items():
+        path = folder / rel
+        if path.exists() or path.is_symlink():
+            kept += 1
+            print(f"kept: {rel} (exists)", file=out)
+            findings.note(rel, "kept, it exists")
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        create_file(path, content if isinstance(content, bytes) else content.encode("utf-8"))
+        written += 1
+        print(f"written: {rel}", file=out)
+        findings.note(rel, "written")
+    return written, kept
+
+
+def check_target_folder(folder, target, force):
+    if folder.exists() and not folder.is_dir():
+        raise UsageError(f"{target} is not a folder", "Pass a new or empty folder.")
+    if folder.is_dir() and any(folder.iterdir()) and not force:
+        raise UsageError(f"{target} is not empty",
+                         "Pass a new or empty folder, or --force to add only the missing files; init never "
+                         "replaces a file.")
+
+
+def init(args, out):
+    """Writes a minimal handbook repository that check and build pass once handbook-base is vendored."""
+    findings, folder = Findings(), Path(os.path.abspath(args.dir))
+    name, copyright_line = args.name.strip(), args.copyright.strip()
+    if not name:
+        raise UsageError("--name is empty", 'Pass the name of the organisation, such as --name "Example Co".')
+    if not LANG.match(args.language):
+        raise UsageError(f"--language {args.language} is not a BCP 47 language tag",
+                         "Pass a language tag such as --language en, de or es-419.")
+    if not LICENCE_ID.match(args.licence):
+        raise UsageError(f"--licence {args.licence} is not an SPDX identifier",
+                         "Pass the licence of the organisation's own texts, such as --licence CC-BY-4.0, or "
+                         "--licence LicenseRef-<name> for terms of its own.")
+    if not copyright_line or "\n" in copyright_line:
+        raise UsageError("--copyright is not one line", 'Pass the copyright line, such as --copyright "2026 Example Co".')
+    release = args.release or f"{re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')}/handbook"
+    if not RELEASE_NAME.match(release):
+        raise UsageError(f"the release name {release} is not <owner>/<repository>",
+                         "Pass the release name with --release, such as --release example-co/handbook.")
+    contents, version = source_spec(args.source, args.ref, folder, "handbook-base")
+    catalogue = TOOL_ROOT
+    if version is None:  # a folder: its catalogue is the one that will be vendored
+        catalogue = Path(os.path.abspath(args.source))
+        if not (catalogue / "catalog" / "catalog.toml").is_file() or not (catalogue / "VERSION").is_file():
+            raise UsageError(f"--source {args.source} holds no release of handbook-base",
+                             "Pass the dist/ folder of a release of handbook-base, which holds catalog/ and VERSION.")
+        version = (catalogue / "VERSION").read_text(encoding="utf-8").strip()
+    available = list(tomllib.loads((catalogue / "catalog" / "catalog.toml").read_text(encoding="utf-8"))["packs"])
+    packs = list(dict.fromkeys(["core", *(p.strip() for p in args.packs.split(",") if p.strip())]))
+    unknown = [pack for pack in packs if pack not in available]
+    if unknown:
+        raise UsageError(f"--packs: {', '.join(unknown)} not in the catalogue",
+                         f"Choose packs from {', '.join(available)}, such as --packs core,software.")
+    check_target_folder(folder, args.dir, args.force)
+
+    params = []
+    for key, (spec, owner) in sorted(declared_params(catalogue, packs).items()):
+        choice = f" One of {', '.join(map(str, spec['enum']))}." if "enum" in spec else ""
+        params.append(f"# {key} = {toml_value(spec['default'])}   # {owner}: {spec.get('description', '')}{choice}")
+    holders = toml_string(copyright_line)
+    handbook_toml = "\n".join([
+        f"# The handbook profile of {name} (handbook-base, spec/profiles.md), started by handbook.py init.",
+        f"packs = {toml_value(packs)}",
+        "",
+        "[standard]",
+        'source = "external/handbook-base"   # the catalogue release, vendored by vendir (vendir.yml)',
+        f"version = {toml_string(version)}   # equals external/handbook-base/VERSION",
+        f"language = {toml_string(args.language)}",
+        "",
+        "[organisation]",
+        f"name = {toml_string(name)}",
+        f"copyright = {holders}",
+        f"licence = {toml_string(args.licence)}   # the licence of the organisation's own texts; LICENSES/{args.licence}.txt",
+        "",
+        "[release]",
+        f"name = {toml_string(release)}   # the version of the release is in VERSION",
+        "",
+        "[params]",
+        "# The parameters of the rules and kit components of the packs, with their defaults; remove the",
+        "# # of a line to set a value.",
+        *params,
+    ]) + "\n"
+    exceptions_toml = "\n".join([
+        f"# Deviations of {name} from its handbook (handbook-base, spec/deviations.md). An explanation",
+        "# leaves a SHOULD rule with a reason; an exception leaves a MUST rule for a limited time and",
+        "# needs an approver. Examples:",
+        "#",
+        "# [[explanation]]",
+        '# rule = "DOC-7"',
+        '# scope = ["website"]',
+        '# reason = "Decisions for the website live in the issue tracker of the agency that builds it."',
+        "#",
+        "# [[exception]]",
+        '# rule = "AGT-4"',
+        "# revision = 1",
+        '# scope = ["deploy-bot"]',
+        '# reason = "The repository only deploys the static website, so merging is deploying."',
+        '# risk = "A faulty merge reaches the live website without a separate release step."',
+        '# mitigation = "Branch protection with a required preview check; a rollback is one revert."',
+        '# approver = "Owner"',
+        "# granted = 2026-02-01",
+        "# expires = 2027-02-01",
+    ]) + "\n"
+    repository = folder.name if REPOSITORY_NAME.match(folder.name) else "handbook"
+    tool = "python3 external/handbook-base/tools/handbook.py"
+    agents_md = "\n".join([
+        f"# AGENTS.md – {repository}",
+        "",
+        f"Read `.agents/handbook.md` first: it is the handbook of {name}. This repository builds it and",
+        "follows its own release, vendored like in every other repository.",
+        "",
+        "## Commands",
+        "",
+        "- `vendir sync` – vendors the releases that `vendir.yml` pins into `external/`.",
+        f"- `{tool} check .` – checks the profile.",
+        f"- `{tool} build .` – builds the release into `dist/`.",
+        f"- `{tool} apply .` – links the kit of the vendored release into this repository.",
+        "",
+        "## Hard rules",
+        "",
+        "- `dist/` and `external/` are generated; change `handbook.toml`, `exceptions.toml` or `rules/`",
+        "  and build again.",
+        "- `VERSION` is the only place of the release version.",
+        "",
+        DEVIATIONS_STUB.rstrip("\n"),
+    ]) + "\n"
+    readme_md = "\n".join([
+        f"# Handbook of {name}",
+        "",
+        f"The rules of {name} for people and AI agents: a profile of the catalogue of Open Conventions",
+        f"(handbook-base {version}). Every repository of {name} vendors the release built from it and",
+        "follows it.",
+        "",
+        "- `handbook.toml`: packs, parameters, the licence of own texts and the release name.",
+        "- `exceptions.toml`: deviations of the whole organisation.",
+        "- `rules/` and `kit/`: own rules (`X-…`) and kit components (`x-…`), both optional.",
+        "- `VERSION`: the version of the next release.",
+        "",
+        "See `AGENTS.md` for the commands.",
+    ]) + "\n"
+    repository_toml = "\n".join([
+        "# The declaration of this repository (handbook-base, spec/profiles.md): the handbook repository",
+        "# follows its own handbook like every other repository.",
+        f"name = {toml_string(repository)}",
+        'kind = ["docs"]',
+        f"visibility = {toml_string(args.visibility)}",
+    ]) + "\n"
+    reuse_toml = "\n".join([
+        "# Licences of this repository (REUSE 3.3, https://reuse.software): the organisation's own files",
+        "# carry its licence. The vendored releases in external/ and the built release in dist/ carry their",
+        "# own REUSE.toml, which \"closest\" leaves in charge of their files; REUSE reads the licence texts of",
+        "# all of them from LICENSES/.",
+        "version = 1",
+        "",
+        "[[annotations]]",
+        'path = "**"',
+        'precedence = "closest"',
+        f"SPDX-FileCopyrightText = {holders}",
+        f"SPDX-License-Identifier = {toml_string(args.licence)}",
+    ]) + "\n"
+    own_handbook = "\n".join([
+        "      # After the first build this repository follows its own release like every other one:",
+        "      # remove the # of the next three lines, run vendir sync and then handbook.py apply. Once",
+        "      # it is published, use the Git source of its latest release tag instead.",
+        "      # - path: handbook",
+        "      #   directory:",
+        "      #     path: dist",
+    ]) + "\n"
+    files = {
+        "handbook.toml": handbook_toml,
+        "VERSION": "0.1.0\n",
+        "exceptions.toml": exceptions_toml,
+        "repository.toml": repository_toml,
+        "AGENTS.md": agents_md,
+        "README.md": readme_md,
+        "REUSE.toml": reuse_toml,
+        "vendir.yml": vendir_yml([("external", "handbook-base", contents)], own_handbook),
+    }
+    shipped = TOOL_ROOT / "LICENSES" / f"{args.licence}.txt"
+    files[f"LICENSES/{args.licence}.txt"] = shipped.read_bytes() if shipped.is_file() else placeholder_licence(args.licence)
+    for text in sorted((TOOL_ROOT / "LICENSES").glob("*.txt")):  # the vendored base needs them in LICENSES/
+        files.setdefault(f"LICENSES/{text.name}", text.read_bytes())
+    folder.mkdir(parents=True, exist_ok=True)
+    written, kept = write_files(folder, files, findings, out)
+    if not shipped.is_file():
+        findings.warning(f"LICENSES/{args.licence}.txt", "is a placeholder, not a licence text",
+                         f"Replace LICENSES/{args.licence}.txt with the text of {args.licence} before the first "
+                         "release; the organisation chooses the terms.")
+        print(f"warning: LICENSES/{args.licence}.txt is a placeholder: replace it with the text of "
+              f"{args.licence}", file=out)
+    print(f"init: {args.dir}: {written} file(s) written, {kept} kept; next: vendir sync, then "
+          f"{tool} check . and build .", file=out)
+    return 0, findings
+
+
+def init_repository(args, out):
+    """Writes repository.toml, the AGENTS.md section and optionally vendir.yml of a consuming repository."""
+    findings, folder = Findings(), Path(os.path.abspath(args.repo))
+    if folder.exists() and not folder.is_dir():
+        raise UsageError(f"{args.repo} is not a folder", "Pass the folder of the repository.")
+    name = args.name or folder.name
+    if not REPOSITORY_NAME.match(name):
+        raise UsageError(f"the repository name {name} has other characters than letters, digits, '.', '_' "
+                         "and '-'", "Pass the repository's name with --name.")
+    kinds = list(dict.fromkeys(k.strip() for k in args.kind.split(",") if k.strip()))
+    if not kinds or any(kind not in KINDS for kind in kinds):
+        raise UsageError(f"--kind {args.kind} is not a list of {', '.join(KINDS)}",
+                         "Pass what the repository holds, such as --kind code,docs.")
+    base = args.handbook_dir
+    if not base.endswith("/") or safe_path(base) is None or base.startswith("./") or "//" in base:
+        raise UsageError(f"--handbook-dir {base} is not a folder inside the repository ending in /",
+                         f"Pass a folder such as --handbook-dir {DEFAULT_HANDBOOK_DIR}.")
+    lines = [
+        "# The declaration of this repository (handbook-base, spec/profiles.md).",
+        f"name = {toml_string(name)}",
+        f"kind = {toml_value(kinds)}",
+        f"visibility = {toml_string(args.visibility)}",
+    ]
+    if base != DEFAULT_HANDBOOK_DIR:
+        lines.append(f"handbook_dir = {toml_string(base)}   # equals the parameter handbook_dir of the handbook")
+    files = {REPOSITORY_FILE: "\n".join(lines) + "\n"}
+    if args.source:
+        parent, _, leaf = base.rstrip("/").rpartition("/")
+        if not parent:
+            raise UsageError(f"--handbook-dir {base} has no parent folder for vendir",
+                             "Vendir manages a whole folder: pass a handbook folder below one, such as "
+                             f"{DEFAULT_HANDBOOK_DIR}, or write vendir.yml by hand.")
+        contents, _ = source_spec(args.source, args.ref, folder, "the organisation's handbook")
+        files["vendir.yml"] = vendir_yml([(parent, leaf, contents)])
+    agents = folder / "AGENTS.md"
+    if not agents.exists():
+        files["AGENTS.md"] = "\n".join([
+            f"# AGENTS.md – {name}",
+            "",
+            "Read `.agents/handbook.md` first: it is the handbook of the organisation, from the release",
+            f"vendored in `{base}`.",
+            "",
+            DEVIATIONS_STUB.rstrip("\n"),
+        ]) + "\n"
+    folder.mkdir(parents=True, exist_ok=True)
+    written, kept = write_files(folder, files, findings, out)
+    if agents.is_file() and "AGENTS.md" not in files:
+        text = agents.read_text(encoding="utf-8")
+        if not any(heading == REPOSITORY_HEADING.casefold() for heading in
+                   (m[2].strip().casefold() for m in (HEADING.match(line) for line in text.split("\n")) if m)):
+            with open(agents, "a", encoding="utf-8") as handle:
+                handle.write(("" if text.endswith("\n") else "\n") + "\n" + DEVIATIONS_STUB)
+            print(f"appended: AGENTS.md (the section {REPOSITORY_HEADING})", file=out)
+            findings.note("AGENTS.md", f"appended the section {REPOSITORY_HEADING}")
+        if ".agents/handbook.md" not in text:
+            message = "does not tell agents to read .agents/handbook.md"
+            hint = "Start AGENTS.md with: Read `.agents/handbook.md` first: it is the handbook of the organisation."
+            findings.warning("AGENTS.md", message, hint)
+            print(f"warning: AGENTS.md {message}\n  hint: {hint}", file=out)
+    following = "vendir sync, then" if args.source else f"vendor the handbook release into {base}, then"
+    print(f"init-repository: {args.repo}: {written} file(s) written, {kept} kept; next: {following} "
+          f"handbook.py apply {args.repo}", file=out)
+    return 0, findings
+
+
 # Command line
 
 
 def compare(expected, actual):
-    """Differences between two release folders, byte for byte."""
+    """Differences between two release folders, byte for byte: [(file, problem)]."""
     def listing(root):
         return {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()} if root.is_dir() else {}
 
     want, have = listing(expected), listing(actual)
-    problems = [f"{rel}: missing" for rel in sorted(set(want) - set(have))]
-    problems += [f"{rel}: not part of the build" for rel in sorted(set(have) - set(want))]
+    problems = [(rel, "missing") for rel in sorted(set(want) - set(have))]
+    problems += [(rel, "not part of the build") for rel in sorted(set(have) - set(want))]
     problems += [
-        f"{rel}: differs" for rel in sorted(set(want) & set(have))
+        (rel, "differs") for rel in sorted(set(want) & set(have))
         if want[rel].read_bytes() != have[rel].read_bytes()
     ]
     return problems
 
 
-def command_build(hb, out, check):
+def command_build(hb, folder, check, out, err):
     if check:
         with tempfile.TemporaryDirectory() as tmp:
             hb.write(Path(tmp))
-            hb.findings.print(sys.stderr)
-            problems = compare(Path(tmp), out)
-        for problem in problems:
-            print(f"{out}/{problem}", file=sys.stderr)
-        print(f"build --check: {out}: {'up to date' if not problems else 'out of date, rebuild it'}")
+            hb.findings.print(err)
+            problems = compare(Path(tmp), folder)
+        for rel, problem in problems:
+            print(f"{folder}/{rel}: {problem}", file=err)
+            hb.findings.error(f"{folder}/{rel}", problem, f"Build again with handbook.py build into {folder} "
+                              "and commit the result.")
+        print(f"build --check: {folder}: {'up to date' if not problems else 'out of date, rebuild it'}", file=out)
         return 1 if problems else 0
-    out = Path(os.path.abspath(out))
-    problem = oc_release.replace_problem(out, hb.release["name"])
+    folder = Path(os.path.abspath(folder))
+    problem = oc_release.replace_problem(folder, hb.release["name"])
     if problem:
-        print(f"error: {problem}", file=sys.stderr)
+        print(f"error: {problem}", file=err)
+        hb.findings.error(folder, problem, "Pass another folder with --out, or move that folder away if it is "
+                          "not needed.")
         return 1
-    out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f".{folder.name}-", dir=folder.parent))
     try:
         tmp.chmod(0o755)
         hb.write(tmp)
-        if out.exists():
-            shutil.rmtree(out)
-        tmp.rename(out)
+        if folder.exists():
+            shutil.rmtree(folder)
+        tmp.rename(folder)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    hb.findings.print(sys.stderr)
-    print(f"build: {out}: {len(hb.handbook_rules())} rules, {len(hb.kit_components())} kit components")
+    hb.findings.print(err)
+    print(f"build: {folder}: {len(hb.handbook_rules())} rules, {len(hb.kit_components())} kit components", file=out)
     return 0
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="handbook.py", description=__doc__.split("\n\n")[0])
-    commands = parser.add_subparsers(dest="command", required=True)
-    check = commands.add_parser("check", help="validate a profile and its catalogue")
+class Parser(argparse.ArgumentParser):
+    """Raises UsageError instead of exiting, so that --json can report a usage error as well."""
+
+    def error(self, message):
+        raise UsageError(f"{self.prog}: {message}", f"Run {self.prog} --help for its arguments and options.")
+
+
+def parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--json", action="store_true",
+                        help="print one findings object (schemas/v1/findings.schema.json) instead of text")
+    main_parser = Parser(prog=TOOL, description=__doc__.split("\n\n")[0])
+    commands = main_parser.add_subparsers(dest="command", required=True)
+
+    def command(name, help_text):
+        return commands.add_parser(name, help=help_text, description=help_text, parents=[common])
+
+    init_parser = command("init", "write a minimal handbook repository that checks and builds green")
+    init_parser.add_argument("dir", type=Path, help="new or empty folder of the handbook repository")
+    init_parser.add_argument("--name", required=True, help="name of the organisation")
+    init_parser.add_argument("--licence", required=True,
+                             help="SPDX identifier of the licence of the organisation's own texts, or LicenseRef-…")
+    init_parser.add_argument("--copyright", required=True, help='copyright line of those texts, such as "2026 Example Co"')
+    init_parser.add_argument("--language", default="en", help="BCP 47 language of the handbook (default: en)")
+    init_parser.add_argument("--packs", default="core", help="comma-separated packs; core is always added")
+    init_parser.add_argument("--release", help="release name <owner>/<repository> (default: <name>/handbook)")
+    init_parser.add_argument("--visibility", choices=("private", "public"), default="private",
+                             help="visibility of the handbook repository (default: private)")
+    init_parser.add_argument("--source", default=STANDARD_URL,
+                             help="handbook-base to vendor: a Git URL (default: the official one) or the path of "
+                             "the dist/ folder of a release")
+    init_parser.add_argument("--ref", default=f"v{base_version()}",
+                             help="release tag of a Git source (default: the tag of this tool's release)")
+    init_parser.add_argument("--force", action="store_true",
+                             help="write into a folder that is not empty; only missing files are written")
+    repository_parser = command("init-repository", "write repository.toml and the AGENTS.md section of a repository")
+    repository_parser.add_argument("repo", type=Path, help="folder of the repository")
+    repository_parser.add_argument("--kind", required=True, help=f"comma-separated, from {', '.join(KINDS)}")
+    repository_parser.add_argument("--visibility", required=True, choices=("private", "public"))
+    repository_parser.add_argument("--name", help="name of the repository (default: the folder name)")
+    repository_parser.add_argument("--handbook-dir", default=DEFAULT_HANDBOOK_DIR,
+                                   help=f"folder of the vendored handbook release (default: {DEFAULT_HANDBOOK_DIR})")
+    repository_parser.add_argument("--source", help="also write vendir.yml for the handbook release: a Git URL of "
+                                   "the handbook repository or the path of its dist/ folder")
+    repository_parser.add_argument("--ref", help="release tag of a Git source, such as v1.0.0")
+    check = command("check", "validate a profile and its catalogue")
     check.add_argument("profile", type=Path, help="folder with handbook.toml")
-    build = commands.add_parser("build", help="build the handbook release")
+    build = command("build", "build the handbook release")
     build.add_argument("profile", type=Path, help="folder with handbook.toml")
     build.add_argument("--out", type=Path, help="release folder (default: dist/ next to handbook.toml)")
     build.add_argument("--check", action="store_true", help="compare a fresh build with --out")
-    audit_parser = commands.add_parser("audit", help="list deviations and audit repositories")
+    audit_parser = command("audit", "list deviations and audit repositories")
     audit_parser.add_argument("profile", type=Path, help="folder with handbook.toml")
     audit_parser.add_argument("repos", type=Path, nargs="*", help="repository folders to audit")
-    audit_parser.add_argument("--json", type=Path, metavar="FILE", help="also write the report as JSON")
+    audit_parser.add_argument("--report", type=Path, metavar="FILE", help="also write the conformance report as JSON")
+    audit_parser.add_argument("--markdown", type=Path, metavar="FILE",
+                              help="also write the conformance report as Markdown (without --json it goes to stdout)")
     audit_parser.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today(),
                               help="date to check expiry against (default: today)")
-    apply_parser = commands.add_parser("apply", help="link and copy the kit components into a repository")
+    apply_parser = command("apply", "link and copy the kit components into a repository")
     apply_parser.add_argument("repo", type=Path, help="repository folder with repository.toml")
     apply_parser.add_argument("--check", action="store_true", help="report missing or wrong links only")
-    args = parser.parse_args(argv)
+    return main_parser
 
+
+def require_folder(path, what):
+    if not Path(path).is_dir():
+        hint = (f"Pass {what}." if not str(path).endswith(".json") else
+                "--json takes no file: it prints the findings to stdout. Write the conformance report with "
+                f"--report {path}.")
+        raise UsageError(f"{path} is not a folder", hint)
+
+
+def run(args, out, err):
+    """Runs one command; returns (exit code, findings)."""
+    if args.command == "init":
+        return init(args, out)
+    if args.command == "init-repository":
+        return init_repository(args, out)
     if args.command == "apply":
-        return 1 if apply(args.repo, args.check, sys.stdout) else 0
-
+        require_folder(args.repo, "the folder of the repository, with repository.toml")
+        findings = apply(args.repo, args.check, out)
+        return (1 if findings.count("error") else 0), findings
+    require_folder(args.profile, "the folder with handbook.toml; handbook.py init writes a new one")
+    for repo in getattr(args, "repos", []):
+        require_folder(repo, "the folder of a repository to audit")
     hb = Handbook(args.profile)
     errors = hb.findings.count("error")
     # The audit reports check errors along with its own findings, as long as the profile loaded.
     if args.command == "check" or (errors and (args.command == "build" or not hb.loaded)):
-        hb.findings.print(sys.stdout if args.command == "check" else sys.stderr)
+        hb.findings.print(out if args.command == "check" else err)
         rules = len(hb.handbook_rules()) if hb.loaded else 0
         components = len(hb.kit_components()) if hb.loaded else 0
         print(f"check: {args.profile}: {errors} error(s), {hb.findings.count('warning')} warning(s), "
-              f"{rules} rules and {components} kit components in the handbook")
-        return 1 if errors else 0
+              f"{rules} rules and {components} kit components in the handbook", file=out)
+        return (1 if errors else 0), hb.findings
     if args.command == "build":
-        return command_build(hb, args.out or hb.dir / "dist", args.check)
+        return command_build(hb, args.out or hb.dir / "dist", args.check, out, err), hb.findings
     hb.text = hb.locale(Findings())
     report = audit(hb, args.repos, args.today)
-    sys.stdout.write(render_report(report))
-    if args.json:
-        args.json.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"audit: {report['summary']['errors']} error(s), {report['summary']['warnings']} warning(s)",
-          file=sys.stderr)
-    return 1 if report["summary"]["errors"] else 0
+    markdown = render_report(report)
+    out.write(markdown)
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.markdown:
+        args.markdown.write_text(markdown, encoding="utf-8")
+    print(f"audit: {report['summary']['errors']} error(s), {report['summary']['warnings']} warning(s)", file=err)
+    return (1 if report["summary"]["errors"] else 0), hb.findings
+
+
+def main(argv=None):
+    argv = [str(arg) for arg in (sys.argv[1:] if argv is None else argv)]
+    as_json = "--json" in argv
+    names = ("init", "init-repository", "check", "build", "audit", "apply")
+    command = next((arg for arg in argv if arg in names), "")
+    out, err = (io.StringIO(), io.StringIO()) if as_json else (sys.stdout, sys.stderr)
+    findings, target = Findings(), ""
+    try:
+        args = parser().parse_args(argv)
+        target = str(next(getattr(args, key) for key in ("dir", "repo", "profile") if hasattr(args, key)))
+        code, findings = run(args, out, err)
+    except UsageError as error:
+        findings.error("command line", error.message, error.hint)
+        if not as_json:
+            print(f"error: {error.message}" + (f"\n  hint: {error.hint}" if error.hint else ""), file=sys.stderr)
+        code = 2
+    except Exception as error:  # noqa: BLE001 - the tool could not run: exit code 2 with a finding
+        traceback.print_exc(file=sys.stderr)
+        findings.error(TOOL, f"cannot run: {type(error).__name__}: {error}",
+                       "Check that the files and folders the message names can be read and written; otherwise "
+                       "report the traceback on stderr as a fault of handbook.py.")
+        code = 2
+    if as_json:
+        data = {"tool": TOOL, "version": base_version(), "command": command, "target": target,
+                "ok": not findings.count("error"), "findings": findings.as_json()}
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    return code
 
 
 if __name__ == "__main__":

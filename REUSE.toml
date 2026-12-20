@@ -8,6 +8,7 @@ path = [
   "docs/**",
   "catalog/**",
   "locales/**",
+  "skills/**",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"

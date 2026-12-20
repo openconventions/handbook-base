@@ -198,16 +198,42 @@ an exception registered in the organisation's handbook.
 `tools/handbook.py` of handbook-base, which every release of it ships:
 
 ```sh
+python3 handbook-base/dist/tools/handbook.py init handbook --name "Example Co" \
+  --licence CC-BY-4.0 --copyright "2026 Example Co" --packs core,software
 python3 external/handbook-base/tools/handbook.py check .
+python3 external/handbook-base/tools/handbook.py check . --json
 python3 external/handbook-base/tools/handbook.py build .
 python3 external/handbook-base/tools/handbook.py build . --check
 python3 external/handbook-base/tools/handbook.py build . --out ../site/handbook
-python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --json audit.json
+python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --markdown conformance.md
+python3 external/handbook-base/tools/handbook.py audit . ../website --json --report audit.json
+python3 external/handbook-base/tools/handbook.py init-repository ../website --kind code,docs \
+  --visibility public --source dist
 python3 external/handbook-base/tools/handbook.py apply ../website
 ```
+
+`init` writes a new handbook repository: `handbook.toml` with the given name, language, packs,
+licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs
+as comments, `VERSION` 0.1.0, a commented `exceptions.toml`, `repository.toml`, `AGENTS.md`,
+`README.md`, `REUSE.toml` and the licence texts in `LICENSES/`, and a `vendir.yml` that vendors
+handbook-base into `external/handbook-base/`, from Git (`--source <URL> --ref vX.Y.Z`, by default
+the tag of the tool's own release) or from a folder (`--source <path to dist/>`). Licence texts
+the base ships are copied; for any other licence, such as `LicenseRef-…`, it writes a placeholder
+that `check` reports until people replace it with the terms they chose. It refuses a folder that is
+not empty, and with `--force` adds only the missing files; it never replaces a file. Once
+handbook-base is vendored, `check` and `build` pass.
+
+`init-repository` writes the [repository declaration](#repository-declaration) of a consuming
+repository, its `AGENTS.md` with the instruction to read `.agents/handbook.md` and the heading
+for deviations (appended to an existing `AGENTS.md` that lacks it), and with `--source` a
+`vendir.yml` that vendors the handbook release into `handbook_dir`, from Git or from a folder
+(a path counts from the current folder). It never replaces a file.
 
 `check` validates the profile, `VERSION`, `exceptions.toml`, the own rules, labels, translations
 and kit components and the catalogue against the schemas and the rules of this specification;
 `build` runs the same checks first, stops on an error and writes to `dist/` next to
-`handbook.toml` unless `--out` names another folder; `audit` writes the conformance report of
-[deviations](deviations.md); `apply` links and copies the [kit](kit.md) into a repository.
+`handbook.toml` unless `--out` names another folder; `audit` prints the conformance report of
+[deviations](deviations.md) in Markdown, writes it with `--markdown FILE` and as JSON with
+`--report FILE`; `apply` links and copies the [kit](kit.md) into a repository. Every command takes
+`--json` and then prints its findings in the shared format of [tooling](tooling.md) instead of
+its text; the audit's report files are written all the same.

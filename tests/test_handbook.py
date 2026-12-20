@@ -14,6 +14,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from jsonschema import Draft202012Validator
+
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "example-co"
 PROFILE = FIXTURE / "handbook"
@@ -27,6 +29,26 @@ def run(*argv):
     with redirect_stdout(out), redirect_stderr(err):
         code = handbook.main([str(arg) for arg in argv])
     return code, out.getvalue(), err.getvalue()
+
+
+# Every error that the tests provoke must tell the adopter how to fix it (spec/tooling.md): the
+# errors without a hint are collected here and fail the module at its end.
+ERRORS_WITHOUT_HINT = []
+_add_finding = handbook.Findings.add
+
+
+def _add_finding_with_hint_check(self, level, where, message, hint=None, code=None):
+    if level == "error" and not hint:
+        ERRORS_WITHOUT_HINT.append(f"{where}: {message}")
+    _add_finding(self, level, where, message, hint, code)
+
+
+handbook.Findings.add = _add_finding_with_hint_check
+
+
+def tearDownModule():
+    if ERRORS_WITHOUT_HINT:
+        raise AssertionError("errors without a hint:\n" + "\n".join(sorted(set(ERRORS_WITHOUT_HINT))))
 
 
 class Org:
@@ -326,7 +348,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((org.profile / "LICENSES/LicenseRef-Example-Co.txt").read_bytes(),
                          (PROFILE / "LICENSES/LicenseRef-Example-Co.txt").read_bytes())
         report = org.root / "report.json"
-        code, _, _ = run("audit", org.profile, org.profile, "--today", "2026-02-15", "--json", report)
+        code, _, _ = run("audit", org.profile, org.profile, "--today", "2026-02-15", "--report", report)
         data = json.loads(report.read_text())
         self.assertEqual(code, 0, data["findings"])
         [repo] = data["repositories"]
@@ -405,7 +427,7 @@ class AuditTest(unittest.TestCase):
     def audit(self, *repos, today="2027-01-15"):
         report = self.org.root / "report.json"
         code, out, _ = run("audit", self.org.profile, *[self.org.repos / r for r in repos],
-                           "--today", today, "--json", report)
+                           "--today", today, "--report", report)
         data = json.loads(report.read_text())
         findings = [(f["level"], f["where"], f["message"]) for f in data["findings"]]
         return code, out, data, findings
@@ -1163,6 +1185,349 @@ class ApplyTest(unittest.TestCase):
             self.assertEqual(code, 1, out)
             self.assertIn("handbook_dir: '" + spelling + "' does not match", out)
         self.assertTrue(handbook.reserved_target("external/handbook/x", "./external//handbook/"))
+
+
+FINDINGS_SCHEMA = json.loads((ROOT / "schemas/v1/findings.schema.json").read_text())
+
+
+def run_json(test, *argv):
+    """Runs a command with --json; checks that stdout is one valid findings object and returns it."""
+    code, out, _ = run(*argv, "--json")
+    data = json.loads(out)  # exactly one JSON object and nothing else
+    errors = list(Draft202012Validator(FINDINGS_SCHEMA).iter_errors(data))
+    test.assertEqual(errors, [], data)
+    test.assertEqual((data["tool"], data["version"]), ("handbook.py", (ROOT / "VERSION").read_text().strip()))
+    test.assertEqual(data["ok"], code == 0, data)
+    test.assertIn(code, (0, 1, 2))
+    for finding in data["findings"]:
+        if finding["level"] == "error":
+            test.assertTrue(finding.get("hint"), finding)
+    return code, data
+
+
+def vendor(folder, source=ROOT / "dist", name="handbook-base"):
+    """Copies a release into external/<name>/, as vendir sync would."""
+    shutil.copytree(source, folder / "external" / name)
+
+
+INIT = ("--name", "Example Co", "--copyright", "2026 Example Co")
+
+
+class InitTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def init(self, folder, *extra, licence="CC-BY-4.0"):
+        return run("init", folder, *INIT, "--licence", licence, *extra)
+
+    def test_skeleton_checks_and_builds_for_every_kind_of_licence(self):
+        for licence in ("CC-BY-4.0", "CC0-1.0", "Apache-2.0", "LicenseRef-Example-Co", "MIT"):
+            with self.subTest(licence):
+                folder = self.root / licence / "handbook"
+                code, out, _ = self.init(folder, "--packs", "software", licence=licence)
+                self.assertEqual(code, 0, out)
+                vendor(folder)
+                code, out, _ = run("check", folder)
+                self.assertEqual(code, 0, out)
+                shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
+                self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
+                self.assertIn("9 rules and 4 kit components", out)
+                code, _, err = run("build", folder)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(oc_release.verify(folder / "dist"), [])
+                text = (folder / "dist/LICENSES" / f"{licence}.txt").read_bytes()
+                self.assertEqual(text.startswith(handbook.PLACEHOLDER.encode()), not shipped)
+                manifest = json.loads((folder / "dist/manifest.json").read_text())
+                self.assertEqual((manifest["name"], manifest["version"]), ("example-co/handbook", "0.1.0"))
+                if licence in ("CC-BY-4.0", "LicenseRef-Example-Co"):
+                    self.reuse_lint(folder)
+
+    def reuse_lint(self, folder):
+        if not shutil.which("reuse"):
+            return  # the dev shell has it; the gate runs there
+        result = subprocess.run(["reuse", "--root", folder, "lint"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_files_and_sources(self):
+        folder = self.root / "handbook"
+        code, out, _ = self.init(folder, "--language", "de", "--release", "example/rules")
+        self.assertEqual(code, 0, out)
+        files = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
+        self.assertEqual(files, {"handbook.toml", "VERSION", "exceptions.toml", "repository.toml", "AGENTS.md",
+                                 "README.md", "REUSE.toml", "vendir.yml", "LICENSES/CC-BY-4.0.txt",
+                                 "LICENSES/CC0-1.0.txt", "LICENSES/Apache-2.0.txt"})
+        profile = tomllib.loads((folder / "handbook.toml").read_text())
+        self.assertEqual(profile["packs"], ["core"])
+        self.assertEqual(profile["standard"], {"source": "external/handbook-base", "version": "0.1.0", "language": "de"})
+        self.assertEqual(profile["organisation"], {"name": "Example Co", "copyright": "2026 Example Co",
+                                                   "licence": "CC-BY-4.0"})
+        self.assertEqual(profile["release"], {"name": "example/rules"})
+        self.assertIn('# git_autonomy = "local"   # AGT-4:', (folder / "handbook.toml").read_text())
+        self.assertEqual(tomllib.loads((folder / "exceptions.toml").read_text()), {})
+        self.assertEqual(tomllib.loads((folder / "repository.toml").read_text()),
+                         {"name": "handbook", "kind": ["docs"], "visibility": "private"})
+        self.assertEqual(tomllib.loads((folder / "REUSE.toml").read_text())["annotations"][0]["precedence"], "closest")
+        self.assertEqual((folder / "VERSION").read_text(), "0.1.0\n")
+        vendir = (folder / "vendir.yml").read_text()
+        for line in ('url: "https://github.com/openconventions/handbook-base"', 'ref: "v0.1.0"',
+                     '- "dist/**/*"', "newRootPath: dist", "#     path: dist"):
+            self.assertIn(line, vendir)
+        local = self.root / "local" / "handbook"
+        code, out, _ = self.init(local, "--source", ROOT / "dist")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f'path: "{os.path.relpath(ROOT / "dist", local)}"', (local / "vendir.yml").read_text())
+        code, out, _ = self.init(self.root / "tagged", "--ref", "v0.2.0")
+        self.assertEqual(code, 0, out)
+        self.assertIn('version = "0.2.0"', (self.root / "tagged/handbook.toml").read_text())
+
+    def test_never_overwrites(self):
+        folder = self.root / "handbook"
+        folder.mkdir()
+        (folder / "README.md").write_text("Our own README.\n")
+        code, data = run_json(self, "init", folder, *INIT, "--licence", "CC-BY-4.0")
+        self.assertEqual(code, 2)
+        self.assertIn("--force", data["findings"][0]["hint"])
+        self.assertEqual([p.name for p in folder.iterdir()], ["README.md"])
+        code, data = run_json(self, "init", folder, *INIT, "--licence", "CC-BY-4.0", "--force")
+        self.assertEqual(code, 0, data)
+        self.assertIn({"level": "note", "where": "README.md", "message": "kept, it exists"}, data["findings"])
+        self.assertEqual((folder / "README.md").read_text(), "Our own README.\n")
+        code, out, _ = self.init(folder, "--force")
+        self.assertIn("0 file(s) written, 11 kept", out)
+
+    def test_usage_errors(self):
+        cases = {
+            "is not an SPDX identifier": ["--licence", "CC BY"],
+            "is not a BCP 47 language tag": ["--licence", "CC0-1.0", "--language", "German"],
+            "not in the catalogue": ["--licence", "CC0-1.0", "--packs", "core,lab"],
+            "is not a release tag": ["--licence", "CC0-1.0", "--ref", "main"],
+            "is neither a folder nor a Git URL": ["--licence", "CC0-1.0", "--source", self.root / "nowhere"],
+            "the following arguments are required: --licence": [],
+        }
+        for expected, extra in cases.items():
+            with self.subTest(expected):
+                code, data = run_json(self, "init", self.root / "handbook", *INIT, *extra)
+                self.assertEqual(code, 2, data)
+                [finding] = data["findings"]
+                self.assertIn(expected, finding["message"])
+                self.assertEqual(finding["where"], "command line")
+                self.assertFalse((self.root / "handbook").exists())
+
+    def test_the_new_handbook_follows_itself(self):
+        folder = self.root / "handbook"
+        self.assertEqual(self.init(folder)[0], 0)
+        vendor(folder)
+        self.assertEqual(run("build", folder)[0], 0)
+        vendor(folder, folder / "dist", "handbook")
+        code, out, _ = run("apply", folder)
+        self.assertEqual(code, 0, out)
+        code, data = run_json(self, "audit", folder, folder, "--today", "2026-12-20")
+        self.assertEqual(code, 0, data)
+        self.assertEqual([f for f in data["findings"] if f["level"] != "note"], [])
+
+    def test_one_repository_builds_the_handbook_into_dist_handbook(self):
+        folder = self.root / "example"
+        self.assertEqual(self.init(folder)[0], 0)
+        vendor(folder)
+        for name in ("handbook.toml", "repository.toml"):
+            path = folder / name
+            text = path.read_text().replace("[params]\n", '[params]\nhandbook_dir = "dist/handbook/"\n')
+            path.write_text(text if name == "handbook.toml" else text + 'handbook_dir = "dist/handbook/"\n')
+        self.assertEqual(run("build", folder, "--out", folder / "dist/handbook")[0], 0)
+        code, out, _ = run("apply", folder)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(os.readlink(folder / ".agents/handbook.md"), "../dist/handbook/agents/handbook.md")
+        code, data = run_json(self, "audit", folder, folder, "--today", "2026-12-20")
+        self.assertEqual(code, 0, data)
+
+    def test_init_repository(self):
+        handbook_dir = self.root / "handbook"
+        self.assertEqual(self.init(handbook_dir)[0], 0)
+        vendor(handbook_dir)
+        self.assertEqual(run("build", handbook_dir)[0], 0)
+        repo = self.root / "website"
+        code, data = run_json(self, "init-repository", repo, "--kind", "code,docs", "--visibility", "public",
+                              "--source", handbook_dir / "dist")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(tomllib.loads((repo / "repository.toml").read_text()),
+                         {"name": "website", "kind": ["code", "docs"], "visibility": "public"})
+        self.assertIn('path: "../handbook/dist"', (repo / "vendir.yml").read_text())
+        self.assertIn("Read `.agents/handbook.md` first", (repo / "AGENTS.md").read_text())
+        vendor(repo, handbook_dir / "dist", "handbook")
+        self.assertEqual(run("apply", repo)[0], 0)
+        code, data = run_json(self, "audit", handbook_dir, repo, "--today", "2026-12-20")
+        self.assertEqual(code, 0, data)
+        self.assertEqual([f for f in data["findings"] if f["level"] == "warning"], [])
+
+        other = self.root / "app"
+        other.mkdir()
+        (other / "AGENTS.md").write_text("# AGENTS.md – app\n\nRun the tests.\n")
+        code, data = run_json(self, "init-repository", other, "--kind", "code", "--visibility", "private",
+                              "--source", "https://git.example.com/example-co/handbook", "--ref", "v1.0.0",
+                              "--handbook-dir", "vendor/handbook/")
+        self.assertEqual(code, 0, data)
+        text = (other / "AGENTS.md").read_text()
+        self.assertTrue(text.startswith("# AGENTS.md – app\n\nRun the tests.\n\n## Deviations from the handbook"))
+        self.assertIn({"level": "warning", "where": "AGENTS.md",
+                       "message": "does not tell agents to read .agents/handbook.md"},
+                      [{k: v for k, v in f.items() if k != "hint"} for f in data["findings"]])
+        self.assertEqual(tomllib.loads((other / "repository.toml").read_text())["handbook_dir"], "vendor/handbook/")
+        vendir = (other / "vendir.yml").read_text()
+        self.assertIn('- path: "vendor"', vendir)
+        self.assertIn('- path: "handbook"', vendir)
+        self.assertIn('ref: "v1.0.0"', vendir)
+        code, data = run_json(self, "init-repository", other, "--kind", "code", "--visibility", "private")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(text, (other / "AGENTS.md").read_text())  # the section is there now
+        for extra, expected in ((["--kind", "website"], "is not a list of"),
+                                (["--kind", "code", "--handbook-dir", "../x/"], "is not a folder inside"),
+                                (["--kind", "code", "--handbook-dir", "handbook/", "--source", "dist"],
+                                 "has no parent folder")):
+            code, data = run_json(self, "init-repository", other, "--visibility", "private", *extra)
+            self.assertEqual(code, 2, data)
+            self.assertIn(expected, data["findings"][0]["message"])
+
+    def test_html_comments_in_the_deviations_section_are_ignored(self):
+        items, problems = handbook.parse_deviations(handbook.DEVIATIONS_STUB + "- GIT-1: We write our own way.\n",
+                                                    {handbook.REPOSITORY_HEADING.casefold()})
+        self.assertEqual((len(items), problems), (1, []))
+
+
+class FindingsTest(unittest.TestCase):
+    """--json of every command: one object valid against findings.schema.json, hints and exit codes."""
+
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+
+    def test_check(self):
+        code, data = run_json(self, "check", PROFILE)
+        self.assertEqual((code, data["command"], data["target"]), (0, "check", str(PROFILE)))
+        self.org.edit("handbook.toml", r"^git_autonomy = .*$", 'git_autonomy = "everything"')
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 1)
+        self.assertIn({"level": "error", "where": "handbook.toml",
+                       "message": "params.git_autonomy: 'everything' is not one of propose, local, branch, merge",
+                       "hint": "Set params.git_autonomy in handbook.toml to one of propose, local, branch, merge."},
+                      data["findings"])
+        self.org.edit("handbook.toml", r"^\[release\]\nname = .*$", "")
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 1)
+        [finding] = [f for f in data["findings"] if f["level"] == "error"]
+        self.assertEqual(finding["hint"], "Add release to handbook.toml, as spec/profiles.md (profile file) describes.")
+
+    def test_text_output_carries_the_hints(self):
+        self.org.edit("handbook.toml", r"^git_autonomy = .*$", 'git_autonomy = "everything"')
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 1)
+        self.assertIn("error: handbook.toml: params.git_autonomy: 'everything' is not one of propose, local, "
+                      "branch, merge\n  hint: Set params.git_autonomy in handbook.toml", out)
+
+    def test_build(self):
+        dist = self.org.root / "dist"
+        code, data = run_json(self, "build", self.org.profile, "--out", dist)
+        self.assertEqual(code, 0, data)
+        (dist / "rules.json").write_text("{}\n")
+        code, data = run_json(self, "build", self.org.profile, "--out", dist, "--check")
+        self.assertEqual(code, 1)
+        self.assertIn({"level": "error", "where": f"{dist}/rules.json", "message": "differs",
+                       "hint": f"Build again with handbook.py build into {dist} and commit the result."},
+                      data["findings"])
+        (self.org.root / "other").mkdir()
+        (self.org.root / "other/notes.txt").write_text("Mine.\n")
+        code, data = run_json(self, "build", self.org.profile, "--out", self.org.root / "other")
+        self.assertEqual(code, 1)
+        self.org.edit("handbook.toml", r"^version = \"0.1.0\"$", 'version = "0.2.0"')
+        code, data = run_json(self, "build", self.org.profile, "--out", dist)
+        self.assertEqual(code, 1)
+        self.assertIn("standard.version", data["findings"][0]["hint"])
+
+    def test_apply(self):
+        repo = self.org.repos / "website"
+        self.assertEqual(run("build", self.org.profile, "--out", repo / "external/handbook")[0], 0)
+        code, data = run_json(self, "apply", repo, "--check")
+        self.assertEqual(code, 1)
+        self.assertIn({"level": "error", "where": ".editorconfig",
+                       "message": "missing -> external/handbook/kit/editorconfig/editorconfig",
+                       "hint": "Run handbook.py apply without --check."}, data["findings"])
+        code, data = run_json(self, "apply", repo)
+        self.assertEqual(code, 0, data)
+        self.assertIn({"level": "note", "where": ".editorconfig",
+                       "message": "linked -> external/handbook/kit/editorconfig/editorconfig"}, data["findings"])
+        (repo / "repository.toml").unlink()
+        code, data = run_json(self, "apply", repo)
+        self.assertEqual(code, 1)
+        self.assertIn("handbook.py init-repository", data["findings"][0]["hint"])
+
+    def test_audit(self):
+        report, markdown = self.org.root / "audit.json", self.org.root / "conformance.md"
+        code, data = run_json(self, "audit", self.org.profile, self.org.repos / "website", "--today", "2027-01-15",
+                              "--report", report, "--markdown", markdown)
+        self.assertEqual(code, 1)
+        self.assertIn("pins no handbook release", " ".join(f["message"] for f in data["findings"]))
+        saved = json.loads(report.read_text())
+        self.assertEqual(saved["findings"], [f for f in data["findings"] if f["level"] != "note"])
+        self.assertTrue(markdown.read_text().startswith("# Conformance report: Example Co"))
+
+    def test_usage_errors_and_folders_that_do_not_exist(self):
+        cases = [
+            (["lint", PROFILE], "", "invalid choice"),
+            (["check"], "check", "the following arguments are required: profile"),
+            (["check", self.org.root / "nowhere"], "check", "is not a folder"),
+            (["apply", self.org.root / "nowhere"], "apply", "is not a folder"),
+            (["audit", PROFILE, "--today", "someday"], "audit", "invalid fromisoformat value"),
+        ]
+        for argv, command, expected in cases:
+            with self.subTest(expected):
+                code, data = run_json(self, *argv)
+                self.assertEqual((code, data["command"]), (2, command), data)
+                self.assertIn(expected, data["findings"][0]["message"])
+        code, data = run_json(self, "audit", PROFILE, self.org.root / "audit.json")
+        self.assertEqual(code, 2)
+        self.assertIn("--report", data["findings"][0]["hint"])
+        code, out, err = run("check")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("hint: Run handbook.py check --help", err)
+
+    def test_a_folder_without_a_profile(self):
+        code, data = run_json(self, "check", self.org.root)
+        self.assertEqual(code, 1)
+        self.assertIn("handbook.py init", data["findings"][0]["hint"])
+
+    def test_a_tool_that_cannot_run(self):
+        with mock.patch.object(handbook.Handbook, "write", side_effect=OSError(28, "No space left on device")):
+            code, data = run_json(self, "build", self.org.profile, "--out", self.org.root / "dist")
+        self.assertEqual(code, 2)
+        self.assertIn("No space left on device", data["findings"][-1]["message"])
+
+
+class SkillTest(unittest.TestCase):
+    SKILL = ROOT / "skills" / "adopt-open-conventions"
+
+    def front_matter(self, path):
+        lines = path.read_text(encoding="utf-8").split("\n")
+        self.assertEqual(lines[0], "---")
+        end = lines.index("---", 1)
+        fields = {}
+        for line in lines[1:end]:
+            key, _, value = line.partition(": ")
+            self.assertRegex(key, r"^[a-z-]+$", line)
+            fields[key] = value.strip()
+        return fields
+
+    def test_front_matter_follows_the_agent_skills_format(self):
+        fields = self.front_matter(self.SKILL / "SKILL.md")
+        self.assertEqual(fields["name"], self.SKILL.name)
+        self.assertRegex(fields["name"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
+        self.assertLessEqual(len(fields["name"]), 64)
+        self.assertTrue(0 < len(fields["description"]) <= 1024, len(fields["description"]))
+        for mark in (": ", " #"):  # a plain YAML scalar, which needs no quotes
+            self.assertNotIn(mark, fields["description"])
+        self.assertEqual(fields["license"], "CC-BY-4.0")
+        self.assertLess(len((self.SKILL / "SKILL.md").read_text().split("\n")), 500)
+
 
 if __name__ == "__main__":
     unittest.main()

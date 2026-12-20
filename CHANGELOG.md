@@ -72,3 +72,32 @@ All notable changes to this repository are documented here. The format follows
 - An example organisation in `tests/fixtures/example-co/` (with `VERSION`, repository
   declarations, French labels and a translation, and an own kit component) and tests of the
   handbook tool and the release library.
+- The adoption layer for agents (decision 0024 of the project handbook):
+  - `spec/tooling.md` and `schemas/v1/findings.schema.json`, shared by the tools of every base:
+    with `--json` a command prints exactly one findings object (`tool`, `version`, `command`,
+    `target`, `ok`, `findings` with `level`, `where`, `message` and `hint`) to stdout; exit code
+    0 means no errors, 1 errors found, 2 a usage error or a tool that could not run.
+  - `handbook.py`: `--json` for `check`, `build`, `apply`, `audit`, `init` and
+    `init-repository`; a hint naming the file and the field for every error an adopter can fix,
+    also in the text output (an indented line `hint: …`); exit code 2 for usage errors, missing
+    folders and a missing `jsonschema`.
+  - `handbook.py init <dir>` writes a minimal handbook repository that `check` and `build` pass
+    once handbook-base is vendored: `handbook.toml` with the parameters of the packs as comments,
+    `VERSION`, a commented `exceptions.toml`, `repository.toml`, `AGENTS.md`, `README.md`,
+    `REUSE.toml` (`precedence = "closest"`), the licence texts and a `vendir.yml` for a Git tag or
+    a folder. A licence text the base does not ship is a placeholder, which `check` warns about.
+    It refuses a folder that is not empty and with `--force` adds only missing files.
+  - `handbook.py init-repository <repo>` writes `repository.toml`, the `AGENTS.md` section for
+    deviations and, with `--source`, a `vendir.yml` for the handbook release.
+  - The agent skill `skills/adopt-open-conventions/` (Agent Skills format, CC-BY-4.0), shipped in
+    `dist/skills/`: the decision tree, the questions for the people, the steps per base, reading
+    findings, updating a vendored release and the definition of done.
+  - The README starts with the minimal path and lists the extension points as optional.
+  - A one-line HTML comment in the deviations section of `AGENTS.md` is ignored.
+
+### Changed
+
+- `handbook.py audit`: `--json FILE` is now `--report FILE` (the conformance report as JSON), and
+  `--markdown FILE` writes the Markdown report; `--json` prints the findings object like every
+  other command. A `.json` file given where a repository folder belongs is a usage error whose
+  hint names `--report`. The report's `findings` carry `hint` instead of the internal `code`.
