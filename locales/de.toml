@@ -263,3 +263,7 @@ audit_check_finding_hint = "In der Prüfung {check} in kit/{check}/ des Handbuch
 audit_check_finding_rule = "Prüfung {check} ({rule}): {message}"
 audit_check_finding_rule_hint = "In der Prüfung {check} in kit/{check}/ des Handbuch-Releases nachsehen, was sie erwartet."
 audit_check_finding_deviating = "Prüfung {check} ({rule}): {message}; nicht gezählt, das Repository weicht von {rule} ab"
+audit_check_finding_explained = "Prüfung {check} ({rule}): {message}; {rule} ist begründet, aber die Begründung nennt diese Prüfung nicht in checks"
+audit_check_finding_explained_hint = "Beheben, was die Prüfung {check} gefunden hat, oder \"{check}\" in checks der Begründung von {rule} aufnehmen, wenn ihre Befunde zur Abweichung gehören."
+audit_explanation_check_unknown = "checks nennt {check}, keine Prüfung des Handbuchs, die {rule} umsetzt"
+audit_explanation_check_unknown_hint = "In checks der [[explanation]] von {rule} in {repository}/repository.toml nur Prüfungen nennen, deren implements {rule} enthält, oder {check} entfernen."

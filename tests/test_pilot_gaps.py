@@ -154,14 +154,22 @@ class CheckComponentTest(Case):
                        implements=("GIT-1",))
         self.pin()
         report = self.org.root / "report.json"
-        code, out, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
-                           "--report", report, "--json")  # deploy-bot explains GIT-1 in its repository.toml
+        declaration = self.org.repos / "deploy-bot/repository.toml"
+
+        def finding():
+            code, out, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
+                               "--report", report, "--json")
+            return [(f["level"], f["where"]) for f in json.loads(out)["findings"] if "x-always-fails" in f["message"]]
+
+        # deploy-bot explains GIT-1, but without checks the finding keeps its level (an error becomes a
+        # warning for a SHOULD rule) and says the rule is explained
+        self.assertEqual(finding(), [("warning", "deploy-bot/x")])
+        declaration.write_text(declaration.read_text().replace(
+            'which writes its own messages."', 'which writes its own messages."\nchecks = ["x-always-fails"]'))
+        self.assertEqual(finding(), [("note", "deploy-bot/x")])  # named in checks: no longer counted
         data = json.loads(report.read_text())
         checks = {c["component"]: c["status"] for c in data["repositories"][0]["checks"]}
-        self.assertEqual(checks["x-always-fails"], "passed")  # it runs; its finding about GIT-1 is a note
-        self.assertEqual([(f["level"], f["where"]) for f in json.loads(out)["findings"] if "x-always-fails" in f["message"]],
-                         [("note", "deploy-bot/x")])
-        declaration = self.org.repos / "deploy-bot/repository.toml"
+        self.assertEqual(checks["x-always-fails"], "passed")
         declaration.write_text(declaration.read_text().replace('["x-device-register"]',
                                                                '["x-device-register", "agents-entry"]'))
         _, data, _, _ = self.audit("deploy-bot")

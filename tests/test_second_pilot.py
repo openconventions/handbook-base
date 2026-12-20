@@ -168,11 +168,21 @@ class CheckRequirementsNetworkAndLevelTest(Case):
         body = finish("[{'level': 'error', 'where': '.', 'message': 'commit style', 'rule': 'GIT-1'}, "
                       "{'level': 'error', 'where': '.', 'message': 'no label', 'rule': 'X-HW-1'}]")
         self.own_check("x-two", body, implements=("GIT-1", "X-HW-1"), extra='level = "error"\n')
-        self.pin()  # deploy-bot explains GIT-1
+        self.pin()  # deploy-bot explains GIT-1, without checks: a strict check stays an error
         code, data, findings, _ = self.audit("deploy-bot")
         self.assertEqual(code, 1, findings)
         self.assertIn(("error", "deploy-bot", "check x-two (X-HW-1): no label"), findings)
+        self.assertIn(("error", "deploy-bot", "check x-two (GIT-1): commit style; GIT-1 is explained, but its "
+                       "explanation does not name this check in checks"), findings)
+        declaration = self.org.repos / "deploy-bot/repository.toml"
+        declaration.write_text(declaration.read_text().replace(
+            'which writes its own messages."', 'which writes its own messages."\nchecks = ["x-two"]'))
+        code, data, findings, _ = self.audit("deploy-bot")
         self.assertNotIn("commit style", " ".join(f[2] for f in findings))
+        declaration.write_text(declaration.read_text().replace('checks = ["x-two"]', 'checks = ["agents-entry"]'))
+        _, _, findings, _ = self.audit("deploy-bot")
+        self.assertIn(("warning", "deploy-bot/repository.toml: explanation GIT-1", "checks names agents-entry, which "
+                       "is no check of the handbook that implements GIT-1"), findings)
         self.own_check("x-two", body, implements=("X-HW-1",), extra='level = "error"\n')
         self.pin()
         _, _, findings, _ = self.audit("deploy-bot")

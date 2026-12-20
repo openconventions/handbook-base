@@ -276,3 +276,7 @@ audit_check_finding_hint = "See the check {check} in kit/{check}/ of the handboo
 audit_check_finding_rule = "check {check} ({rule}): {message}"
 audit_check_finding_rule_hint = "See the check {check} in kit/{check}/ of the handbook release for what it expects."
 audit_check_finding_deviating = "check {check} ({rule}): {message}; not counted, the repository deviates from {rule}"
+audit_check_finding_explained = "check {check} ({rule}): {message}; {rule} is explained, but its explanation does not name this check in checks"
+audit_check_finding_explained_hint = "Fix what the check {check} found, or add \"{check}\" to checks of the explanation of {rule} when its findings are part of the deviation."
+audit_explanation_check_unknown = "checks names {check}, which is no check of the handbook that implements {rule}"
+audit_explanation_check_unknown_hint = "Name in checks of the [[explanation]] of {rule} in {repository}/repository.toml only checks whose implements lists {rule}, or remove {check}."

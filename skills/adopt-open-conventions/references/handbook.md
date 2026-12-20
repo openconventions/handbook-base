@@ -75,11 +75,12 @@ Only with the people's answers, running `check . --json` after each change:
   with `level = "error"` in the component (checks in kit). A catalogue check whose errors the
   organisation wants to count also about `SHOULD` rules, such as `update-gate`, goes into
   `[kit] strict` of `handbook.toml`.
-- Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule,
-  an exception for a `MUST` rule (deviations), each with `rule`, `scope` and a `reason` that is
-  not empty. An exception may add what the organisation's governance asks for: `approver` (a role
-  the people name), `risk`, `mitigation`, `granted`, `expires` (the audit warns 30 days before;
-  there is no longest duration) and the rule's `revision`, so a later revision asks for a review.
+- Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule
+  (with `checks` for the checks whose findings about it belong to the deviation), an exception for a
+  `MUST` rule (deviations), each with `rule`, `scope` and a `reason` that is not empty. An exception
+  may add what the organisation's governance asks for: `approver` (a role the people name), `risk`,
+  `mitigation`, `granted`, `expires` (the audit warns 30 days before; there is no longest duration)
+  and the rule's `revision`, so a later revision asks for a review.
 - Every release has its section `## [<VERSION>]` in `CHANGELOG.md`; `check` reports a missing one.
 
 ### Skills for every agent
@@ -150,8 +151,11 @@ python3 external/handbook-base/tools/handbook.py apply ../website
   lint` passes.
 - Deviations of a single repository from `SHOULD` rules are `[[explanation]]` entries in its
   `repository.toml`, each with `rule`, a `reason` that is not empty and optionally the rule's
-  `revision`. A deviation from a `MUST` rule needs only an exception in the organisation's
-  `exceptions.toml` whose scope covers the repository; `repository.toml` does not repeat it.
+  `revision`. An explanation silences no check by itself: name in `checks` the checks whose findings
+  about the rule belong to the deviation (`checks = ["update-gate"]`); the findings of every other
+  check keep their level. A deviation from a `MUST` rule needs only an exception in the
+  organisation's `exceptions.toml` whose scope covers the repository; `repository.toml` does not
+  repeat it.
 - A repository that needs a stricter value of a parameter than the organisation, such as
   `git_autonomy = "propose"`, sets it under `[params]` of its `repository.toml` and names it in its
   `AGENTS.md`; that is no deviation. A looser value is one, explained like any other.

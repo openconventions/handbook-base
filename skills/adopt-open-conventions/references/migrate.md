@@ -129,8 +129,9 @@ An item for several rules becomes one entry per rule with the same reason; a lin
 `None.` goes, and so does an item for a `MUST` rule, which needs an exception in the organisation's
 `exceptions.toml` whose scope covers the repository instead. An item that only says where something
 lives, such as where decisions are kept (DOC-7), is often compliance, not a deviation: move it into
-the README or `AGENTS.md`. Until every repository has moved, the old handbook stays available at its
-old place.
+the README or `AGENTS.md`. Where the old audit let a check pass because the rule was explained, name
+that check in `checks` of the explanation; without it, the check's findings keep their level. Until
+every repository has moved, the old handbook stays available at its old place.
 
 ### Before the first tags
 

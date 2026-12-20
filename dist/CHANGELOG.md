@@ -397,3 +397,13 @@ All notable changes to this repository are documented here. The format follows
   that `vendir.yml` vendors from a folder of this machine ("switch to a Git tag before merging"),
   which needs no explanation of CODE-8; a `name` that differs only from the folder's name, without
   a Git remote, is a note.
+- An explanation silences no check by itself: its optional `checks` (in `repository.toml` and in
+  `exceptions.toml`) names the checks whose findings about the explained rule become notes; without
+  it, every finding keeps its level, a strict check stays an error, and the finding says that the
+  rule is explained (label `audit_check_finding_explained`). An exception and a rule that does not
+  apply still make every check's findings about the rule notes; `check` and the audit report a name
+  in `checks` that is no check implementing the rule.
+- `workflow-pins` also checks CI-2's time limits, cancellation and credentials: every job with steps
+  sets `timeout-minutes` (a job that calls another workflow is excepted), the workflow sets
+  `concurrency`, and every `actions/checkout` step sets `persist-credentials: false`; warnings, read
+  line by line without a YAML library.

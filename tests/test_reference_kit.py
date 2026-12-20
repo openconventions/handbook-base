@@ -332,15 +332,29 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(self.check("hooks-path"), [])
 
     def test_workflow_pins(self):
-        self.write(".github/workflows/check.yml", "permissions:\n  contents: read\njobs:\n  check:\n    steps:\n"
-                   "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n"
-                   "      - uses: ./.github/actions/local\n")
+        good = ("permissions:\n  contents: read\nconcurrency:\n  group: ci\njobs:\n  check:\n    timeout-minutes: 20\n"
+                "    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n"
+                "        with:\n          persist-credentials: false\n      - uses: ./.github/actions/local\n"
+                "  release:\n    uses: example-co/ci/.github/workflows/release.yml@3d3c42e5aac5ba805825da76410c181273ba90b1\n")
+        self.write(".github/workflows/check.yml", good)
         self.assertEqual(self.check("workflow-pins"), [])
+        self.write(".github/workflows/check.yml", (ROOT / "kit/check-workflow/check.yml").read_text()
+                   .replace("{{check_on}}", "push").replace("{{check_command}}", "scripts/check"))
+        self.assertEqual(self.check("workflow-pins"), [])  # the kit's own workflow
         self.write(".github/workflows/release.yaml", "jobs:\n  release:\n    uses: example-co/ci/.github/workflows/"
                    "release.yml@main\n")
         found = self.check("workflow-pins")
         self.assertEqual([where for _, where, _ in found], [".github/workflows/release.yaml",
-                                                            ".github/workflows/release.yaml:3"])
+                                                            ".github/workflows/release.yaml:3",
+                                                            ".github/workflows/release.yaml"])
+        self.assertIn("sets no concurrency", found[2][2])
+        (self.repo / ".github/workflows/release.yaml").unlink()
+        self.write(".github/workflows/check.yml", good.replace("    timeout-minutes: 20\n", "").replace(
+            "        with:\n          persist-credentials: false\n", "        with:\n          fetch-depth: 0\n"))
+        found = self.check("workflow-pins")
+        self.assertEqual([(level, where, message.split(",")[0]) for level, where, message in found],
+                         [("warning", ".github/workflows/check.yml:6", "job check sets no timeout-minutes"),
+                          ("warning", ".github/workflows/check.yml:8", "checks out with persist-credentials left on")])
 
     def test_deny_rules(self):
         self.assertEqual(self.check("deny-rules")[0][2], "is missing")

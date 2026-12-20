@@ -1582,6 +1582,13 @@ class Handbook:
                            "Remove the entry from exceptions.toml; a MAY rule needs no exception.")
                     f.error(where, f"{rule.id} is a {rule.level} rule, exceptions are for MUST rules"
                             + ("; a SHOULD rule needs an explanation" if rule.level == "SHOULD" else ""), fix)
+                checks = {c.id: c.meta for c in self.kit_components()}
+                for cid in entry.get("checks", []):
+                    meta = checks.get(cid, {})
+                    if meta.get("kind") != "check" or entry["rule"] not in meta.get("implements", []):
+                        f.error(where, f"checks names {cid}, which is no check of this handbook that implements "
+                                f"{entry['rule']}", f"Name in checks of the explanation of {entry['rule']} in "
+                                "exceptions.toml only checks whose implements lists the rule, or remove checks.")
                 if not entry["reason"].strip():
                     f.error(where, "the reason is empty",
                             f"Write in reason of the {kind} of {entry['rule']} in exceptions.toml why the "
@@ -2752,6 +2759,11 @@ def raw_declaration(repo):
          if key in ("rule", "reason") or (key == "revision" and isinstance(value, int) and not isinstance(value, bool))}
         for item in (items if isinstance(items, list) else [])
         if isinstance(item, dict) and isinstance(item.get("rule"), str) and isinstance(item.get("reason"), str)]
+    for item, source in zip(raw["explanation"], [i for i in (items if isinstance(items, list) else [])
+                                                 if isinstance(i, dict) and isinstance(i.get("rule"), str)
+                                                 and isinstance(i.get("reason"), str)]):
+        if isinstance(source.get("checks"), list) and all(isinstance(c, str) for c in source["checks"]):
+            item["checks"] = source["checks"]
     return raw
 
 
@@ -2779,7 +2791,8 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
         rule_id, reason = item["rule"], item["reason"]
         where = f"{name}/{REPOSITORY_FILE}: explanation {rule_id}"
         rule = hb.rules.get(rule_id)
-        entry = {"rule": rule_id, "level": rule.level if rule else None, "reason": reason}
+        entry = {"rule": rule_id, "level": rule.level if rule else None, "reason": reason,
+                 **({"checks": item["checks"]} if item.get("checks") else {})}
         values = {"rule": rule_id, "repository": name}
         if rule is None or not hb.in_handbook(rule):
             say(f, advice(hb), where, "unknown_rule", **values)
@@ -2828,8 +2841,21 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
                  | set(result["explanations"])
                  | {e["rule"] for e in exceptions if in_scope(e["scope"], name) and e["status"] == "valid"})
     audit_params(hb, name, declaration or raw, deviating, set(outside), result)
+    # Which findings of checks no longer count: about a rule an exception covers or that does not apply,
+    # of any check; about an explained rule, only of the checks the explanation names in checks.
+    silenced = {rule: None for rule in set(outside) | {e["rule"] for e in exceptions
+                                                        if in_scope(e["scope"], name) and e["status"] == "valid"}}
+    explained = set()
+    named = [(entry["rule"], entry.get("checks", [])) for entry in result["deviations"] if entry["status"] == "explained"]
+    named += [(e["rule"], e.get("checks", [])) for e in explanations
+              if in_scope(e["scope"], name) and e["rule"] not in outside]
+    for rule, ids in named:
+        explained.add(rule)
+        if silenced.get(rule, ()) is not None:
+            silenced[rule] = set(silenced.get(rule) or ()) | set(ids)
+    audit_explained_checks(hb, name, items, explanations)
     # The checks of the auditor's own release, whatever the repository vendors.
-    run_checks(hb, checks, repo, name, declaration, result, deviating, set(outside))
+    run_checks(hb, checks, repo, name, declaration, result, silenced, set(outside), explained)
     base = hb.handbook_dir()
     if declaration and declaration.get("handbook_dir", base) != base:  # optional: the handbook's by default
         declared = declaration["handbook_dir"]
@@ -2903,6 +2929,17 @@ def differs_from_own(hb, manifest):
     mine = manifest["files"]
     return sorted(path for path in set(mine) | set(theirs)
                   if (mine.get(path) or {}).get("sha256") != (theirs.get(path) or {}).get("sha256"))
+
+
+def audit_explained_checks(hb, name, items, explanations):
+    """checks of an explanation in repository.toml names checks of the handbook that implement its rule."""
+    known = {component.id: component.meta for component in hb.kit_components()}
+    for item in items:
+        for cid in item.get("checks", []):
+            meta = known.get(cid, {})
+            if meta.get("kind") != "check" or item["rule"] not in meta.get("implements", []):
+                say(hb.findings, advice(hb), f"{name}/{REPOSITORY_FILE}: explanation {item['rule']}",
+                    "explanation_check_unknown", check=cid, rule=item["rule"], repository=name)
 
 
 def audit_params(hb, name, declaration, deviating, outside, result):
@@ -3023,7 +3060,7 @@ def check_components(hb, release):
             for c in hb.kit_components() if c.meta["kind"] == "check"]
 
 
-def run_checks(hb, checks, repo, name, declaration, result, deviating, outside=frozenset()):
+def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=frozenset(), explained=frozenset()):
     """Runs the checks of the auditor's own release that apply to the repository (spec/kit.md) and
     adds their findings; checks is (release, reason why none runs, whether checks that need the network
     run). The repository only chooses which checks apply (its kinds, visibility and kit.deselect); it
@@ -3048,7 +3085,7 @@ def run_checks(hb, checks, repo, name, declaration, result, deviating, outside=f
         if why:
             result["checks"].append({"component": component["id"], "status": "skipped", "reason": why})
         else:
-            result["checks"].append(run_check(hb, release, repo, name, component, set(deviating) | set(outside)))
+            result["checks"].append(run_check(hb, release, repo, name, component, silenced, explained))
 
 
 def search_path(repo):
@@ -3073,7 +3110,7 @@ def end_group(process):
         pass
 
 
-def run_check(hb, release, repo, name, component, deviating=frozenset()):
+def run_check(hb, release, repo, name, component, silenced=None, explained=frozenset()):
     """Runs one check of the auditor's release on a repository, which is read-only input, and merges
     its findings; a check that fails to run or misbehaves becomes one error. A finding that names a rule
     the repository deviates from becomes a note, and an error becomes a warning unless the rule it is
@@ -3087,10 +3124,17 @@ def run_check(hb, release, repo, name, component, deviating=frozenset()):
               f"{posixpath.basename(run)}"}
     entry = {"component": cid, "status": "could not run"}
     implements = component.get("implements", [])
+    silenced = silenced or {}
+
+    def quiet(rules):
+        """Whether findings about rules no longer count for this check (spec/kit.md)."""
+        return bool(rules) and all(rule in silenced and (silenced[rule] is None or cid in silenced[rule])
+                                   for rule in rules)
+
     # A check that could not run counts like an error it would have reported: an error where it checks a
     # MUST rule (or says level = "error", also through [kit] strict), a note where the repository
     # explains every rule it checks, advice otherwise.
-    unrun = ("note" if implements and set(implements) <= set(deviating) else
+    unrun = ("note" if quiet(implements) else
              "error" if error_allowed(hb, component, implements) else advice(hb))
 
     def failed(key, stderr=b"", **more):
@@ -3176,13 +3220,15 @@ def run_check(hb, release, repo, name, component, deviating=frozenset()):
         inner, rule = item["where"].strip("/"), item.get("rule")
         where = f"{name}/{inner}" if inner not in ("", ".") else name
         level, about = item["level"], [rule] if rule else implements
-        explained = bool(about) and set(about) <= deviating  # only findings about explained rules
-        if explained:
+        silent = quiet(about)  # an exception, a rule that does not apply, or an explanation naming this check
+        if silent:
             level = "note"
         elif level == "error" and not error_allowed(hb, component, about):
             level = "warning"
         errors |= level == "error"
-        key = "check_finding_deviating" if explained else "check_finding_rule" if rule else "check_finding"
+        key = ("check_finding_deviating" if silent else
+               "check_finding_explained" if rule and rule in explained else
+               "check_finding_rule" if rule else "check_finding")
         hint = item.get("hint")
         if hint or level != "error":
             f.add(level, where, english()(f"audit_{key}", message=item["message"], rule=rule, **values), hint,

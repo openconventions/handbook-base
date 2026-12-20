@@ -19,7 +19,10 @@ An explanation MUST name the rule ID and give a reason that is not empty. In a r
 `[[explanation]]` entry in its [declaration](profiles.md#repository-declaration) `repository.toml`,
 with `rule`, `reason` and optionally the `revision` of the rule the reason was given for; once the
 rule has a newer revision, the audit asks for a review with a warning, and the explanation still
-counts. The repository's `AGENTS.md` says where its deviations are and carries no list of them.
+counts. Its optional `checks` names the [checks](kit.md#checks) whose findings about the rule are
+part of the deviation: only their findings become notes; without `checks`, every finding keeps its
+level and says that the rule is explained. The repository's `AGENTS.md` says where its deviations
+are and carries no list of them.
 
 <!-- validate: repository.schema.json -->
 ```toml
@@ -31,6 +34,11 @@ visibility = "private"
 rule = "DOC-8"
 reason = "The scanned minutes keep the names the archive's scanner gives them, which its index uses."
 revision = 1
+
+[[explanation]]
+rule = "GIT-1"
+reason = "Content edits come from the editor of the hosting, which writes its own commit messages."
+checks = ["x-commit-style"]   # its findings about GIT-1 no longer count
 ```
 
 A deviation from a `MUST` rule needs only an exception in `exceptions.toml` of the organisation
@@ -38,12 +46,13 @@ whose scope covers the repository; `repository.toml` does not repeat it. An expl
 rule there is a warning when such an exception covers the repository, and an error when none does,
 because the rule is then unmet.
 
-For the whole organisation it is an `[[explanation]]` entry with `rule`, `scope` and `reason` in
-`exceptions.toml` of the handbook repository. It MAY record the `revision` of the rule the reason
-was given for; `check` then warns once the rule has a newer revision, so the reason is reviewed, and
-the explanation still counts.
-A rule announced to become `MUST` (`must_from`) makes `check` and the audit warn about every
-explanation of it: from that version on, only an exception allows the deviation.
+For the whole organisation it is an `[[explanation]]` entry with `rule`, `scope`, `reason` and
+optionally `checks` in `exceptions.toml` of the handbook repository; `check` reports a name in
+`checks` that is no check of the handbook implementing the rule. It MAY record the `revision` of the
+rule the reason was given for; `check` then warns once the rule has a newer revision, so the reason
+is reviewed, and the explanation still counts. A rule announced to become `MUST` (`must_from`) makes
+`check` and the audit warn about every explanation of it: from that version on, only an exception
+allows the deviation.
 
 ## Exceptions
 

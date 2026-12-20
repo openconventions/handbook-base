@@ -165,18 +165,22 @@ from the handbook.
 The audit runs a check when it applies to the repository and the repository does not deselect it,
 and skips it when no rule in `implements` applies to the repository, or when it needs the network
 and `audit --network` is not given; `audit --no-checks` skips every check. A check also runs where
-the repository deviates from the rules it checks (an explanation or exception): only a finding about
-such a rule (the rule it names, else every rule in `implements`) becomes a note and does not count.
-It starts the check with the repository as working directory and a small environment: a search path
-of only the absolute folders outside the repository, the home and temporary folders, the language
-settings, `PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other
-variables, such as tokens. A Python check runs isolated in UTF-8 mode (`python3 -I -B -X utf8`), so
-neither the folder of the check nor `PYTHONPATH` or the user's modules come before the standard
-library. The audit reads at most 1 MiB of each output stream while it is written, stops a check
-after 60 seconds or once it prints more, and then ends it with every process it started: on POSIX
-the check leads a process group of its own, which the audit kills; on Windows it gets a process
-group of its own, but the standard library ends only the check itself, not processes it started. A
-check therefore never runs commands by a relative path: its working directory is untrusted input.
+the repository deviates from the rules it checks. A finding about a rule (the rule it names, else
+every rule in `implements`) becomes a note and does not count where an exception covers the rule for
+the repository, where the rule does not apply to it, or where an explanation of the rule names the
+check in its `checks`; an explanation without `checks` leaves the findings of every check at their
+level, and the finding says that the rule is explained. So an explanation of CI-3 does not silence
+what `update-gate` finds about secrets or write rights unless it names `update-gate`. It starts the
+check with the repository as working directory and a small environment: a search path of only the
+absolute folders outside the repository, the home and temporary folders, the language settings,
+`PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other variables,
+such as tokens. A Python check runs isolated in UTF-8 mode (`python3 -I -B -X utf8`), so neither the
+folder of the check nor `PYTHONPATH` or the user's modules come before the standard library. The
+audit reads at most 1 MiB of each output stream while it is written, stops a check after 60 seconds
+or once it prints more, and then ends it with every process it started: on POSIX the check leads a
+process group of its own, which the audit kills; on Windows it gets a process group of its own, but
+the standard library ends only the check itself, not processes it started. A check therefore never
+runs commands by a relative path: its working directory is untrusted input.
 
 Each finding of a check names the check and starts its `where` with the repository. A check that
 cannot be started, runs out of time, exits with 2, prints more than 1 MiB or anything but one valid
@@ -310,7 +314,7 @@ The pack `reference`:
 | [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys | scaffold | CC0-1.0 | `SEC-1` |
 | [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release | runs in every repository | Apache-2.0 | `DEP-1` |
 | [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | Apache-2.0 | `GIT-1` |
-| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and pins actions by full commit SHA | runs in every repository | Apache-2.0 | `CI-2` |
+| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; warnings, read line by line | runs in every repository | Apache-2.0 | `CI-2` |
 | [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys; warnings only | runs in every repository | Apache-2.0 | `SEC-1` |
 | [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step, without path filter, secrets or write rights; a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; needs PyYAML | runs in every repository | Apache-2.0 | `CI-3` |
 

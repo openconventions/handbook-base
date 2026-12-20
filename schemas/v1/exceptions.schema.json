@@ -59,6 +59,15 @@
             "type": "integer",
             "minimum": 1,
             "description": "Optional: the revision of the rule the reason was given for; a newer revision of the rule is reported."
+          },
+          "checks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^(x-)?[a-z][a-z0-9-]*$"
+            },
+            "description": "Optional: the checks of the kit whose findings about the explained rule no longer count (they become notes); without it, the findings of every check keep their level."
           }
         }
       }

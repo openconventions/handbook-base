@@ -528,5 +528,24 @@ class HonestMistakesTest(unittest.TestCase):
         self.assertIn("is a symbolic link", data["findings"][0]["message"])
 
 
+
+class ExplainedChecksTest(Case):
+    def test_an_organisation_explanation_names_its_checks(self):
+        self.own_check("x-commits", finish("[{'level': 'error', 'where': '.', 'message': 'style', 'rule': 'DOC-7'}]"),
+                       implements=("DOC-7",), extra='level = "error"\n')
+        self.org.edit("exceptions.toml", r'^scope = \["website"\]$', 'scope = ["deploy-bot"]')
+        self.pin()
+        code, _, findings, _ = self.audit("deploy-bot")
+        self.assertEqual(code, 1, findings)  # explained for the organisation, but no checks named: still an error
+        self.org.edit("exceptions.toml", r'^(reason = "Decisions for the website.*)$', '\\1\nchecks = ["x-commits"]')
+        self.pin()
+        code, _, findings, _ = self.audit("deploy-bot")
+        self.assertFalse([f for f in findings if "x-commits" in f[2]], findings)
+        self.org.edit("exceptions.toml", r'^checks = \["x-commits"\]$', 'checks = ["agents-entry"]')
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("checks names agents-entry, which is no check of this handbook that implements DOC-7", out)
+
+
 if __name__ == "__main__":
     unittest.main()
