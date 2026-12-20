@@ -1,0 +1,5 @@
+# The handbook repository follows its own handbook: it vendors its latest release into
+# external/handbook/ like every other repository.
+name = "handbook"
+kind = ["docs"]
+visibility = "private"

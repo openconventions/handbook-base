@@ -303,6 +303,37 @@ class BuildTest(unittest.TestCase):
         self.assertIn("stray.md: not part of the build", err)
         self.assertIn("out of date", out)
 
+    def test_writes_to_dist_next_to_the_profile_by_default(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        code, out, err = run("build", org.profile)
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"build: {org.profile / 'dist'}:", out)
+        self.assertEqual(oc_release.verify(org.profile / "dist"), [])
+        self.assertEqual(run("build", org.profile, "--check")[0], 0)
+        (org.profile / "dist/docs/git.md").write_text("changed\n")
+        self.assertEqual(run("build", org.profile, "--check")[0], 1)
+
+    def test_the_handbook_repository_follows_its_own_handbook(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        self.assertEqual(run("build", org.profile)[0], 0)  # 1. build
+        shutil.copytree(org.profile / "dist", org.profile / "external/handbook")  # 2. vendor
+        code, out, _ = run("apply", org.profile)  # 3. apply
+        self.assertEqual(code, 0, out)
+        self.assertEqual(os.readlink(org.profile / ".agents/handbook.md"), "../external/handbook/agents/handbook.md")
+        self.assertIn("`external/handbook/agents/security.md`", (org.profile / ".agents/handbook.md").read_text())
+        self.assertEqual((org.profile / "LICENSES/LicenseRef-Example-Co.txt").read_bytes(),
+                         (PROFILE / "LICENSES/LicenseRef-Example-Co.txt").read_bytes())
+        report = org.root / "report.json"
+        code, _, _ = run("audit", org.profile, org.profile, "--today", "2026-02-15", "--json", report)
+        data = json.loads(report.read_text())
+        self.assertEqual(code, 0, data["findings"])
+        [repo] = data["repositories"]
+        self.assertEqual((repo["name"], repo["handbook"]["verified"]), ("handbook", True))
+        self.assertEqual(run("check", org.profile)[0], 0)
+        self.assertEqual(run("build", org.profile, "--check")[0], 0)
+
     def test_refuses_to_replace_a_folder_that_is_no_release(self):
         org = Org()
         self.addCleanup(org.cleanup)
@@ -842,6 +873,10 @@ class KitTest(unittest.TestCase):
                                   .read_text().replace('delivery =', 'licence = "Apache-2.0"\ndelivery ='))],
             "licence: a component with files of its own names their licence": [
                 lambda o: o.edit("kit/x-device-register/component.toml", r"^licence = .*\n", "")],
+            "organisation: 'copyright' is a required property": [
+                lambda o: o.edit("handbook.toml", r"^copyright = .*\n", "")],
+            "organisation/copyright: ['2026 Example Co', ' '] is not valid": [
+                lambda o: o.edit("handbook.toml", r"^copyright = .*$", 'copyright = ["2026 Example Co", " "]')],
             "organisation: 'licence' is a required property": [
                 lambda o: o.edit("handbook.toml", r"^licence = .*\n", "")],
         }
@@ -879,8 +914,18 @@ class KitTest(unittest.TestCase):
         ])
         self.assertIn("Open Conventions contributors: catalogue openconventions/handbook-base 0.1.0",
                       annotations[0]["SPDX-FileCopyrightText"][0])
-        self.assertEqual(annotations[4]["SPDX-FileCopyrightText"], ["Example Co"])
+        self.assertEqual(annotations[0]["SPDX-FileCopyrightText"][1:], ["2026 Example Co"])
+        self.assertEqual(annotations[4]["SPDX-FileCopyrightText"], ["2026 Example Co"])
         self.assertEqual(oc_release.verify(dist), [])
+        self.reuse_lint(dist)
+
+    def test_several_copyright_lines(self):
+        self.org.edit("handbook.toml", r"^copyright = .*$", 'copyright = ["2026 Example Co", "2027 Example Labs"]')
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        annotations = tomllib.loads((dist / "REUSE.toml").read_text())["annotations"]
+        self.assertEqual(annotations[0]["SPDX-FileCopyrightText"][1:], ["2026 Example Co", "2027 Example Labs"])
+        self.assertEqual(annotations[-1]["SPDX-FileCopyrightText"], ["2026 Example Co", "2027 Example Labs"])
         self.reuse_lint(dist)
 
     def test_catalogue_licence_for_own_texts(self):

@@ -125,7 +125,9 @@ form: nothing is written through a folder link that leads out of the repository,
 into the vendored handbook, whatever the spelling or case of the path. A path that already exists
 is kept and, for a `reference` component, reported as a problem, and a path that cannot be
 written is reported and the other targets are still handled. `apply` never removes anything,
-also no licence text ([licences](releases.md#licences)). `--check` changes
+also no licence text ([licences](releases.md#licences)). The handbook repository applies the kit
+to itself like every other repository, once it has vendored its own release: first `build`, then
+vendor, then `apply` ([consuming repositories](profiles.md#consuming-repositories)). `--check` changes
 nothing and fails when a link is missing or wrong. A deleted scaffold comes back with the next
 `apply`; to stop that, deselect the component.
 

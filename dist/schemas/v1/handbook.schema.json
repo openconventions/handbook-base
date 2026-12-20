@@ -53,7 +53,8 @@
       "type": "object",
       "required": [
         "name",
-        "licence"
+        "licence",
+        "copyright"
       ],
       "additionalProperties": false,
       "properties": {
@@ -69,6 +70,24 @@
           "type": "string",
           "pattern": "^(LicenseRef-[A-Za-z0-9.-]+|[A-Za-z0-9][A-Za-z0-9.+-]*)$",
           "description": "SPDX identifier of the licence of the organisation's own texts, or LicenseRef-… with its text in LICENSES/<licence>.txt of the handbook repository. There is no default; the catalogue's part keeps CC-BY-4.0."
+        },
+        "copyright": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[^\\n\\r]*\\S[^\\n\\r]*$"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[^\\n\\r]*\\S[^\\n\\r]*$"
+              }
+            }
+          ],
+          "description": "The copyright line(s) of the organisation's own texts, such as \"2026 Example Co\"; the release's REUSE.toml names them as SPDX-FileCopyrightText."
         }
       }
     },

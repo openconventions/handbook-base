@@ -9,6 +9,7 @@ language = "de"
 [organisation]
 name = "Example Co"
 repositories = "https://git.example.com/example-co"
+copyright = "2026 Example Co"
 licence = "LicenseRef-Example-Co"     # own texts; its text is LICENSES/LicenseRef-Example-Co.txt
 
 [release]

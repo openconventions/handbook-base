@@ -2,7 +2,7 @@
 """Checks, builds, audits and applies an organisation's handbook (spec/profiles.md, spec/kit.md).
 
     handbook.py check <profile-dir>
-    handbook.py build <profile-dir> --out <dist> [--check]
+    handbook.py build <profile-dir> [--out <dist>] [--check]   (default: dist/ next to handbook.toml)
     handbook.py audit <profile-dir> [<repo-dir> ...] [--json <file>] [--today YYYY-MM-DD]
     handbook.py apply <repo-dir> [--check]
 
@@ -370,6 +370,12 @@ class Handbook:
     @property
     def organisation(self):
         return self.profile["organisation"]["name"]
+
+    @property
+    def copyright(self):
+        """The organisation's copyright lines, for its part of the release."""
+        lines = self.profile["organisation"]["copyright"]
+        return [lines] if isinstance(lines, str) else list(lines)
 
     @property
     def release(self):
@@ -1168,18 +1174,18 @@ class Handbook:
                 continue
             own, spdx = component.origin == "own", component.meta["licence"]
             texts.setdefault(spdx, self.licence_text(spdx, own=own))
-            holder = self.organisation if own else (
-                f"Open Conventions contributors: catalogue {STANDARD} {self.catalogue_version}, {STANDARD_URL}")
-            groups.setdefault((holder, spdx), []).append(f"kit/{component.id}/**")
+            holders = tuple(self.copyright) if own else (
+                f"Open Conventions contributors: catalogue {STANDARD} {self.catalogue_version}, {STANDARD_URL}",)
+            groups.setdefault((holders, spdx), []).append(f"kit/{component.id}/**")
         blocks = [
             f"# Licence information of the release {self.release['name']} {self.release['version']} "
             "(https://reuse.software),\n# written by the handbook build. It is based on the catalogue "
             f"of Open Conventions, {STANDARD} {self.catalogue_version}\n# ({STANDARD_URL}), "
             f"licensed {CATALOGUE_LICENCE}, and adapted by {self.organisation}.\nversion = 1",
-            annotation("**", [attribution, self.organisation], mixed),
+            annotation("**", [attribution, *self.copyright], mixed),
         ]
-        for (holder, spdx), paths in groups.items():
-            blocks.append(annotation(paths, [holder], spdx))
+        for (holders, spdx), paths in groups.items():
+            blocks.append(annotation(paths, list(holders), spdx))
         files = {f"LICENSES/{spdx}.txt": path.read_bytes() for spdx, path in texts.items()}
         files["REUSE.toml"] = "\n\n".join(blocks) + "\n"
         return files
@@ -1774,7 +1780,7 @@ def main(argv=None):
     check.add_argument("profile", type=Path, help="folder with handbook.toml")
     build = commands.add_parser("build", help="build the handbook release")
     build.add_argument("profile", type=Path, help="folder with handbook.toml")
-    build.add_argument("--out", type=Path, required=True, help="release folder (dist)")
+    build.add_argument("--out", type=Path, help="release folder (default: dist/ next to handbook.toml)")
     build.add_argument("--check", action="store_true", help="compare a fresh build with --out")
     audit_parser = commands.add_parser("audit", help="list deviations and audit repositories")
     audit_parser.add_argument("profile", type=Path, help="folder with handbook.toml")
@@ -1801,7 +1807,7 @@ def main(argv=None):
               f"{rules} rules and {components} kit components in the handbook")
         return 1 if errors else 0
     if args.command == "build":
-        return command_build(hb, args.out, args.check)
+        return command_build(hb, args.out or hb.dir / "dist", args.check)
     hb.text = hb.locale(Findings())
     report = audit(hb, args.repos, args.today)
     sys.stdout.write(render_report(report))

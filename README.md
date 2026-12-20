@@ -26,14 +26,15 @@ registered, time-limited exception.
 
    ```sh
    python3 external/handbook-base/tools/handbook.py check .
-   python3 external/handbook-base/tools/handbook.py build . --out dist
+   python3 external/handbook-base/tools/handbook.py build .   # writes dist/; --out for elsewhere
    ```
 
-5. Tag the release. Every other repository declares itself in `repository.toml`
+5. Tag the release. Every repository, the handbook repository itself included
+   ([order](spec/profiles.md#consuming-repositories)), declares itself in `repository.toml`
    ([repository declaration](spec/profiles.md#repository-declaration)), vendors the release's
-   `dist/` into `external/handbook/`, links `external/handbook/agents/handbook.md` to
-   `.agents/handbook.md` and lists its deviations in `AGENTS.md`. `apply` links and copies the kit
-   components that apply to it:
+   `dist/` into `external/handbook/` and lists its deviations in `AGENTS.md`. `apply` links the
+   agents' core to `.agents/handbook.md` and links and copies the other kit components that apply
+   to it:
 
    ```sh
    python3 external/handbook-base/tools/handbook.py apply ../website

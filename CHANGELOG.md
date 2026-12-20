@@ -29,12 +29,13 @@ All notable changes to this repository are documented here. The format follows
   (`AGT-3`), automated dependency updates (`DEP-1`, extensible) and Conventional Commits
   (`GIT-1`).
 - `locales/en.toml` and `locales/de.toml`: the labels of a built handbook.
-- `tools/handbook.py`: `check` validates a profile, its deviations, own rules, labels,
-  translations and kit components and the catalogue; `build` produces the handbook release
-  deterministically, validates its manifest, replaces only an earlier release of the same name and
-  compares with `--check`; `audit` lists deviations, audits repositories with their declarations,
-  pinned releases and kit links and writes the conformance report in Markdown and JSON; `apply`
-  links and copies the kit components into a repository and checks them with `--check`.
+- `tools/handbook.py`: `check` validates a profile, its deviations, own rules, labels, translations
+  and kit components and the catalogue; `build` produces the handbook release deterministically, by
+  default into `dist/` next to `handbook.toml`, validates its manifest, replaces only an earlier
+  release of the same name and compares with `--check`; `audit` lists deviations, audits
+  repositories with their declarations, pinned releases and kit links and writes the conformance
+  report in Markdown and JSON; `apply` links and copies the kit components into a repository and
+  checks them with `--check`.
 - `scripts/build` and `dist/`: the release of handbook-base for vendoring, with `VERSION` (the
   catalogue's version, its only source), its licence texts and `REUSE.toml`, checked for
   freshness by the gate.
@@ -59,13 +60,15 @@ All notable changes to this repository are documented here. The format follows
   was built for. Seed components: a decision record template in English and German (`DOC-7`,
   CC0-1.0), the link of the agents' core to `.agents/handbook.md` (`AGT-3`), an agent skill that
   reviews deviations before a change (`PRE-1`) and a base EditorConfig (pack `software`).
-- Licences travel with releases: a handbook release carries the licence texts of the catalogue,
-  of the organisation's own texts (`organisation.licence`, required) and of every kit component,
-  and a `REUSE.toml` with the attribution of the catalogue and its version; `apply` copies the
-  licence texts into the repository's `LICENSES/`, where REUSE reads them, and the audit warns
-  about missing and stale licence texts and about a root `REUSE.toml` that covers the vendored
-  release with `aggregate` or `override`.
+- Licences travel with releases: a handbook release carries the licence texts of the catalogue, of
+  the organisation's own texts (`organisation.licence` and `organisation.copyright`, both required)
+  and of every kit component, and a `REUSE.toml` with the attribution of the catalogue and its
+  version; `apply` copies the licence texts into the repository's `LICENSES/`, where REUSE reads
+  them, and the audit warns about missing and stale licence texts and about a root `REUSE.toml` that
+  covers the vendored release with `aggregate` or `override`.
 - The audit checks that a repository's `handbook_dir` matches the handbook's.
+- The handbook repository follows its own handbook like every other repository: build, vendor the
+  release into `handbook_dir`, `apply`, audit (`spec/profiles.md`).
 - An example organisation in `tests/fixtures/example-co/` (with `VERSION`, repository
   declarations, French labels and a translation, and an own kit component) and tests of the
   handbook tool and the release library.

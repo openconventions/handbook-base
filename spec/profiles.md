@@ -22,6 +22,7 @@ language = "de"                      # language of the built handbook
 [organisation]
 name = "Example Co"
 repositories = "https://git.example.com/example-co"
+copyright = "2026 Example Co"         # or one line per holder: ["2026 Example Co", "2027 …"]
 licence = "LicenseRef-Example-Co"     # the organisation's own texts; LICENSES/LicenseRef-Example-Co.txt
 
 [release]
@@ -49,7 +50,9 @@ text = "Our preset also groups the CMS updates in one pull request."
   rules, amendments, labels, translations): an SPDX identifier, or `LicenseRef-…` for terms of
   its own such as "all rights reserved", with the text in `LICENSES/<licence>.txt` of the handbook
   repository unless the catalogue ships it. There is no default; the catalogue's part keeps
-  CC BY 4.0 with its attribution ([licences](releases.md#licences)).
+  CC BY 4.0 with its attribution ([licences](releases.md#licences)). `copyright` MUST give the
+  copyright line of those texts, or one line per holder; the release's `REUSE.toml` names it as
+  `SPDX-FileCopyrightText` of the organisation's part.
 - `[release]` names the handbook release the build produces; the name and the version from
   `VERSION` go into its `manifest.json`.
 - `[settings]` holds settings of the standard itself, such as the longest allowed exception.
@@ -146,6 +149,14 @@ agents' core to
 deviations are listed under a heading "Deviations from the handbook" in `AGENTS.md`, in the format
 of [deviations](deviations.md).
 
+The handbook repository follows its own handbook in the same way: it vendors its own latest
+release into `handbook_dir`, so the paths that the agents' core names are right there too, and it
+has a `repository.toml`, runs `apply` and is audited like every other repository. Its `dist/` is
+the release it publishes, the vendored copy the one it follows. The first time, the order is:
+build the release into `dist/`, vendor it into `handbook_dir` (from the tag, or a copy of `dist/`
+before the first tag), then run `apply`; with every later release the vendored copy is updated
+like any dependency.
+
 ## Repository declaration
 
 Every repository that follows the handbook SHOULD declare itself in `repository.toml` at its root,
@@ -188,13 +199,15 @@ an exception registered in the organisation's handbook.
 
 ```sh
 python3 external/handbook-base/tools/handbook.py check .
-python3 external/handbook-base/tools/handbook.py build . --out dist
-python3 external/handbook-base/tools/handbook.py build . --out dist --check
+python3 external/handbook-base/tools/handbook.py build .
+python3 external/handbook-base/tools/handbook.py build . --check
+python3 external/handbook-base/tools/handbook.py build . --out ../site/handbook
 python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --json audit.json
 python3 external/handbook-base/tools/handbook.py apply ../website
 ```
 
 `check` validates the profile, `VERSION`, `exceptions.toml`, the own rules, labels, translations
 and kit components and the catalogue against the schemas and the rules of this specification;
-`build` runs the same checks first and stops on an error; `audit` writes the conformance report of
+`build` runs the same checks first, stops on an error and writes to `dist/` next to
+`handbook.toml` unless `--out` names another folder; `audit` writes the conformance report of
 [deviations](deviations.md); `apply` links and copies the [kit](kit.md) into a repository.
