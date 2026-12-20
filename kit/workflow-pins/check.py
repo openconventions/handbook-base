@@ -124,21 +124,23 @@ def checkout_steps(lines):
 
 
 def findings(repo, options):
-    """Warnings, as rule CI-2 is a SHOULD rule."""
+    """Errors for an unpinned action and a token without permissions, which the audit turns into warnings
+    for the SHOULD rule CI-2 unless the organisation lists this check in [kit] strict; warnings for the
+    rest."""
     found = []
     folder = repo / ".github/workflows"
     for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() else []:
         where = path.relative_to(repo).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
         if not PERMISSIONS.search(text):
-            found.append({"level": "warning", "where": where, "message": "sets no permissions for its token",
+            found.append({"level": "error", "where": where, "message": "sets no permissions for its token",
                           "hint": "Add `permissions: contents: read` at the top level and grant more only to the "
                                   "jobs that need it."})
         for line, match in ((text.count("\n", 0, m.start()) + 1, m) for m in USES.finditer(text)):
             target = match[1]
             if target.startswith(("./", "docker://")) or PINNED.search(target):
                 continue
-            found.append({"level": "warning", "where": f"{where}:{line}", "message": f"uses {target}, which is not "
+            found.append({"level": "error", "where": f"{where}:{line}", "message": f"uses {target}, which is not "
                           "pinned by a full commit SHA", "hint": "Pin it as owner/repo@<40-character SHA> # vX.Y.Z; "
                           "an update service keeps the pin current."})
         if not CONCURRENCY.search(text):

@@ -227,6 +227,9 @@ All notable changes to this repository are documented here. The format follows
 
 ### Changed
 
+- workflow-pins reports an unpinned action and a token without permissions as errors, which the
+  audit lowers to warnings for CI-2 unless the organisation lists the check in `[kit] strict`.
+
 - The whole kit is CC0-1.0 (decision 0031 of the project): a file a repository copies or links
   from it belongs to that repository without attribution. The catalogue stays CC BY 4.0 and the
   tools Apache-2.0.

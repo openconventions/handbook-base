@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "881cd87627c9f6a8218b9996c1cccc23c26b132fbc2a4d0ed47a23e257b0d828",
-      "bytes": 35708
+      "sha256": "bc6c6a040f44472336d9ae28c661753cd4a48a8ff86d3c0dad9120b03842be67",
+      "bytes": 35900
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -786,8 +786,8 @@
       "bytes": 747
     },
     "kit/workflow-pins/check.py": {
-      "sha256": "e0e834e36bd9eadc0271eb9dc59a39838aeb4d665e28f9086179606f262b5ac8",
-      "bytes": 8323
+      "sha256": "a7d108d36b97894b0e668d2126aa67e6434eac9c5a1ee8a394fc6be3dd5f7fda",
+      "bytes": 8491
     },
     "kit/workflow-pins/component.toml": {
       "sha256": "148d8ea919c6b1c6dd46119ca7024f6c9b34ac78c589a2e6518f1e372aeb306c",
@@ -890,8 +890,8 @@
       "bytes": 12049
     },
     "spec/kit.md": {
-      "sha256": "ad798f8046e74d66acd83bbb1e25cc5a7e3c21537e7c17af98bed912eca03a1c",
-      "bytes": 23932
+      "sha256": "ae98591639197a9c210c2af99f0274a4b05ce9e98196da52ea632d7da8d8f19a",
+      "bytes": 24065
     },
     "spec/profiles.md": {
       "sha256": "09b88153fd83efc3cf3f339e2de2a82f3826de05dfd06cb114af55951cc39451",

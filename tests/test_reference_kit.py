@@ -348,6 +348,8 @@ class ChecksTest(unittest.TestCase):
                                                             ".github/workflows/release.yaml:3",
                                                             ".github/workflows/release.yaml"])
         self.assertIn("sets no concurrency", found[2][2])
+        # an unpinned action and a token without permissions are errors (the audit lowers them for CI-2)
+        self.assertEqual([level for level, _, _ in found], ["error", "error", "warning"])
         (self.repo / ".github/workflows/release.yaml").unlink()
         self.write(".github/workflows/check.yml", good.replace("    timeout-minutes: 20\n", "").replace(
             "        with:\n          persist-credentials: false\n", "        with:\n          fetch-depth: 0\n"))
