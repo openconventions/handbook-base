@@ -2686,28 +2686,28 @@ def source_licences(repo, releases):
     return [(found[name], None) for name in sorted(found)]
 
 
-def local_vendir_source(repo, base):
-    """Whether vendir.yml of the repository vendors the handbook folder from a directory: source, a folder
-    of this machine, read line by line (the tool needs no YAML library): the content whose path is the
-    folder's last part, below the directory whose path is its parent."""
+def local_vendir_sources(repo):
+    """The folders that vendir.yml of the repository fills from a directory: source, a folder of this
+    machine, read line by line (the tool needs no YAML library). A folder is the path of a directory
+    entry joined with the path of its content, so both `external` + `handbook` and `external/handbook`
+    + `.` give external/handbook."""
     try:
         lines = (repo / "vendir.yml").read_text(encoding="utf-8").split("\n")
     except (OSError, UnicodeDecodeError):
-        return False
-    parent, _, leaf = base.rstrip("/").rpartition("/")
+        return []
     entry = re.compile(r"^(\s*)- path:\s*[\"']?([^\"'#]+?)[\"']?\s*(#.*)?$")
-    outer, current, found = None, None, False
+    directory, folder, found = None, None, []
     for line in lines:
         match = entry.match(line)
         if match:
             depth, path = len(match[1]), match[2].strip()
-            if outer is None or depth <= outer[0]:
-                outer, current = (depth, path), None
+            if directory is None or depth <= directory[0]:
+                directory, folder = (depth, path), None
             else:
-                current = path if outer[1] == (parent or ".") and path == leaf else None
+                folder = posixpath.normpath(posixpath.join(directory[1], path))
             continue
-        if current and re.match(r"^\s*directory:\s*$", line):
-            found = True
+        if folder and re.match(r"^\s*directory:\s*$", line) and folder not in found:
+            found.append(folder)
     return found
 
 
@@ -2880,8 +2880,8 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
         say(f, "error", f"{name}/{base}", "release_problem", problem=problem, folder=f"{name}/{base}")
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
-    if local_vendir_source(repo, base):
-        say(f, "note", f"{name}/vendir.yml", "local_source", base=base, repository=name)
+    for folder in local_vendir_sources(repo):
+        say(f, "note", f"{name}/vendir.yml", "local_source", base=folder.rstrip("/") + "/", repository=name)
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except json.JSONDecodeError:

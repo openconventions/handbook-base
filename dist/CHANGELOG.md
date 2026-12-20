@@ -227,6 +227,9 @@ All notable changes to this repository are documented here. The format follows
 
 ### Changed
 
+- The audit notes every release that `vendir.yml` fills from a folder of this machine, in both
+  common layouts (`external` + `handbook`, `external/handbook` + `.`).
+
 - Revision 2 of seed rules: SEC-2 keeps personal data, runtime state, backups and dumps (secrets
   moved to SEC-1); SEC-4 allows `private_dir` inside the repository when it is ignored and kept out
   of builds; DOC-5 describes the current state; DOC-7 allows other places for decisions when the

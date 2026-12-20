@@ -504,16 +504,24 @@ class HonestMistakesTest(unittest.TestCase):
                                               '  - path: external\n    contents:\n      - path: handbook\n'
                                               '        directory:\n          path: ../../handbook/dist\n')
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
-        self.assertIn(("note", "deploy-bot/vendir.yml", "vendors the handbook release into external/handbook/ from a "
-                       "folder of this machine (directory:); switch to a Git tag before merging"),
+        self.assertIn(("note", "deploy-bot/vendir.yml", "vendors external/handbook/ from a folder of this machine "
+                       "(directory:); switch to a Git tag before merging"),
                       [(f["level"], f["where"], f["message"]) for f in json.loads(out)["findings"]])
+        (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
+                                              '  - path: external/handbook\n    contents:\n      - path: .\n'
+                                              '        directory:\n          path: ../../handbook/dist\n')
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
+        self.assertIn("vendors external/handbook/ from a folder", " ".join(
+            f["message"] for f in json.loads(out)["findings"] if f["where"].endswith("vendir.yml")))
         (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
                                               '  - path: external\n    contents:\n      - path: handbook\n'
                                               '        git:\n          url: https://git.example.com/h\n'
                                               '          ref: v1.0.0\n      - path: other\n        directory:\n'
                                               '          path: ../x\n')
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
-        self.assertFalse([f for f in json.loads(out)["findings"] if f["where"].endswith("vendir.yml")])
+        local = [f["message"] for f in json.loads(out)["findings"] if f["where"].endswith("vendir.yml")]
+        self.assertEqual(len(local), 1)  # every vendored release from this machine, not only the handbook
+        self.assertIn("vendors external/other/ from a folder", local[0])
 
     def test_a_linked_handbook_folder_is_an_error(self):
         elsewhere = self.org.root / "elsewhere"
