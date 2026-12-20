@@ -17,10 +17,12 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   tool; see [docs/reference-tool.md](docs/reference-tool.md),
   [spec/profiles.md](spec/profiles.md#reference-implementation) and [tooling][common-tooling] of
   common. Every error it reports carries a hint how to fix it; the tests fail on one without.
+  `tools/handbook.py` is the entry point; the code is in the package `tools/handbook_tool/` (the
+  modules are listed in the reference documentation).
 - `vendir sync` – vendors the release of common (`../common/dist` until it is published) into
-  `external/common/`, where the tool and the build take `oc_release.py` and the manifest and
-  findings schemas from; never edit it. `scripts/check` compares it with `../common/dist` only
-  while `vendir.yml` names that directory, not once the source is a git tag.
+  `external/common/`, where the tool and the build take `oc_release.py`, `oc_tools.py` and the
+  manifest and findings schemas from; never edit it. `scripts/check` compares it with
+  `../common/dist` only while `vendir.yml` names that directory, not once the source is a git tag.
 - `skills/adopt-open-conventions/` – the adoption skill for agents, shipped in `dist/`; keep it
   in step with the tools and the specification of every base.
 

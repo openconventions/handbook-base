@@ -119,15 +119,16 @@ organisation lives in [`tests/fixtures/example-co/`](tests/fixtures/example-co/)
 
 ## Shared parts
 
-The release library `oc_release.py`, the manifest and findings schemas and the specifications shared
-by every base live in [common][common]. This repository vendors its release with vendir into
-`external/common/` (`vendir sync`), and `scripts/check` verifies it against its manifest and, while
-`vendir.yml` names the directory `../common/dist`, against that folder; the comparison ends when the
-source becomes a git tag. Until common is published, `vendir.yml` names the directory
-`../common/dist`; after its first release the source becomes a `git` source pinned to a tag
-`vX.Y.Z`. Every release of handbook-base ships `tools/oc_release.py`, the schemas of common in
-`schemas/common/v1/` and its specification in `spec/common/`, so a vendored handbook-base needs
-nothing else and its hints and the adoption skill point into it.
+The release library `oc_release.py`, the code the tools share `oc_tools.py`, the manifest and
+findings schemas and the specifications shared by every base live in [common][common]. This
+repository vendors its release with vendir into `external/common/` (`vendir sync`), and
+`scripts/check` verifies it against its manifest and, while `vendir.yml` names the directory
+`../common/dist`, against that folder; the comparison ends when the source becomes a git tag. Until
+common is published, `vendir.yml` names the directory `../common/dist`; after its first release the
+source becomes a `git` source pinned to a tag `vX.Y.Z`. Every release of handbook-base ships
+`tools/oc_release.py` and `tools/oc_tools.py`, the schemas of common in `schemas/common/v1/` and its
+specification in `spec/common/`, so a vendored handbook-base needs nothing else and its hints and
+the adoption skill point into it.
 
 ## Documentation
 

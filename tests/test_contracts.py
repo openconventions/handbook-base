@@ -332,7 +332,7 @@ class MustCheckTest(Case):
     def test_a_must_check_that_times_out_fails(self):
         self.own_check("x-guard", "import time\ntime.sleep(5)\n" + finish("[]"), implements=("SEC-1",))
         self.pin()
-        with mock.patch.object(handbook, "CHECK_SECONDS", 1):
+        with mock.patch.object(handbook.runner, "CHECK_SECONDS", 1):
             code, found = self.gate()
         self.assertEqual(code, 1, found)
         self.assertEqual([f[0] for f in found], ["error"])
@@ -341,7 +341,7 @@ class MustCheckTest(Case):
     def test_a_must_check_that_floods_its_output_fails(self):
         self.own_check("x-guard", "print('.env\\n' * 4000)", implements=("SEC-1",))
         self.pin()
-        with mock.patch.object(handbook, "CHECK_OUTPUT", 1000):
+        with mock.patch.object(handbook.runner, "CHECK_OUTPUT", 1000):
             code, found = self.gate()
         self.assertEqual(code, 1, found)
         self.assertEqual([f[0] for f in found], ["error"])

@@ -202,7 +202,7 @@ The build MUST produce a release whose `dist/` contains at least:
 | `rules.json` | Every rule with origin, catalogue version, revision, level and deviation. |
 | `docs/deviations.md` | All deviations of the organisation from the catalogue, with reasons. |
 | `kit/<id>/` and `kit.json` | The files of the [kit components](kit.md) of the handbook and their list. |
-| `tools/`, `schemas/` and `locales/` | `handbook.py` of the base and `oc_release.py` of common, the schemas they read (those of common in `schemas/common/v1/`) and the labels of the handbook, resolved for its language and English, so that every repository runs `apply` and `audit` with its vendored release. |
+| `tools/`, `schemas/` and `locales/` | `handbook.py` of the base with its modules and `oc_release.py` and `oc_tools.py` of common, the schemas they read (those of common in `schemas/common/v1/`) and the labels of the handbook, resolved for its language and English, so that every repository runs `apply` and `audit` with its vendored release. |
 | `LICENSES/` and `REUSE.toml` | The licence texts and the licence of every file ([licences][common-releases-licences]). |
 | `manifest.json` | The release manifest of [releases][common-releases]. |
 

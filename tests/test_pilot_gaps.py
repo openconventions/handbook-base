@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_handbook
-from test_handbook import FIXTURE, ROOT, Org, handbook, run, run_json
+from test_handbook import FIXTURE, ROOT, Org, handbook, oc_release, run, run_json
 
 CHECK = '''import json, sys
 from pathlib import Path
@@ -143,7 +143,7 @@ class CheckComponentTest(Case):
     def test_a_check_that_takes_too_long_is_stopped(self):
         self.own_check("x-slow", "import time\ntime.sleep(5)\n" + finish("[]"))
         self.pin()
-        with mock.patch.object(handbook, "CHECK_SECONDS", 1):
+        with mock.patch.object(handbook.runner, "CHECK_SECONDS", 1):
             code, _, findings, _ = self.audit("deploy-bot", strict=True)
         self.assertEqual(code, 1)
         self.assertTrue(any("check x-slow could not run: it did not finish within 1 seconds" in f[2]
@@ -192,10 +192,10 @@ class CheckComponentTest(Case):
         marker = self.org.root / "ran-foreign-code"
         (release / "kit/agents-entry/check.py").write_text(f"open({str(marker)!r}, 'w').write('x')\n")
         manifest = json.loads((release / "manifest.json").read_text())
-        handbook.oc_release.write_manifest(release, manifest["name"], manifest["version"],
+        oc_release.write_manifest(release, manifest["name"], manifest["version"],
                                            standard=manifest["standard"], executable=manifest["executable"],
                                            extra={"language": manifest["language"]})
-        handbook.oc_release.write_sha256sums(release)
+        oc_release.write_sha256sums(release)
         report = self.org.root / "report.json"
         run("audit", release, self.org.repos / "deploy-bot", self.org.repos / "website", "--today", "2026-02-15",
             "--report", report)
@@ -231,7 +231,7 @@ class CheckComponentTest(Case):
         self.own_check("x-flood", "while True:\n    print('x' * 1000, flush=True)\n")
         self.pin()
         started = __import__("time").monotonic()
-        with mock.patch.object(handbook, "CHECK_OUTPUT", 10000):
+        with mock.patch.object(handbook.runner, "CHECK_OUTPUT", 10000):
             _, _, findings, _ = self.audit("deploy-bot")
         self.assertLess(__import__("time").monotonic() - started, 30)
         self.assertTrue(any(f[2].startswith("check x-flood misbehaved: it printed more than") for f in findings),
@@ -257,11 +257,11 @@ class CheckComponentTest(Case):
         marker = self.org.root / "ran-foreign-code"
         (release / "kit/agents-entry/check.py").write_text(f"open({str(marker)!r}, 'w').write('x')\n")
         manifest = json.loads((release / "manifest.json").read_text())
-        handbook.oc_release.write_manifest(release, manifest["name"], manifest["version"],
+        oc_release.write_manifest(release, manifest["name"], manifest["version"],
                                            standard=manifest["standard"], executable=manifest["executable"],
                                            extra={"language": manifest["language"]})
-        handbook.oc_release.write_sha256sums(release)
-        self.assertEqual(handbook.oc_release.verify(release), [])
+        oc_release.write_sha256sums(release)
+        self.assertEqual(oc_release.verify(release), [])
         code, data, findings, _ = self.audit("deploy-bot")
         self.assertFalse(marker.exists())
         self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"},
@@ -301,7 +301,7 @@ class CheckComponentTest(Case):
                        .replace("'target': sys.argv[1]", "'target': '.'"))
         self.own_check("x-chatty", "print('x' * 3000)")
         self.pin()
-        with mock.patch.object(handbook, "CHECK_OUTPUT", 1000):
+        with mock.patch.object(handbook.runner, "CHECK_OUTPUT", 1000):
             code, _, findings, _ = self.audit("deploy-bot", strict=True)
         self.assertEqual(code, 1)
         repo = (self.org.repos / "deploy-bot").resolve()

@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "bc6c6a040f44472336d9ae28c661753cd4a48a8ff86d3c0dad9120b03842be67",
-      "bytes": 35900
+      "sha256": "bc3ca089b8314e205b1a1c092f53beaf7730e8daea0aeeef47368dd3e85309e9",
+      "bytes": 37337
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -618,8 +618,8 @@
       "bytes": 1538
     },
     "docs/reference-tool.md": {
-      "sha256": "51d187e54b5a47b68c3e2869f4018b20f4dd22e8c03c70f8686fa14bd756a802",
-      "bytes": 12488
+      "sha256": "eeee5e6986c4848c33c86a9f1c8dc7d51e7454721fa2cb40d49b9a8316947a01",
+      "bytes": 13812
     },
     "kit/agents-entry/check.py": {
       "sha256": "bd7ad38c006f334c27ffd5140a4c309a38ff08e4899906f1bd8be32b82eafeca",
@@ -894,20 +894,88 @@
       "bytes": 24065
     },
     "spec/profiles.md": {
-      "sha256": "09b88153fd83efc3cf3f339e2de2a82f3826de05dfd06cb114af55951cc39451",
-      "bytes": 23616
+      "sha256": "14234ce6a3a5bcade07172779119dfdb15bd5e609024affcd89d4d810f501c22",
+      "bytes": 23651
     },
     "spec/rules.md": {
       "sha256": "5770ae684f3aa7a462a84550e854cf8785435b8394ea760af6b91de3f90126ef",
       "bytes": 8156
     },
     "tools/handbook.py": {
-      "sha256": "899b56ddc41964a8274754ed04fc8af14a5125521732110056f43b5c588ee19d",
-      "bytes": 254235
+      "sha256": "e0a1d8a6da466639e76c01c09718b5f8521acc5fd3f4e4e2d9d7cece744506b9",
+      "bytes": 3716
+    },
+    "tools/handbook_tool/__init__.py": {
+      "sha256": "c3671fa4245482e535021eaf31b263b01a205cef9c8ef02e7fdcaa6c15e05d01",
+      "bytes": 1514
+    },
+    "tools/handbook_tool/apply.py": {
+      "sha256": "2d127da555328a6f327af10fe02aa9e5ea5024868930e24e2fd43aec932a9e3d",
+      "bytes": 10488
+    },
+    "tools/handbook_tool/audit.py": {
+      "sha256": "196ce93f162cdba6317ebc473f0db9966123572b01582de037ef858df13eaf52",
+      "bytes": 25260
+    },
+    "tools/handbook_tool/base.py": {
+      "sha256": "bbe39d2833b0002bad895c5e4ddd7d1fa35240cdf251ea1af1e3b6dac48fb2bd",
+      "bytes": 8623
+    },
+    "tools/handbook_tool/build.py": {
+      "sha256": "fca342c8498ecece3758c60ca7a707fc6d97a9ccd3d9b52d9a9496169ae56b1b",
+      "bytes": 23332
+    },
+    "tools/handbook_tool/check.py": {
+      "sha256": "24efb5b1ffc42d53573b559df0ab3161ca911356e322b03313e6d631b58dc82c",
+      "bytes": 47409
+    },
+    "tools/handbook_tool/cli.py": {
+      "sha256": "1e6420b63c5774863123b2c13330c913695842c9c3cc4f78b9d69847c2d66af7",
+      "bytes": 12970
+    },
+    "tools/handbook_tool/files.py": {
+      "sha256": "229c8389f0d62b5d42bbcde6e01a3be78938fad84675fe48be307ae0709f2095",
+      "bytes": 7481
+    },
+    "tools/handbook_tool/init.py": {
+      "sha256": "e54f6552ed45cdbfe280770b353602122707a599da986ba77498d9040613c7dd",
+      "bytes": 32534
+    },
+    "tools/handbook_tool/labels.py": {
+      "sha256": "5a685e0af32025d35bffc581659899dc4e7f8884feec64474a60cf51969544cd",
+      "bytes": 3663
+    },
+    "tools/handbook_tool/model.py": {
+      "sha256": "8bac235ae0fb77e0b58aee576f0d88fd6e63658b1a14bcfc22168507ee130048",
+      "bytes": 2422
+    },
+    "tools/handbook_tool/profile.py": {
+      "sha256": "fa935528f82ccdd1a384a3727cba60334b2d52bffef66aa9f75ce06c6853170f",
+      "bytes": 42189
+    },
+    "tools/handbook_tool/report.py": {
+      "sha256": "68a8813e5206a9f0e6ad8a1f15c01219a7207b73e43df618491b8df5a5f64d95",
+      "bytes": 5337
+    },
+    "tools/handbook_tool/repository.py": {
+      "sha256": "3d1e536a0995dbb301d7ebf1a2511bc295a94eed31673eded2ee6bce7909c012",
+      "bytes": 15256
+    },
+    "tools/handbook_tool/runner.py": {
+      "sha256": "877919efbdf49d2972d22a27b23d77d7f673ba9c42ca2981a91938aaf50f1f1e",
+      "bytes": 14802
+    },
+    "tools/handbook_tool/text.py": {
+      "sha256": "477351b2d3e4a2f936065b48d85535c2a2ab23fb3852d8ad8ba5061cf9b34898",
+      "bytes": 5819
     },
     "tools/oc_release.py": {
       "sha256": "835fd386b41f8598ccf5b0eea655c4786be23483ae8e42beb41865626f8754c9",
       "bytes": 8882
+    },
+    "tools/oc_tools.py": {
+      "sha256": "f4fd501a3e3434e53a588ded818cc0bd42a5966d8dc2d3001eb2b9028c7409c5",
+      "bytes": 12034
     }
   }
 }

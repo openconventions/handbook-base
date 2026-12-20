@@ -10,6 +10,23 @@ It needs Python 3.11 or later with `jsonschema` 4.18 or later. Findings, `--json
 codes follow [tooling][common-tooling] of common; every error it reports carries a hint, and a hint
 that points into the specification names the file in the vendored release.
 
+## Files
+
+`tools/handbook.py` is the entry point and the only executable file; the code is in the package
+`tools/handbook_tool/` next to it, which every release ships with it, together with
+`oc_release.py` and `oc_tools.py` of common (the release library and the code the tools of the
+bases share, such as the findings model and `REUSE.toml`). In the repository of handbook-base, both
+come from the vendored release of common in `external/common/tools/`. The tool writes no byte code
+into the release it runs from.
+
+| Module | What it holds |
+| --- | --- |
+| `base` | The paths of the tool and of common, its version, the constants and the findings (an adapter of those of `oc_tools`). |
+| `text`, `files`, `labels`, `model` | Text and Markdown helpers; reading profiles, catalogues and releases; the labels of the handbook's language; rules and kit components. |
+| `profile`, `check`, `build` | A profile with its catalogue (`Handbook`, with its checks and its rendering) and a built release in its place (`ReleaseHandbook`); `check --since`; the release and `build`. |
+| `repository`, `runner`, `audit`, `report` | What a repository declares, holds and is called; the runner of the kit's checks; `audit` and its Markdown report. |
+| `apply`, `init`, `cli` | `apply`, `init` and `init-repository`, and the command line. |
+
 ## Command lines
 
 ```sh

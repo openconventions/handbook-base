@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import tempfile
+import tomllib
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -30,7 +31,7 @@ class FindingsInTheHandbookLanguageTest(Case):
                                 "--report", report)
         self.assertEqual(code, 0, markdown)
         self.assertIn("| Stufe | Ort | Befund | Behebung |", markdown)
-        de = handbook.tomllib.loads((ROOT / "locales/de.toml").read_text())
+        de = tomllib.loads((ROOT / "locales/de.toml").read_text())
         values = {"rule": "DOC-99", "repository": "deploy-bot"}
         self.assertIn(de["audit_unknown_rule"].format(**values) + " | " + de["audit_unknown_rule_hint"].format(**values),
                       markdown)
@@ -41,7 +42,7 @@ class FindingsInTheHandbookLanguageTest(Case):
                       findings)
 
     def test_every_audit_label_has_a_german_translation_with_the_same_placeholders(self):
-        en, de = (handbook.tomllib.loads((ROOT / f"locales/{lang}.toml").read_text()) for lang in ("en", "de"))
+        en, de = (tomllib.loads((ROOT / f"locales/{lang}.toml").read_text()) for lang in ("en", "de"))
         for key in (k for k in en if k.startswith("audit_")):
             self.assertEqual(handbook.placeholders(de[key]), handbook.placeholders(en[key]), key)
 
@@ -93,7 +94,7 @@ class RepositoryParametersTest(Case):
         self.declare("website", 'git_autonomy = "merge"')
         release = self.org.repos / "website/external/handbook"
         code, out, _ = run("audit", release, self.org.repos / "website", "--today", "2026-02-15")
-        de = handbook.tomllib.loads((ROOT / "locales/de.toml").read_text())
+        de = tomllib.loads((ROOT / "locales/de.toml").read_text())
         self.assertIn(de["audit_param_looser"].format(param="git_autonomy", value="merge", handbook="branch",
                                                       rules="AGT-4"), out)
 
@@ -279,7 +280,7 @@ class OwnLicencesTest(unittest.TestCase):
         code, data = run_json(self, "init-repository", self.repo, "--kind", "assets", "--visibility", "private",
                               "--licence", "LicenseRef-Example-Co-Brand", "--copyright", "2026 Example Co")
         self.assertEqual(code, 0, data)
-        reuse = handbook.tomllib.loads((self.repo / "REUSE.toml").read_text())
+        reuse = tomllib.loads((self.repo / "REUSE.toml").read_text())
         self.assertEqual(reuse["annotations"][-1], {"path": "src/fonts/**", "precedence": "closest",
                                                      "SPDX-License-Identifier": "OFL-1.1"})
         self.assertIn(("warning", "REUSE.toml"), [(f["level"], f["where"]) for f in data["findings"]])
@@ -334,7 +335,7 @@ class FrictionTest(unittest.TestCase):
         finally:
             os.chdir(cwd)
         self.assertEqual(code, 0, err)
-        de = handbook.tomllib.loads((ROOT / "locales/de.toml").read_text())
+        de = tomllib.loads((ROOT / "locales/de.toml").read_text())
         agents = (repo / "AGENTS.md").read_text()
         self.assertIn(de["agents_deviations"].split(" `[[")[0], agents)
         self.assertNotIn("##" + " Abweichungen", agents)

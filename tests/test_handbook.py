@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "example-co"
 PROFILE = FIXTURE / "handbook"
 sys.path.insert(0, str(ROOT / "tools"))
-import handbook  # noqa: E402  (handbook.py puts oc_release of external/common/ on the path)
+import handbook_tool as handbook  # noqa: E402  (it puts oc_release of external/common/ on the path)
 import oc_release  # noqa: E402
 
 
@@ -248,7 +248,9 @@ class BuildTest(unittest.TestCase):
         expected |= {f"LICENSES/{name}.txt" for name in ("CC-BY-4.0", "LicenseRef-Example-Co", "CC0-1.0",
                                                           "Apache-2.0")}
         # The tool, its schemas and the resolved labels, so that repositories can apply and audit
-        expected |= {"tools/handbook.py", "tools/oc_release.py", "locales/en.toml", "locales/de.toml"}
+        expected |= {"tools/handbook.py", "tools/oc_release.py", "tools/oc_tools.py", "locales/en.toml",
+                     "locales/de.toml"}
+        expected |= {f"tools/handbook_tool/{p.name}" for p in (ROOT / "tools/handbook_tool").glob("*.py")}
         expected |= {f"schemas/v1/{p.name}" for p in (ROOT / "schemas/v1").glob("*.schema.json")}
         expected |= {f"schemas/common/v1/{p.name}"
                      for p in (ROOT / "external/common/schemas/v1").glob("*.schema.json")}
@@ -288,7 +290,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn("Git-Befugnis `branch`", self.read("agents/handbook.md"))
         self.assertIn("`../private/<repo>/`", self.read("agents/security.md"))
         for path in self.dist.rglob("*"):
-            if path.is_file() and path.parent.name not in ("tools", "v1"):
+            if path.is_file() and path.parent.name not in ("tools", "handbook_tool", "v1"):
                 self.assertNotIn("{{", path.read_text(encoding="utf-8"), path)
 
     def test_amendment_is_appended(self):
@@ -1558,6 +1560,22 @@ class FindingsTest(unittest.TestCase):
     def setUp(self):
         self.org = Org()
         self.addCleanup(self.org.cleanup)
+
+    def test_an_incomplete_release_cannot_run(self):
+        for keep, missing in ((("handbook.py",), "handbook_tool/"), (("handbook.py", "handbook_tool"), "oc_release")):
+            with self.subTest(missing), tempfile.TemporaryDirectory() as tmp:
+                for name in keep:
+                    source = ROOT / "tools" / name
+                    if source.is_dir():
+                        shutil.copytree(source, Path(tmp) / name, ignore=shutil.ignore_patterns("__pycache__"))
+                    else:
+                        shutil.copy(source, tmp)
+                result = subprocess.run([sys.executable, "-I", "-B", str(Path(tmp) / "handbook.py"), "check", tmp,
+                                         "--json"], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                finding = json.loads(result.stdout)["findings"][0]
+                self.assertIn(missing.rstrip("/"), finding["message"])
+                self.assertIn("again", finding["hint"])
 
     def test_check(self):
         code, data = run_json(self, "check", PROFILE)

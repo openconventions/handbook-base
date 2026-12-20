@@ -3,8 +3,9 @@
 # the catalogue, the locales, the kit, the schemas, the tools, the adoption skill, the specification,
 # the documentation of the reference tool
 # and the changelog, with the licence texts, a REUSE.toml, manifest.json and SHA256SUMS. From the
-# vendored release of common (external/common/) it ships oc_release.py in tools/ and the manifest
-# and findings schemas in schemas/common/v1/, so the release runs offline on its own.
+# vendored release of common (external/common/) it ships oc_release.py and oc_tools.py in tools/,
+# next to handbook.py and its package handbook_tool/, and the manifest and findings schemas in
+# schemas/common/v1/, so the release runs offline on its own.
 # Usage: scripts/build [out-dir]   (default: dist/ of this repository; a relative out-dir is
 # relative to the current folder)
 set -euo pipefail
@@ -17,11 +18,12 @@ if ! problem="$(python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path
   exit 1
 fi
 rm -rf "$out"
-mkdir -p "$out/tools" "$out/LICENSES" "$out/schemas/common/v1"
+mkdir -p "$out/tools/handbook_tool" "$out/LICENSES" "$out/schemas/common/v1"
 cp -R catalog locales kit schemas skills spec docs CHANGELOG.md VERSION "$out/"
 # Byte code and caches that a local run left in the sources are no part of the release.
 find "$out" \( -name __pycache__ -o -name '*.pyc' \) -prune -exec rm -rf {} +
-cp tools/handbook.py external/common/tools/oc_release.py "$out/tools/"
+cp tools/handbook.py external/common/tools/oc_release.py external/common/tools/oc_tools.py "$out/tools/"
+cp tools/handbook_tool/*.py "$out/tools/handbook_tool/"
 cp external/common/schemas/v1/*.schema.json "$out/schemas/common/v1/"
 # The specification of common, in the version of the shipped oc_release.py and schemas, so that hints
 # and the specification point into the release: each copy says what it is, its links to the
@@ -52,12 +54,14 @@ PY
 cp LICENSES/Apache-2.0.txt LICENSES/CC-BY-4.0.txt LICENSES/CC0-1.0.txt "$out/LICENSES/"
 # REUSE.toml of the release: texts CC-BY-4.0, code Apache-2.0, each kit component by its licence.
 python3 - "$out" <<'PY'
-import json, sys, tomllib
+import sys, tomllib
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, "external/common/tools")
+import oc_tools
+
 out = Path(sys.argv[1])
-holder = json.dumps("2026 Open Conventions contributors")
-blocks = ["# Licence information of this release of openconventions/handbook-base (https://reuse.software).\nversion = 1"]
 groups = {
     "CC-BY-4.0": ["catalog/**", "docs/**", "locales/**", "skills/**", "spec/**", "CHANGELOG.md"],
     "Apache-2.0": ["schemas/**", "tools/**", "VERSION", "manifest.json", "SHA256SUMS", "REUSE.toml"],
@@ -67,10 +71,10 @@ for component in sorted((out / "kit").glob("*/component.toml")):
     # configuration like the others.
     licence = tomllib.loads(component.read_text(encoding="utf-8")).get("licence", "Apache-2.0")
     groups.setdefault(licence, []).append(f"kit/{component.parent.name}/**")
-for licence, paths in groups.items():
-    blocks.append(f"[[annotations]]\npath = {json.dumps(paths)}\nSPDX-FileCopyrightText = {holder}\n"
-                  f"SPDX-License-Identifier = {json.dumps(licence)}")
-(out / "REUSE.toml").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+annotations = [oc_tools.reuse_annotation(paths, licence, "2026 Open Conventions contributors")
+               for licence, paths in groups.items()]
+oc_tools.write_text(out / "REUSE.toml", oc_tools.reuse_toml(
+    annotations, "Licence information of this release of openconventions/handbook-base (https://reuse.software)."))
 PY
 find "$out" -type d -exec chmod 755 {} +
 find "$out" -type f -exec chmod 644 {} +

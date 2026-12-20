@@ -227,6 +227,23 @@ All notable changes to this repository are documented here. The format follows
 
 ### Changed
 
+- `tools/handbook.py` reports a release without its package `handbook_tool/`, or without
+  `oc_tools.py` or `oc_release.py`, as a finding with exit code 2 and a hint to vendor it again.
+
+- The handbook tool is a package of modules (decision 0031 of the project handbook):
+  `tools/handbook.py` stays the entry point with the same command line, also from a vendored
+  release, and the code is in `tools/handbook_tool/` (`base`, `text`, `files`, `labels`, `model`,
+  `profile`, `check`, `build`, `repository`, `runner`, `audit`, `report`, `apply`, `init`, `cli`).
+  Every release of handbook-base and every handbook release built from it ships the package and
+  `oc_tools.py` of common next to `handbook.py` and `oc_release.py`; only `handbook.py` is
+  executable. Commands, options, outputs, findings and exit codes are unchanged.
+- The tool uses the shared code of common, `oc_tools.py`: its findings are the shared findings
+  model with an adapter that keeps `add(level, …)`, `count`, `print` and `items`; the JSON output,
+  the parser that reports a wrong command line, `REUSE.toml` and TOML strings, the section of a
+  version in the changelog, the SemVer comparison of `--since` and the licence placeholders come
+  from it. `scripts/build` writes `REUSE.toml` with it.
+- The name of a repository and where it comes from is a structured value (`NameSource`) instead of
+  a text that the audit compared with "the Git remote origin".
 - workflow-pins reports an unpinned action and a token without permissions as errors, which the
   audit lowers to warnings for CI-2 unless the organisation lists the check in `[kit] strict`.
 

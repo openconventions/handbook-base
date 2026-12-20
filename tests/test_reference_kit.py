@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -179,7 +180,7 @@ class CatalogueTest(unittest.TestCase):
         """Every catalogue rule can be amended (decision 0031), and the core is one line per rule, so
         neither extensible nor core is a field of a rule any more."""
         for path in sorted((ROOT / "catalog/rules").glob("*/*.en.md")):
-            meta = test_handbook.handbook.tomllib.loads(path.read_text().split("+++")[1])
+            meta = tomllib.loads(path.read_text().split("+++")[1])
             self.assertFalse({"extensible", "core"} & set(meta), path.name)
         schema = json.loads((ROOT / "schemas/v1/rule.schema.json").read_text())
         self.assertFalse({"extensible", "core"} & set(schema["properties"]))
