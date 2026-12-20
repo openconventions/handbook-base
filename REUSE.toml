@@ -1,3 +1,4 @@
+# dist/ carries its own REUSE.toml and licence texts, written by scripts/build.
 version = 1
 
 [[annotations]]
@@ -7,10 +8,8 @@ path = [
   "docs/**",
   "catalog/**",
   "locales/**",
-  "dist/catalog/**",
-  "dist/locales/**",
 ]
-precedence = "aggregate"
+precedence = "closest"
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
@@ -22,10 +21,6 @@ path = [
   "src/**",
   "tests/**",
   "tools/**",
-  "dist/schemas/**",
-  "dist/tools/**",
-  "dist/manifest.json",
-  "dist/SHA256SUMS",
   "flake.nix",
   "flake.lock",
   "VERSION",
@@ -39,6 +34,23 @@ path = [
   ".claude/**",
   "REUSE.toml",
 ]
-precedence = "aggregate"
+precedence = "closest"
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+# The kit, by the licence each component.toml names (decision 0023 of the project handbook): the
+# last matching table wins, so these follow the general ones.
+[[annotations]]
+path = ["kit/decision-record/**"]
+SPDX-FileCopyrightText = "2026 Open Conventions contributors"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["kit/editorconfig/**", "kit/handbook-core/**"]
+SPDX-FileCopyrightText = "2026 Open Conventions contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["kit/review-deviations/**"]
+SPDX-FileCopyrightText = "2026 Open Conventions contributors"
+SPDX-License-Identifier = "CC-BY-4.0"

@@ -27,6 +27,9 @@ capitals, as shown here.
 | Exception | A registered, time-limited permission not to follow a `MUST` rule. |
 | Operator | The person who instructs an agent or does the work in a repository. |
 | Release | A tagged version of a repository whose contract is the `dist/` folder and its `manifest.json`. |
+| Repository declaration | `repository.toml` of a repository: its name, kind, visibility and deselected kit components. |
+| Kit | The files besides rules that a handbook release carries, one component per folder. |
+| Component | One part of the kit, such as an agent skill, a hook or a template, delivered by reference or as a scaffold. |
 
 ## Documents
 
@@ -34,6 +37,11 @@ capitals, as shown here.
 2. [Profiles](profiles.md): how an organisation's handbook selects, sets and adds rules, and what
    its build produces.
 3. [Deviations](deviations.md): explanations, exceptions and the conformance report.
-4. [Releases](releases.md): the release contract shared by every base repository, and versioning.
+4. [Releases](releases.md): the release contract shared by every base repository, licences and
+   versioning.
+5. [Extension model](extension-model.md): the six steps in which every base of Open Conventions
+   is specialised.
+6. [Kit](kit.md): components besides rules, how a build ships them and how repositories use
+   them.
 
 Machine-readable schemas live in [`schemas/v1/`](../schemas/v1/).

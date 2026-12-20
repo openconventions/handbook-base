@@ -1,0 +1,18 @@
+# An own component of Example Co: a register of test devices (rule X-HW-1), copied once.
+id = "x-device-register"
+kind = "x-register"
+pack = "core"
+description = "A register of the test devices a team owns, with inventory numbers and labels."
+applies_to = { kind = ["all"], visibility = ["private"] }
+implements = ["X-HW-1"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+templated = ["devices.md"]
+
+[options.device_prefix]
+description = "Prefix of the inventory numbers of test devices."
+default = "EX-"
+
+[[targets]]
+source = "devices.md"
+path = "docs/devices.md"

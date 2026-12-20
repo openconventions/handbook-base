@@ -9,10 +9,10 @@ language = "de"
 [organisation]
 name = "Example Co"
 repositories = "https://git.example.com/example-co"
+licence = "LicenseRef-Example-Co"     # own texts; its text is LICENSES/LicenseRef-Example-Co.txt
 
 [release]
-name = "example-co/handbook"
-version = "1.0.0"
+name = "example-co/handbook"   # the version is in VERSION
 
 [settings]
 exception_max_months = 12
@@ -22,7 +22,7 @@ private_dir = "../private/<repo>/"
 git_autonomy = "branch"
 
 [areas]
-X-HW = "hardware"
+X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte", fr = "Matériel" } }
 
 [[amend]]
 rule = "DEP-1"

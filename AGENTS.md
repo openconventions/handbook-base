@@ -11,9 +11,9 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   typos, JSON Schemas, the catalogue, the unit tests and the freshness of `dist/`. Green before
   every commit.
 - `scripts/build` – rebuilds `dist/`, the release organisations vendor. Run it after changing
-  `catalog/`, `locales/`, `schemas/` or `tools/`, and commit the result.
-- `python3 tools/handbook.py check|build|audit` – the handbook tool; see
-  [spec/profiles.md](spec/profiles.md#reference-implementation).
+  `catalog/`, `locales/`, `kit/`, `schemas/` or `tools/`, and commit the result.
+- `python3 tools/handbook.py check|build|audit|apply` – the handbook tool; see
+  [spec/profiles.md](spec/profiles.md#reference-implementation) and [spec/kit.md](spec/kit.md).
 
 ## Hard rules
 

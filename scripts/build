@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds dist/, the release of handbook-base that organisations vendor (spec/releases.md):
-# the catalogue, the locales, the schemas and the tools, with manifest.json and SHA256SUMS.
+# the catalogue, the locales, the kit, the schemas and the tools, with the licence texts, a
+# REUSE.toml, manifest.json and SHA256SUMS.
 # Usage: scripts/build [out-dir]   (default: dist/ of this repository; a relative out-dir is
 # relative to the current folder)
 set -euo pipefail
@@ -8,19 +9,37 @@ out="$(realpath -m "${1:-$(dirname "${BASH_SOURCE[0]}")/../dist}")"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 name="openconventions/handbook-base"
-catalogue="$(python3 -c 'import tomllib; print(tomllib.load(open("catalog/catalog.toml", "rb"))["version"])')"
-if [ "$catalogue" != "$(cat VERSION)" ]; then
-  echo "build: VERSION is $(cat VERSION), but catalog/catalog.toml says $catalogue" >&2
-  exit 1
-fi
 if ! problem="$(python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, "tools"); import oc_release; p = oc_release.replace_problem(sys.argv[1], sys.argv[2]); print(p or ""); sys.exit(1 if p else 0)' "$out" "$name")"; then
   echo "build: $problem" >&2
   exit 1
 fi
 rm -rf "$out"
-mkdir -p "$out/tools"
-cp -R catalog locales schemas "$out/"
+mkdir -p "$out/tools" "$out/LICENSES"
+cp -R catalog locales kit schemas VERSION "$out/"
 cp tools/handbook.py tools/oc_release.py "$out/tools/"
+cp LICENSES/Apache-2.0.txt LICENSES/CC-BY-4.0.txt LICENSES/CC0-1.0.txt "$out/LICENSES/"
+# REUSE.toml of the release: texts CC-BY-4.0, code Apache-2.0, each kit component by its licence.
+python3 - "$out" <<'PY'
+import json, sys, tomllib
+from pathlib import Path
+
+out = Path(sys.argv[1])
+holder = json.dumps("2026 Open Conventions contributors")
+blocks = ["# Licence information of this release of openconventions/handbook-base (https://reuse.software).\nversion = 1"]
+groups = {
+    "CC-BY-4.0": ["catalog/**", "locales/**"],
+    "Apache-2.0": ["schemas/**", "tools/**", "VERSION", "manifest.json", "SHA256SUMS", "REUSE.toml"],
+}
+for component in sorted((out / "kit").glob("*/component.toml")):
+    # A component without own files (only release targets) has no licence; its component.toml is
+    # configuration like the others.
+    licence = tomllib.loads(component.read_text(encoding="utf-8")).get("licence", "Apache-2.0")
+    groups.setdefault(licence, []).append(f"kit/{component.parent.name}/**")
+for licence, paths in groups.items():
+    blocks.append(f"[[annotations]]\npath = {json.dumps(paths)}\nSPDX-FileCopyrightText = {holder}\n"
+                  f"SPDX-License-Identifier = {json.dumps(licence)}")
+(out / "REUSE.toml").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+PY
 find "$out" -type d -exec chmod 755 {} +
 find "$out" -type f -exec chmod 644 {} +
 chmod 755 "$out/tools/handbook.py"

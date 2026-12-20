@@ -1,0 +1,7 @@
+# The declaration of the deployment repository of Example Co.
+name = "deploy-bot"
+kind = ["infra"]
+visibility = "private"
+
+[kit]
+deselect = ["x-device-register"]

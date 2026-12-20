@@ -1,4 +1,4 @@
 # typos checks English text. Translations are written in other languages, and dist/ only copies
 # files that are checked at their source.
 [files]
-extend-exclude = ["*.de.md", "**/locales/de.toml", "dist/"]
+extend-exclude = ["*.de.md", "*.fr.md", "**/locales/de.toml", "**/locales/fr.toml", "dist/"]

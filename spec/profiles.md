@@ -7,7 +7,8 @@ with the profile into a handbook release that every repository of the organisati
 ## Profile file
 
 The handbook repository MUST contain `handbook.toml`, valid against
-[`handbook.schema.json`](../schemas/v1/handbook.schema.json).
+[`handbook.schema.json`](../schemas/v1/handbook.schema.json), and a file `VERSION` next to it
+with the version of the next release (`1.4.0`), the only place of that version.
 
 <!-- validate: handbook.schema.json -->
 ```toml
@@ -21,10 +22,10 @@ language = "de"                      # language of the built handbook
 [organisation]
 name = "Example Co"
 repositories = "https://git.example.com/example-co"
+licence = "LicenseRef-Example-Co"     # the organisation's own texts; LICENSES/LicenseRef-Example-Co.txt
 
 [release]
-name = "example-co/handbook"         # name and version of the built release
-version = "1.4.0"
+name = "example-co/handbook"         # name of the built release; its version is in VERSION
 
 [settings]
 exception_max_months = 12
@@ -34,7 +35,7 @@ private_dir = "../_private/<repo>/"
 git_autonomy = "local"
 
 [areas]
-X-HW = "hardware"
+X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte" } }
 
 [[amend]]
 rule = "DEP-1"
@@ -42,13 +43,19 @@ text = "Our preset also groups the CMS updates in one pull request."
 ```
 
 - `[standard].source` is the folder of the catalogue release, relative to the profile; it holds
-  `catalog/`, `locales/` and `schemas/`, as a release of handbook-base and handbook-base itself
-  do. `version` MUST equal the version of that catalogue.
-- `[release]` names the handbook release the build produces; the name and version go into its
-  `manifest.json`.
+  `catalog/`, `locales/`, `kit/`, `schemas/`, `LICENSES/` and `VERSION`, as a release of
+  handbook-base and handbook-base itself do. `version` MUST equal the catalogue's `VERSION`.
+- `[organisation]` names the organisation. `licence` MUST name the licence of its own texts (own
+  rules, amendments, labels, translations): an SPDX identifier, or `LicenseRef-…` for terms of
+  its own such as "all rights reserved", with the text in `LICENSES/<licence>.txt` of the handbook
+  repository unless the catalogue ships it. There is no default; the catalogue's part keeps
+  CC BY 4.0 with its attribution ([licences](releases.md#licences)).
+- `[release]` names the handbook release the build produces; the name and the version from
+  `VERSION` go into its `manifest.json`.
 - `[settings]` holds settings of the standard itself, such as the longest allowed exception.
-- `[params]` holds values for the parameters that rules declare. A value for a parameter that no
-  rule declares, or outside the parameter's `enum`, is an error.
+- `[params]` holds values for the parameters that rules declare and for the options of
+  [kit components](kit.md). A value that nothing declares, or outside the declared `enum`, is an
+  error.
 
 ## Packs and new rules
 
@@ -66,6 +73,25 @@ text = "Our preset also groups the CMS updates in one pull request."
 - An own rule in a catalogue family joins that family's area. An own family (`X-HW`) is mapped to
   an area in `[areas]`, either an area of the catalogue or a new one; without a mapping it goes to
   the area `own`. The area keys `handbook` and `deviations` are reserved for generated files.
+  Area keys carry no `x-`: a new own area whose key a later catalogue adds joins that area, which
+  is what an organisation wants for rules on the same subject.
+- A new area takes its title from `title`, one per language, falling back like labels; given
+  only as a key, its title is the key with a capital letter. An area of the catalogue keeps the
+  catalogue's title.
+
+## Own languages and translations
+
+- `locales/<lang>.toml` in the handbook repository overrides labels of the catalogue's
+  `locales/` or adds a language the catalogue does not have. Its keys are keys of
+  `locales/en.toml`, with no other `{placeholders}` than the English label; an unknown key is a
+  warning, a missing one falls back to the catalogue's labels and in the end to English.
+- `translations/<lang>/<family>/<ID>.<lang>.md` translates a catalogue rule, in the format and
+  with the front matter rules of a [translation](rules.md#translations), for example
+  `translations/fr/doc/DOC-7.fr.md`. It replaces the catalogue's translation in that language.
+  Translations of own rules live next to them in `rules/`.
+- An own translation whose `revision` is older than the catalogue rule's is skipped with a
+  warning, and the build falls back as if it were missing, in the end to English. A newer
+  revision is an error.
 
 ## Amendments
 
@@ -85,6 +111,8 @@ The build MUST produce a release whose `dist/` contains at least:
 | `docs/<area>.md` | Full rule texts with reasons, for people. |
 | `rules.json` | Every rule with origin, catalogue version, revision, level and deviation. |
 | `docs/deviations.md` | All deviations of the organisation from the catalogue, with reasons. |
+| `kit/<id>/` and `kit.json` | The files of the [kit components](kit.md) of the handbook and their list. |
+| `LICENSES/` and `REUSE.toml` | The licence texts and the licence of every file ([licences](releases.md#licences)). |
 | `manifest.json` | The release manifest of [releases](releases.md). |
 
 `<area>` file names are the English area keys of the catalogue in every language, so paths are the
@@ -97,9 +125,9 @@ The build:
 - writes the agents' core like the area files for agents: rule texts without "Why". Its one-line
   entries point to the area files by their path in the repository, below `handbook_dir`, because
   repositories link or copy the core to another place;
-- uses the profile's language for rules and labels (`locales/<lang>.toml`), falls back to the
-  language's primary subtag and then to English for each missing translation, and reports every
-  fallback;
+- uses the profile's language for rules and labels (`locales/<lang>.toml`, the organisation's
+  before the catalogue's), falls back to the language's primary subtag and then to English for
+  each missing translation, and reports every fallback;
 - fills in parameters with the profile's values or the declared defaults;
 - starts every generated Markdown file with a one-line comment that names the release and says
   the file is generated;
@@ -118,6 +146,34 @@ agents' core to
 deviations are listed under a heading "Deviations from the handbook" in `AGENTS.md`, in the format
 of [deviations](deviations.md).
 
+## Repository declaration
+
+Every repository that follows the handbook SHOULD declare itself in `repository.toml` at its root,
+valid against [`repository.schema.json`](../schemas/v1/repository.schema.json).
+
+<!-- validate: repository.schema.json -->
+```toml
+name = "website"
+kind = ["code", "docs"]
+visibility = "public"
+handbook_dir = "external/handbook/"   # optional; this is the default
+
+[kit]
+deselect = ["editorconfig"]           # kit components this repository does not use
+```
+
+- `name` is the name that scopes of deviations match; the folder name is only a fallback.
+- `kind` takes the values of `applies_to.kind` of rules, without `all`; `visibility` is
+  `private` or `public`. A rule or kit component applies when its `applies_to` names `all` or one
+  of the repository's kinds, and `all` or its visibility. A rule that does not apply needs no
+  deviation.
+- `handbook_dir` is the folder of the vendored handbook release, without `./`, `..` or `//`,
+  default `external/handbook/`.
+  It MUST be the same as the parameter `handbook_dir` of the handbook, because the generated files
+  name that folder; an organisation that sets the parameter to another folder also sets it here,
+  since `apply` reads only this file. The audit reports a difference as an error.
+- `kit.deselect` lists [kit components](kit.md) the repository does not use.
+
 ## Precedence
 
 When rules leave room for interpretation, or add to each other, the more specific source wins: the
@@ -135,8 +191,10 @@ python3 external/handbook-base/tools/handbook.py check .
 python3 external/handbook-base/tools/handbook.py build . --out dist
 python3 external/handbook-base/tools/handbook.py build . --out dist --check
 python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --json audit.json
+python3 external/handbook-base/tools/handbook.py apply ../website
 ```
 
-`check` validates the profile, `exceptions.toml`, the own rules and the catalogue against the
-schemas and the rules of this specification; `build` runs the same checks first and stops on an
-error; `audit` writes the conformance report of [deviations](deviations.md).
+`check` validates the profile, `VERSION`, `exceptions.toml`, the own rules, labels, translations
+and kit components and the catalogue against the schemas and the rules of this specification;
+`build` runs the same checks first and stops on an error; `audit` writes the conformance report of
+[deviations](deviations.md); `apply` links and copies the [kit](kit.md) into a repository.

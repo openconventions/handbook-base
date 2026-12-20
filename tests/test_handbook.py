@@ -8,9 +8,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "example-co"
@@ -34,8 +36,9 @@ class Org:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         shutil.copytree(FIXTURE, self.root / "example-co")
-        for name in ("catalog", "locales", "schemas"):
+        for name in ("catalog", "locales", "kit", "schemas", "LICENSES"):
             shutil.copytree(ROOT / name, self.root / "base" / name)
+        shutil.copy(ROOT / "VERSION", self.root / "base" / "VERSION")
         self.profile = self.root / "example-co" / "handbook"
         self.repos = self.root / "example-co" / "repos"
         self.edit("handbook.toml", r"^source = .*$", 'source = "../../base"')
@@ -47,6 +50,11 @@ class Org:
         path = self.path(rel)
         text, count = re.subn(pattern, replacement, path.read_text(encoding="utf-8"), flags=re.M)
         assert count, f"{pattern!r} not found in {rel}"
+        path.write_text(text, encoding="utf-8")
+
+    def write(self, rel, text):
+        path = self.path(rel)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
     def append(self, rel, text):
@@ -74,7 +82,7 @@ class CheckTest(unittest.TestCase):
     def test_fixture_passes(self):
         code, out, _ = run("check", PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s), 10 rules", out)
+        self.assertIn("0 error(s), 0 warning(s), 10 rules and 5 kit components", out)
 
     def test_errors(self):
         explanation = '\n[[explanation]]\nrule = "{}"\nscope = "*"\nreason = "We follow our own practice here."\n'
@@ -107,14 +115,14 @@ class CheckTest(unittest.TestCase):
                 lambda o: o.edit("rules/hw/X-HW-1.en.md", r"^## Why\n\nUnlabelled.*\n\n", "")],
             "params.git_autonomy: 'everything' is not one of propose, local, branch, merge": [
                 lambda o: o.edit("handbook.toml", r'^git_autonomy = .*$', 'git_autonomy = "everything"')],
-            "params.colour: no rule declares this parameter": [
+            "params.colour: no rule or kit component declares this parameter": [
                 lambda o: o.edit("handbook.toml", r"^\[params\]$", '[params]\ncolour = "blue"')],
             "level: 'OUGHT' is not one of": [
                 lambda o: o.edit("rules/hw/X-HW-1.en.md", r'^level = "SHOULD"$', 'level = "OUGHT"')],
             "standard.version is 0.2.0": [
                 lambda o: o.edit("handbook.toml", r'^version = "0.1.0"$', 'version = "0.2.0"')],
             "'deviations' is reserved": [
-                lambda o: o.edit("handbook.toml", r'^X-HW = "hardware"$', 'X-HW = "deviations"')],
+                lambda o: o.edit("handbook.toml", r'^X-HW = .*$', 'X-HW = "deviations"')],
             "parameter git_autonomy is declared differently by AGT-4": [
                 lambda o: o.edit("rules/hw/X-HW-1.en.md", r"^\+\+\+\n\n## Rule",
                                  '\n[params.git_autonomy]\ndescription = "Lab autonomy."\ndefault = "wild"\n'
@@ -175,6 +183,11 @@ class BuildTest(unittest.TestCase):
         areas = ["agents", "dependencies", "documentation", "git", "hardware", "security"]
         expected = {"SHA256SUMS", "manifest.json", "rules.json", "agents/handbook.md", "docs/deviations.md"}
         expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in areas}
+        expected |= {"kit.json", "REUSE.toml", "kit/decision-record/template.md",
+                     "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
+                     "kit/x-device-register/devices.md"}
+        expected |= {f"LICENSES/{name}.txt" for name in ("CC-BY-4.0", "LicenseRef-Example-Co", "CC0-1.0",
+                                                          "Apache-2.0")}
         files = {p.relative_to(self.dist).as_posix() for p in self.dist.rglob("*") if p.is_file()}
         self.assertEqual(files, expected)
 
@@ -185,7 +198,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(manifest["standard"], {"name": "openconventions/handbook-base", "version": "0.1.0"})
 
     def test_every_markdown_file_starts_with_the_managed_header(self):
-        for path in self.dist.rglob("*.md"):
+        for path in [*self.dist.glob("agents/*.md"), *self.dist.glob("docs/*.md")]:
             first = path.read_text(encoding="utf-8").split("\n")[0]
             self.assertRegex(first, r"^<!-- Verwaltet vom Handbuch-Build von Example Co .* -->$", path)
 
@@ -218,6 +231,7 @@ class BuildTest(unittest.TestCase):
 
     def test_own_rule_goes_to_its_area_and_falls_back_to_english(self):
         hardware = self.read("agents/hardware.md")
+        self.assertIn("\n# Geräte\n", hardware)
         self.assertIn("## X-HW-1 (SHOULD): Test devices carry a label", hardware)
         self.assertIn("### Regel", hardware)
         self.assertIn("X-HW-1.en.md: no 'de' translation, using 'en'", self.err)
@@ -351,9 +365,11 @@ class AuditTest(unittest.TestCase):
         self.org = Org()
         self.addCleanup(self.org.cleanup)
 
-    def pin(self):
-        code, _, err = run("build", self.org.profile, "--out", self.org.repos / "deploy-bot/external/handbook")
+    def pin(self, repo="deploy-bot"):
+        code, _, err = run("build", self.org.profile, "--out", self.org.repos / repo / "external/handbook")
         self.assertEqual(code, 0, err)
+        code, out, _ = run("apply", self.org.repos / repo)
+        self.assertEqual(code, 0, out)
 
     def audit(self, *repos, today="2027-01-15"):
         report = self.org.root / "report.json"
@@ -409,7 +425,7 @@ class AuditTest(unittest.TestCase):
     def test_changed_pin_and_other_version(self):
         self.pin()
         (self.org.repos / "deploy-bot/external/handbook/agents/git.md").write_text("changed\n")
-        self.org.edit("handbook.toml", r'^version = "1.0.0"$', 'version = "1.1.0"')
+        self.org.write("VERSION", "1.1.0\n")
         code, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
         self.assertEqual(code, 1)
         self.assertFinding(findings, "error", "deploy-bot/external/handbook/", "agents/git.md: content differs")
@@ -430,6 +446,116 @@ class AuditTest(unittest.TestCase):
         self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "counts only from")
         self.assertFinding(findings, "error", "deploy-bot/AGENTS.md:7", "AGT-4 is a MUST rule")
 
+    def test_declaration_names_the_repository_and_limits_the_rules(self):
+        self.pin()
+        checkout = self.org.repos / "deploy-bot-checkout"
+        (self.org.repos / "deploy-bot").rename(checkout)
+        agents = checkout / "AGENTS.md"
+        agents.write_text(agents.read_text() + "- DEP-1: The repository holds no dependencies at all.\n")
+        code, _, data, findings = self.audit("deploy-bot-checkout", today="2026-02-15")
+        self.assertEqual(code, 0, findings)
+        [repo] = data["repositories"]
+        self.assertEqual((repo["name"], repo["kind"], repo["visibility"]), ("deploy-bot", ["infra"], "private"))
+        self.assertEqual(repo["rules_not_applying"], ["DEP-1"])
+        self.assertEqual(repo["deviations"][0]["status"], "exception until 2027-02-01")
+        self.assertEqual(repo["deviations"][2]["status"], "does not apply")
+        self.assertFinding(findings, "warning", "deploy-bot/AGENTS.md:9", "DEP-1 does not apply")
+
+    def test_missing_and_invalid_declaration(self):
+        self.pin()
+        (self.org.repos / "deploy-bot/repository.toml").unlink()
+        (self.org.repos / "website/repository.toml").write_text('name = "website"\nkind = ["web"]\n')
+        _, _, data, findings = self.audit("deploy-bot", "website", today="2026-02-15")
+        self.assertFinding(findings, "warning", "deploy-bot", "has no repository.toml; the audit uses the folder")
+        self.assertFinding(findings, "error", "website/repository.toml", "'visibility' is a required property")
+        self.assertEqual([r["name"] for r in data["repositories"]], ["deploy-bot", "website"])
+
+    def test_kit_links(self):
+        self.pin()
+        code, out, data, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertEqual(code, 0, findings)
+        [repo] = data["repositories"]
+        self.assertEqual(repo["kit"], [
+            {"component": "handbook-core", "path": ".agents/handbook.md", "status": "ok"},
+            {"component": "review-deviations", "path": ".agents/skills/review-deviations/SKILL.md", "status": "ok"}])
+        self.assertEqual({c["id"]: c["implements"] for c in data["components"]}["decision-record"], ["DOC-7"])
+        self.assertIn("| decision-record | template | scaffold | CC0-1.0 | DOC-7 | - |", out)
+        self.assertIn("| handbook-core | config | reference | release | AGT-3 | - |", out)
+        skill = self.org.repos / "deploy-bot/.agents/skills/review-deviations/SKILL.md"
+        skill.unlink()
+        _, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertFinding(findings, "warning", "deploy-bot/.agents/skills", "link to the kit component "
+                           "review-deviations is missing")
+        skill.symlink_to("../../../external/handbook/kit/review-deviations/GONE.md")
+        _, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertFinding(findings, "warning", "deploy-bot/.agents/skills", "other link")
+        skill.unlink()
+        skill.symlink_to("../../../external/handbook/kit/review-deviations/SKILL.md")
+        shutil.rmtree(self.org.repos / "deploy-bot/external/handbook/kit/review-deviations")
+        code, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertEqual(code, 1)
+        self.assertFinding(findings, "error", "deploy-bot/.agents/skills", "is broken")
+
+    def test_deselected_component_needs_no_link_and_unknown_ids_are_reported(self):
+        self.pin()
+        (self.org.repos / "deploy-bot/.agents/skills/review-deviations/SKILL.md").unlink()
+        declaration = self.org.repos / "deploy-bot/repository.toml"
+        declaration.write_text(declaration.read_text().replace(
+            '["x-device-register"]', '["x-device-register", "review-deviations", "x-nothing"]'))
+        _, _, data, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertEqual([k["component"] for k in data["repositories"][0]["kit"]], ["handbook-core"])
+        self.assertFinding(findings, "warning", "deploy-bot/repository.toml", "x-nothing is not a component")
+
+    def test_handbook_dir_must_match_the_handbook(self):
+        self.pin()
+        declaration = self.org.repos / "deploy-bot/repository.toml"
+        declaration.write_text(declaration.read_text().replace('visibility = "private"\n',
+                                                               'visibility = "private"\nhandbook_dir = "vendor/"\n'))
+        code, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertEqual(code, 1)
+        self.assertFinding(findings, "error", "deploy-bot/repository.toml", "handbook_dir is vendor/, but the "
+                           "handbook's is external/handbook/; the generated files name the handbook's folder")
+
+    def test_licence_texts_and_unsafe_links(self):
+        self.pin()
+        (self.org.repos / "deploy-bot/LICENSES/CC0-1.0.txt").unlink()
+        _, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertFinding(findings, "warning", "deploy-bot/LICENSES/CC0-1.0.txt", "REUSE reads licence texts only")
+        agents = self.org.repos / "deploy-bot/.agents"
+        shutil.rmtree(agents)
+        (self.org.root / "outside").mkdir()
+        agents.symlink_to("../../../outside")
+        code, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertEqual(code, 1)
+        self.assertFinding(findings, "error", "deploy-bot/.agents/handbook.md", "resolves to a place outside")
+
+    # REUSE-IgnoreStart (the test writes licence headers of a fictional repository)
+    def test_stale_licence_texts_and_root_reuse_toml(self):
+        self.pin()
+        repo = self.org.repos / "deploy-bot"
+        (repo / "LICENSES/LicenseRef-Old.txt").write_text("Old terms.\n")
+        (repo / "LICENSES/MIT.txt").write_text("MIT terms.\n")
+        (repo / "src").mkdir()
+        (repo / "src/tool.py").write_text("# SPDX-License-Identifier: MIT\n")
+        (repo / "REUSE.toml").write_text('version = 1\n\n[[annotations]]\npath = "**"\nprecedence = "aggregate"\n'
+                                         'SPDX-FileCopyrightText = "Example Co"\nSPDX-License-Identifier = "MIT"\n')
+        _, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertFinding(findings, "warning", "deploy-bot/LICENSES/LicenseRef-Old.txt", "reports it as unused")
+        self.assertFalse(any("MIT.txt" in f[1] for f in findings), findings)
+        self.assertFinding(findings, "warning", "deploy-bot/REUSE.toml", "precedence 'aggregate' covers external/handbook/")
+        (repo / "REUSE.toml").write_text('version = 1\n\n[[annotations]]\npath = "src/**"\nprecedence = "override"\n'
+                                         'SPDX-FileCopyrightText = "Example Co"\nSPDX-License-Identifier = "MIT"\n')
+        _, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertFalse(any(f[1] == "deploy-bot/REUSE.toml" for f in findings), findings)
+    # REUSE-IgnoreEnd
+
+    def test_kit_errors_do_not_stop_the_audit(self):
+        self.pin()
+        self.org.edit("kit/x-device-register/component.toml", r'^path = .*$', 'path = "{{room}}/devices.md"')
+        code, _, _, findings = self.audit("deploy-bot", today="2026-02-15")
+        self.assertEqual(code, 1)
+        self.assertFinding(findings, "error", "kit/x-device-register/component.toml", "unknown parameter {{room}}")
+
     def test_german_quotes_end_a_sentence(self):
         self.assertTrue(handbook.is_sentence("Das Team sagt: „Wir bleiben dabei.“"))
 
@@ -448,6 +574,550 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(repo_report["deviations"][1]["reason"],
                          "Commits come from a publishing tool with fixed messages.")
 
+
+
+class VersionAndLanguageTest(unittest.TestCase):
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+
+    def build(self):
+        dist = self.org.root / "dist"
+        return (*run("build", self.org.profile, "--out", dist), dist)
+
+    def test_version_comes_from_the_version_file(self):
+        self.org.write("VERSION", "2.3.0\n")
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads((dist / "manifest.json").read_text())["version"], "2.3.0")
+        (self.org.profile / "VERSION").unlink()
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 1)
+        self.assertIn("VERSION: is missing", out)
+        self.org.write("VERSION", "two\n")
+        self.assertIn("'two' is not a version", run("check", self.org.profile)[1])
+        self.org.write("VERSION", "1.0.0\n")
+        self.org.edit("handbook.toml", r"^name = \"example-co/handbook\".*$", 'name = "example-co/handbook"\nversion = "1.0.0"')
+        self.assertIn("Additional properties are not allowed ('version'", run("check", self.org.profile)[1])
+
+    def test_catalogue_version_comes_from_its_version_file(self):
+        self.org.write("base/VERSION", "0.2.0\n")
+        self.assertIn("standard.version is 0.1.0, but the catalogue in", run("check", self.org.profile)[1])
+        (self.org.root / "base/VERSION").unlink()
+        self.assertIn("no VERSION in", run("check", self.org.profile)[1])
+
+    def test_own_locale_translation_and_area_title(self):
+        self.org.edit("handbook.toml", r'^language = "de"$', 'language = "fr"')
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        documentation = (dist / "docs/documentation.md").read_text()
+        self.assertIn("## DOC-7 (SHOULD): Les décisions sont consignées", documentation)
+        self.assertIn("**En bref:** Les décisions difficiles à défaire sont consignées, une par fichier, "
+                      "dans `docs/decisions/`.", documentation)
+        self.assertIn("### Règle", documentation)
+        self.assertIn("## DOC-5 (SHOULD): One authoritative place per statement", documentation)
+        self.assertIn("\n# Matériel\n", (dist / "agents/hardware.md").read_text())
+        self.assertIn("# Manuel de Example Co", (dist / "agents/handbook.md").read_text())
+        self.assertIn("labels missing in 'fr', using a fallback for: amendment", err)
+        rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
+        self.assertEqual((rules["DOC-7"]["language"], rules["DOC-5"]["language"]), ("fr", "en"))
+
+    def test_own_translation_replaces_the_catalogue_one(self):
+        text = (self.org.profile / "translations/fr/doc/DOC-7.fr.md").read_text()
+        self.org.write("translations/de/doc/DOC-7.de.md", text.replace("Les décisions sont consignées",
+                                                                       "Entscheidungen von Example Co"))
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertIn("## DOC-7 (SHOULD): Entscheidungen von Example Co",
+                      (dist / "docs/documentation.md").read_text())
+
+    def test_outdated_own_translation_falls_back_to_english(self):
+        self.org.bump("DOC-7", "doc")
+        self.org.edit("handbook.toml", r'^language = "de"$', 'language = "fr"')
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertIn("DOC-7.fr.md: revision 1 is older than revision 2", err)
+        self.assertIn("## DOC-7 (SHOULD): Decisions are recorded", (dist / "docs/documentation.md").read_text())
+
+    def test_errors(self):
+        translation = (FIXTURE / "handbook/translations/fr/doc/DOC-7.fr.md").read_text()
+        cases = {
+            "translations of own rules live next to them": [
+                lambda o: o.write("translations/fr/hw/X-HW-1.fr.md", translation.replace("DOC-7", "X-HW-1"))],
+            "belongs in the folder translations/fr/doc/": [
+                lambda o: o.write("translations/fr/sec/DOC-7.fr.md", translation)],
+            "translations are named translations/<lang>/<family>/<ID>.<lang>.md": [
+                lambda o: o.write("translations/de/doc/DOC-7.fr.md", translation)],
+            "revision 3 differs from revision 1": [
+                lambda o: o.edit("translations/fr/doc/DOC-7.fr.md", r"^revision = 1$", "revision = 3")],
+            "handbook: unknown placeholder name": [
+                lambda o: o.edit("locales/fr.toml", r"^handbook = .*$", 'handbook = "Manuel de {name}"')],
+        }
+        for expected, changes in cases.items():
+            with self.subTest(expected):
+                org = Org()
+                self.addCleanup(org.cleanup)
+                for change in changes:
+                    change(org)
+                code, out, _ = run("check", org.profile)
+                self.assertEqual(code, 1, out)
+                self.assertIn(expected, out)
+
+    def test_unknown_label_is_a_warning(self):
+        self.org.append("locales/fr.toml", 'colour = "Couleur"\n')
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 0, out)
+        self.assertIn("colour: not a label of the catalogue", out)
+
+
+def component(cid, kind="template", delivery="scaffold", licence="CC0-1.0", targets=(("file.md", "docs/file.md"),),
+              extra=""):
+    """The text of a component.toml for tests."""
+    lines = [f'id = "{cid}"', f'kind = "{kind}"', 'pack = "core"', 'description = "A component."',
+             f'licence = "{licence}"', 'applies_to = { kind = ["all"], visibility = ["all"] }',
+             f'delivery = "{delivery}"', extra]
+    for source, path in targets:
+        lines += ["", "[[targets]]", f'source = "{source}"', f'path = "{path}"']
+    return "\n".join(lines) + "\n"
+
+
+class KitTest(unittest.TestCase):
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+
+    def build(self, org=None):
+        org = org or self.org
+        dist = org.root / "dist"
+        return (*run("build", org.profile, "--out", dist), dist)
+
+    def kit(self, dist):
+        return {c["id"]: c for c in json.loads((dist / "kit.json").read_text())["components"]}
+
+    def check_fails(self, *expected):
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 1, out)
+        for message in expected:
+            self.assertIn(message, out)
+        return out
+
+    def test_build_copies_and_fills_in_the_components(self):
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\ndevice_prefix = "LAB-"\nskills_dir = ".claude/skills"')
+        code, out, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertIn("5 kit components", out)
+        kit = self.kit(dist)
+        self.assertEqual(list(kit), ["decision-record", "editorconfig", "handbook-core", "review-deviations",
+                                     "x-device-register"])
+        self.assertEqual(kit["review-deviations"]["targets"], [{
+            "source": "kit/review-deviations/SKILL.md", "path": ".claude/skills/review-deviations/SKILL.md"}])
+        self.assertEqual(kit["handbook-core"]["targets"], [{"source": "agents/handbook.md",
+                                                            "path": ".agents/handbook.md"}])
+        self.assertEqual(kit["decision-record"]["targets"][0]["path"], "docs/decisions/template.md")
+        self.assertEqual((kit["x-device-register"]["options"], kit["x-device-register"]["origin"]),
+                         ({"device_prefix": "LAB-"}, "own"))
+        skill = (dist / "kit/review-deviations/SKILL.md").read_text()
+        self.assertIn("`external/handbook/agents/handbook.md`", skill)
+        self.assertNotIn(".agents/handbook.md", skill)
+        self.assertIn("| LAB-0001 |", (dist / "kit/x-device-register/devices.md").read_text())
+        self.assertEqual((dist / "kit/editorconfig/editorconfig").read_bytes(),
+                         (ROOT / "kit/editorconfig/editorconfig").read_bytes())
+        self.assertFalse((dist / "kit/handbook-core").exists())
+
+    def test_translated_sources_follow_the_language(self):
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertEqual((dist / "kit/decision-record/template.md").read_bytes(),
+                         (ROOT / "kit/decision-record/template.de.md").read_bytes())
+        self.assertFalse((dist / "kit/decision-record/template.de.md").exists())
+        self.org.edit("handbook.toml", r'^language = "de"$', 'language = "fr"')
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertEqual((dist / "kit/decision-record/template.md").read_bytes(),
+                         (ROOT / "kit/decision-record/template.md").read_bytes())
+        self.assertIn("template.md: no 'fr' variant, using 'en'", err)
+
+    def test_own_component_replaces_a_catalogue_component(self):
+        self.org.write("kit/x-decision-record/component.toml", component(
+            "x-decision-record", extra='replaces = "decision-record"',
+            targets=(("adr.md", "{{decisions_dir}}/template.md"),)))
+        self.org.write("kit/x-decision-record/adr.md", "# Our decision template\n")
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 0, out)
+        self.assertIn("note: kit/x-decision-record/component.toml: replaces the catalogue component "
+                      "decision-record", out)
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        kit = self.kit(dist)
+        self.assertNotIn("decision-record", kit)
+        self.assertEqual(kit["x-decision-record"]["replaces"], "decision-record")
+        self.assertFalse((dist / "kit/decision-record").exists())
+
+    def test_replacing_needs_the_same_targets_and_a_component_of_the_handbook(self):
+        self.org.write("kit/x-decision-record/component.toml", component(
+            "x-decision-record", extra='replaces = "decision-record"', targets=(("adr.md", "adr/template.md"),)))
+        self.org.write("kit/x-decision-record/adr.md", "# Ours\n")
+        self.check_fails("replaces decision-record, so it delivers the same targets: docs/decisions/template.md")
+        self.org.edit("kit/x-decision-record/component.toml", r"^replaces = .*$", 'replaces = "nothing"')
+        self.check_fails("replaces nothing, which is not a component of the catalogue")
+        self.org.edit("kit/x-decision-record/component.toml", r"^replaces = .*$", 'replaces = "editorconfig"')
+        self.org.edit("handbook.toml", r'^packs = .*$', 'packs = ["core"]')
+        self.org.edit("handbook.toml", r"^\[\[amend\]\]\nrule = \"DEP-1\"\ntext = .*$", "")
+        self.check_fails("replaces editorconfig, which is not part of this handbook")
+
+    def test_only_identifier_placeholders_are_parameters(self):
+        workflow = ("on: push\njobs:\n  check:\n    if: ${{ github.ref == 'refs/heads/main' }}\n"
+                    "    runs-on: ${{ matrix.os }}\n    env:\n      RUNNER: ${{ runner }}\n"
+                    "    container: {{ ci_image }}\n")
+        self.org.write("kit/x-ci/component.toml", component(
+            "x-ci", kind="workflow", delivery="reference", licence="Apache-2.0",
+            targets=(("check.yml", ".github/workflows/check.yml"),),
+            extra='templated = ["check.yml"]\n\n[options.ci_image]\ndescription = "Image."\ndefault = "alpine:3"'))
+        self.org.write("kit/x-ci/check.yml", workflow)
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        built = (dist / "kit/x-ci/check.yml").read_text()
+        self.assertIn("if: ${{ github.ref == 'refs/heads/main' }}", built)
+        self.assertIn("runs-on: ${{ matrix.os }}", built)
+        self.assertIn("RUNNER: ${{ runner }}", built)
+        self.assertIn("container: alpine:3", built)
+        self.org.write("kit/x-ci/check.yml", workflow + "    name: {{runner}}\n")
+        self.check_fails("unknown parameter {{runner}}")
+
+    def test_templated_files_use_no_options_of_other_components(self):
+        self.org.append("kit/x-device-register/devices.md", "\nSkills live in `{{skills_dir}}`.\n")
+        self.check_fails("{{skills_dir}} is an option of another component")
+
+    def test_executable_sources(self):
+        self.org.write("kit/x-hook/component.toml", component(
+            "x-hook", kind="hook", delivery="reference", licence="Apache-2.0",
+            targets=(("pre-commit", ".githooks/pre-commit"),), extra='executable = ["pre-commit"]'))
+        self.org.write("kit/x-hook/pre-commit", "#!/bin/sh\nexit 0\n")
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertIn("kit/x-hook/pre-commit", json.loads((dist / "manifest.json").read_text())["executable"])
+        self.assertTrue(os.access(dist / "kit/x-hook/pre-commit", os.X_OK))
+        self.assertEqual(oc_release.verify(dist), [])
+
+    def test_errors(self):
+        fixture = (FIXTURE / "handbook/kit/x-device-register/component.toml").read_text()
+        target = r'^path = .*$'
+        cases = {
+            "own components start with x-": [
+                lambda o: o.write("kit/device-register/component.toml", fixture.replace('"x-device-register"',
+                                                                                     '"device-register"')),
+                lambda o: o.write("kit/device-register/devices.md", "Devices.\n")],
+            "id x-other does not match the folder name": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^id = .*$', 'id = "x-other"')],
+            "unknown parameter {{room}}": [
+                lambda o: o.edit("kit/x-device-register/component.toml", target, 'path = "{{room}}/devices.md"')],
+            "implements X-HW-9, which is not a rule": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^implements = .*$', 'implements = ["X-HW-9"]')],
+            "templated: notes.md is not the source of a target": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^templated = .*$', 'templated = ["notes.md"]')],
+            "source missing.md is not a file of the component": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^source = .*$', 'source = "missing.md"')],
+            "option decisions_dir is declared differently by DOC-7": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r"^\[options.device_prefix\]$",
+                                 '[options.decisions_dir]\ndescription = "Elsewhere."\ndefault = "adr/"\n\n'
+                                 '[options.device_prefix]')],
+            "pack 'ui' is not one of the adopted packs": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^pack = .*$', 'pack = "ui"')],
+            "target docs/decisions/template.md is also a target of decision-record": [
+                lambda o: o.edit("kit/x-device-register/component.toml", target, 'path = "{{decisions_dir}}template.md"')],
+            "target .git/hooks/devices.md lies in .git/": [
+                lambda o: o.edit("kit/x-device-register/component.toml", target, 'path = ".git/hooks/devices.md"')],
+            "lies in .git/ or in the handbook folder external/handbook/": [
+                lambda o: o.edit("kit/x-device-register/component.toml", target, 'path = "external/handbook/devices.md"')],
+            "release agents/nothing.md is not a file the build writes": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^source = .*$', 'release = "agents/nothing.md"')],
+            "kind: 'x_Register' is not valid": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^kind = .*$', 'kind = "x_Register"')],
+            "licence: LICENSES/LicenseRef-Nothing.txt is missing": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r'^licence = .*$', 'licence = "LicenseRef-Nothing"')],
+            "organisation.licence: LICENSES/LicenseRef-Example.txt is missing": [
+                lambda o: o.edit("handbook.toml", r"^licence = .*$", 'licence = "LicenseRef-Example"')],
+            "the component has no files of its own; the release files it links carry the release's licence": [
+                lambda o: o.write("base/kit/handbook-core/component.toml", (ROOT / "kit/handbook-core/component.toml")
+                                  .read_text().replace('delivery =', 'licence = "Apache-2.0"\ndelivery ='))],
+            "licence: a component with files of its own names their licence": [
+                lambda o: o.edit("kit/x-device-register/component.toml", r"^licence = .*\n", "")],
+            "organisation: 'licence' is a required property": [
+                lambda o: o.edit("handbook.toml", r"^licence = .*\n", "")],
+        }
+        for expected, changes in cases.items():
+            with self.subTest(expected):
+                org = Org()
+                self.addCleanup(org.cleanup)
+                for change in changes:
+                    change(org)
+                code, out, _ = run("check", org.profile)
+                self.assertEqual(code, 1, out)
+                self.assertIn(expected, out)
+
+    def test_every_kit_error_is_reported(self):
+        self.org.edit("kit/x-device-register/component.toml", r'^implements = .*$', 'implements = ["X-HW-9"]')
+        self.org.edit("kit/x-device-register/component.toml", r'^path = .*$', 'path = "{{decisions_dir}}/template.md"')
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nskills_dir = "../skills/"')
+        self.check_fails("implements X-HW-9", "is also a target of decision-record",
+                         "becomes ../skills//review-deviations/SKILL.md, which leaves the repository")
+
+    def test_licences_travel_with_the_release(self):
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        for name in ("CC-BY-4.0", "CC0-1.0", "Apache-2.0"):
+            self.assertEqual((dist / f"LICENSES/{name}.txt").read_bytes(), (ROOT / f"LICENSES/{name}.txt").read_bytes())
+        self.assertEqual((dist / "LICENSES/LicenseRef-Example-Co.txt").read_bytes(),
+                         (PROFILE / "LICENSES/LicenseRef-Example-Co.txt").read_bytes())
+        annotations = tomllib.loads((dist / "REUSE.toml").read_text())["annotations"]
+        self.assertEqual([(a["path"], a["SPDX-License-Identifier"]) for a in annotations], [
+            ("**", "CC-BY-4.0 AND LicenseRef-Example-Co"),
+            (["kit/decision-record/**"], "CC0-1.0"),
+            (["kit/editorconfig/**"], "Apache-2.0"),
+            (["kit/review-deviations/**"], "CC-BY-4.0"),
+            (["kit/x-device-register/**"], "CC0-1.0"),
+        ])
+        self.assertIn("Open Conventions contributors: catalogue openconventions/handbook-base 0.1.0",
+                      annotations[0]["SPDX-FileCopyrightText"][0])
+        self.assertEqual(annotations[4]["SPDX-FileCopyrightText"], ["Example Co"])
+        self.assertEqual(oc_release.verify(dist), [])
+        self.reuse_lint(dist)
+
+    def test_catalogue_licence_for_own_texts(self):
+        self.org.edit("handbook.toml", r"^licence = .*$", 'licence = "CC-BY-4.0"')
+        code, _, err, dist = self.build()
+        self.assertEqual(code, 0, err)
+        annotations = tomllib.loads((dist / "REUSE.toml").read_text())["annotations"]
+        self.assertEqual(annotations[0]["SPDX-License-Identifier"], "CC-BY-4.0")
+        self.assertFalse((dist / "LICENSES/LicenseRef-Example-Co.txt").exists())
+        self.reuse_lint(dist)
+
+    def test_repository_reuse_toml_follows_the_component_licences(self):
+        annotations = tomllib.loads((ROOT / "REUSE.toml").read_text())["annotations"]
+        for path in sorted((ROOT / "kit").glob("*/component.toml")):
+            licence = tomllib.loads(path.read_text()).get("licence", "Apache-2.0")  # component.toml only
+            matching = [a for a in annotations if f"kit/{path.parent.name}/**" in a["path"]]
+            self.assertEqual([a["SPDX-License-Identifier"] for a in matching], [licence], path)
+
+    def test_base_release_is_reuse_compliant(self):
+        self.reuse_lint(ROOT / "dist", copy=True)
+
+    def reuse_lint(self, dist, copy=False):
+        if not shutil.which("reuse"):
+            self.skipTest("reuse is not installed; the dev shell has it")
+        if copy:
+            target = Path(self.org.root) / "copy"
+            shutil.copytree(dist, target)
+            dist = target
+        result = subprocess.run(["reuse", "--root", dist, "lint"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class ApplyTest(unittest.TestCase):
+    LICENCES = {"Apache-2.0.txt", "CC-BY-4.0.txt", "CC0-1.0.txt", "LicenseRef-Example-Co.txt"}
+
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+        self.repo = self.org.repos / "website"
+        code, _, err = run("build", self.org.profile, "--out", self.repo / "external/handbook")
+        self.assertEqual(code, 0, err)
+
+    def rewrite_kit(self, change):
+        """Changes kit.json of the vendored release and writes its manifest again, as a forged release would."""
+        release = self.repo / "external/handbook"
+        data = json.loads((release / "kit.json").read_text())
+        change(data)
+        (release / "kit.json").write_text(json.dumps(data))
+        manifest = json.loads((release / "manifest.json").read_text())
+        oc_release.write_manifest(release, manifest["name"], manifest["version"], standard=manifest["standard"],
+                                  extra={"language": manifest["language"]})
+        oc_release.write_sha256sums(release)
+
+    def test_links_references_and_copies_scaffolds_once(self):
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        skill = self.repo / ".agents/skills/review-deviations/SKILL.md"
+        self.assertEqual(os.readlink(skill), "../../../external/handbook/kit/review-deviations/SKILL.md")
+        self.assertEqual(os.readlink(self.repo / ".agents/handbook.md"), "../external/handbook/agents/handbook.md")
+        self.assertEqual(os.readlink(self.repo / ".editorconfig"), "external/handbook/kit/editorconfig/editorconfig")
+        template = self.repo / "docs/decisions/template.md"
+        self.assertFalse(template.is_symlink())
+        self.assertEqual(template.read_text(), (ROOT / "kit/decision-record/template.de.md").read_text())
+        self.assertEqual({p.name for p in (self.repo / "LICENSES").iterdir()}, self.LICENCES)
+        self.assertIn("skipped: x-device-register (does not apply)", out)  # private only; website is public
+        self.assertIn("3 linked, 1 copied, 4 licence text(s), 0 problem(s)", out)
+        template.write_text("Our own template.\n")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 linked, 0 copied, 0 licence text(s), 0 problem(s)", out)
+        self.assertIn("kept: docs/decisions/template.md", out)
+        self.assertEqual(template.read_text(), "Our own template.\n")
+        self.assertEqual(run("apply", self.repo, "--check")[0], 0)
+
+    def test_check_changes_nothing(self):
+        code, out, _ = run("apply", self.repo, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: .editorconfig: missing", out)
+        self.assertIn("would copy: docs/decisions/template.md", out)
+        self.assertIn("would copy: LICENSES/CC0-1.0.txt", out)
+        for path in (".editorconfig", ".agents", "docs", "LICENSES"):
+            self.assertFalse((self.repo / path).exists(), path)
+
+    def test_never_overwrites(self):
+        (self.repo / ".editorconfig").write_text("root = true\n")
+        (self.repo / "LICENSES").mkdir()
+        (self.repo / "LICENSES/CC0-1.0.txt").write_text("mine\n")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: .editorconfig: not a link", out)
+        self.assertEqual((self.repo / ".editorconfig").read_text(), "root = true\n")
+        self.assertEqual((self.repo / "LICENSES/CC0-1.0.txt").read_text(), "mine\n")
+        self.assertTrue((self.repo / ".agents/skills/review-deviations/SKILL.md").is_symlink())
+
+    def test_never_writes_through_a_link_out_of_the_repository(self):
+        outside = self.org.root / "outside"
+        outside.mkdir()
+        (self.repo / ".agents").symlink_to("../../outside")
+        for argv in (("apply", self.repo, "--check"), ("apply", self.repo)):
+            code, out, _ = run(*argv)
+            self.assertEqual(code, 1, out)
+            self.assertIn("problem: .agents/handbook.md: its folder resolves to a place outside the repository", out)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertIn("linked: .editorconfig", out)
+
+    def test_links_through_a_folder_link_inside_the_repository(self):
+        (self.repo / "config/agents").mkdir(parents=True)
+        (self.repo / ".agents").symlink_to("config/agents")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        core = self.repo / "config/agents/handbook.md"
+        self.assertEqual(os.readlink(core), "../../external/handbook/agents/handbook.md")
+        self.assertEqual(core.read_text(), (self.repo / "external/handbook/agents/handbook.md").read_text())
+        self.assertEqual(run("apply", self.repo, "--check")[0], 0)
+
+    def test_reports_what_cannot_be_written_and_goes_on(self):
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs/decisions").write_text("a file\n")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: docs/decisions/template.md: cannot be written", out)
+        self.assertIn("linked: .editorconfig", out)
+        self.assertIn("copied: LICENSES/CC0-1.0.txt", out)
+
+    def test_links_that_are_not_permitted_are_problems(self):
+        with mock.patch.object(Path, "symlink_to", side_effect=PermissionError(1, "Operation not permitted")):
+            code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: .editorconfig: cannot be written: Operation not permitted", out)
+        self.assertIn("copied: docs/decisions/template.md", out)
+
+    def test_kit_json_is_validated_and_unsafe_targets_refused(self):
+        self.rewrite_kit(lambda data: data["components"][0].update(delivery="copy"))
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("kit.json: components/0/delivery: 'copy' is not one of", out)
+
+        def unsafe(data):
+            data["components"][0]["delivery"] = "scaffold"
+            data["components"][0]["targets"][0]["path"] = ".git/hooks/template.md"
+            data["components"][1]["targets"][0]["path"] = "external/handbook/x"
+        self.rewrite_kit(unsafe)
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: .git/hooks/template.md: lies in .git/", out)
+        self.assertIn("problem: external/handbook/x: lies in .git/ or in the handbook folder", out)
+
+    def test_deselected_and_inapplicable_components(self):
+        declaration = self.repo / "repository.toml"
+        declaration.write_text(declaration.read_text().replace('["code", "docs"]', '["docs"]')
+                               + '\n[kit]\ndeselect = ["decision-record"]\n')
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertIn("skipped: decision-record (deselected)", out)
+        self.assertIn("skipped: editorconfig (does not apply)", out)
+        self.assertFalse((self.repo / ".editorconfig").exists())
+
+    def test_needs_a_declaration_and_a_verified_release(self):
+        (self.repo / "external/handbook/kit.json").write_text("{}\n")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1)
+        self.assertIn("kit.json: content differs from the manifest", out)
+        (self.repo / "repository.toml").unlink()
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1)
+        self.assertIn("has no repository.toml", out)
+
+    def test_own_handbook_dir_must_match_the_release(self):
+        (self.repo / "external/handbook").rename(self.repo / "handbook")
+        declaration = self.repo / "repository.toml"
+        declaration.write_text(declaration.read_text() + 'handbook_dir = "handbook/"\n')
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("handbook_dir is handbook/, but the release was built for external/handbook/", out)
+        self.assertFalse((self.repo / ".editorconfig").exists())
+        shutil.rmtree(self.repo / "handbook")
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nhandbook_dir = "handbook/"')
+        code, _, err = run("build", self.org.profile, "--out", self.repo / "handbook")
+        self.assertEqual(code, 0, err)
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(os.readlink(self.repo / ".editorconfig"), "handbook/kit/editorconfig/editorconfig")
+        self.assertEqual(json.loads((self.repo / "handbook/kit.json").read_text())["handbook_dir"], "handbook/")
+
+    def test_licence_texts_never_go_out_of_the_repository(self):
+        outside = self.org.root / "outside"
+        outside.mkdir()
+        (self.repo / "LICENSES").symlink_to("../../outside")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: LICENSES: resolves to a place outside the repository; no licence texts copied", out)
+        self.assertEqual(list(outside.iterdir()), [])
+        (self.repo / "LICENSES").unlink()
+        (self.repo / "LICENSES").mkdir()
+        (self.repo / "LICENSES/CC0-1.0.txt").symlink_to("../../../outside/planted.txt")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertFalse((outside / "planted.txt").exists())
+        self.assertNotIn("copied: LICENSES/CC0-1.0.txt", out)
+        self.assertIn("copied: LICENSES/Apache-2.0.txt", out)
+
+    def test_scaffolds_and_licences_are_created_exclusively(self):
+        (self.repo / "docs/decisions").mkdir(parents=True)
+        (self.repo / "docs/decisions/template.md").symlink_to("../../../outside-template.md")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertIn("kept: docs/decisions/template.md", out)
+        self.assertFalse((self.org.repos / "outside-template.md").exists())
+        target = self.repo / "new.md"
+        handbook.create_file(target, b"one")
+        with self.assertRaises(FileExistsError):
+            handbook.create_file(target, b"two")
+        self.assertEqual(target.read_bytes(), b"one")
+
+    def test_reserved_folders_are_judged_on_resolved_paths_and_without_case(self):
+        (self.repo / ".git").mkdir()
+        (self.repo / "docs").symlink_to(".git")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("problem: docs/decisions/template.md: lies in .git/", out)
+        self.assertFalse((self.repo / ".git/decisions").exists())
+
+        def unsafe(data):
+            data["components"][1]["targets"][0]["path"] = ".GIT/hooks/pre-commit"
+            data["components"][3]["targets"][0]["path"] = "External/Handbook/x"
+        self.rewrite_kit(unsafe)
+        code, out, _ = run("apply", self.repo)
+        self.assertIn("problem: .GIT/hooks/pre-commit: lies in .git/", out)
+        self.assertIn("problem: External/Handbook/x: lies in .git/ or in the handbook folder", out)
+        for spelling in ("./external/handbook/", "external//handbook/"):
+            declaration = self.repo / "repository.toml"
+            declaration.write_text(re.sub(r"(?m)^handbook_dir = .*\n", "", declaration.read_text())
+                                   + f'handbook_dir = "{spelling}"\n')
+            code, out, _ = run("apply", self.repo)
+            self.assertEqual(code, 1, out)
+            self.assertIn("handbook_dir: '" + spelling + "' does not match", out)
+        self.assertTrue(handbook.reserved_target("external/handbook/x", "./external//handbook/"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 # The catalogue: packs, their rule families and the areas the build writes one file for.
-# Rules themselves live in catalog/rules/<family>/<ID>.<lang>.md (rules.md of the spec).
+# Rules themselves live in catalog/rules/<family>/<ID>.<lang>.md (rules.md of the spec). The
+# catalogue's version is the file VERSION of the release.
 
-version = "0.1.0"
 languages = ["en", "de"]
 canonical = "en"
 

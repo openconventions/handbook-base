@@ -17,6 +17,38 @@ organisation builds from them (handbook, brand, design system).
 - A consumer SHOULD verify the vendored files against the manifest offline, without access to the
   source repository.
 
+## Licences
+
+A release MUST carry the licence texts of its files in `dist/LICENSES/<SPDX identifier>.txt` and a
+`dist/REUSE.toml` that gives every file of the release its copyright and licence, following the
+[REUSE specification 3.3](https://reuse.software/spec-3.3/), so that a vendored release is
+compliant on its own. A release built from a base names the base, its version and its licence in
+the copyright text (attribution), for example "Open Conventions contributors: catalogue
+openconventions/handbook-base 0.1.0, …, CC-BY-4.0, adapted by Example Co". Every licence that a
+file of the release uses has its text in the release.
+
+REUSE reads licence texts only from `LICENSES/` at the root of a project, while the release's
+`REUSE.toml` applies to the vendored folder as it is. A consuming repository that follows REUSE
+therefore keeps the licence texts of its vendored releases in its own `LICENSES/`; the handbook's
+`apply` copies the missing ones and never overwrites one, and the audit reports missing ones
+([kit](kit.md#in-the-build-and-in-repositories)).
+
+- The repository's root `REUSE.toml` MUST NOT cover the vendored release with an annotation of
+  `precedence = "aggregate"` or `"override"`: `aggregate` silently adds the repository's licence
+  to every file of the release, and `override` ignores the release's `REUSE.toml`. A pattern such
+  as `src/**` that leaves the folder out, or the default `closest`, keeps the release's data. The
+  audit warns about such an annotation.
+- `apply` never removes a licence text. When the handbook changes a licence, the old text stays
+  in `LICENSES/`, and `reuse lint` fails with an unused licence until it is removed; the audit
+  warns about texts that the vendored release does not ship and that nothing else in the
+  repository names.
+
+## Version source
+
+The version of the next release MUST come from one file `VERSION` next to the sources of the
+release; no other file repeats it. handbook-base ships its `VERSION` in `dist/`, where it is the
+catalogue's version; an organisation's handbook keeps its own `VERSION` next to `handbook.toml`.
+
 ## Versioning
 
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).

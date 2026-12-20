@@ -1,0 +1,9 @@
+# French labels of Example Co: the catalogue has none, so the organisation adds the ones it needs.
+# Missing labels fall back to English.
+short = "En bref"
+rule = "Règle"
+why = "Pourquoi"
+example = "Exemple"
+handbook = "Manuel de {organisation}"
+core_rules = "Règles essentielles"
+other_rules = "Autres règles"

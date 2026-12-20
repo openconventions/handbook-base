@@ -1,0 +1,4 @@
+# The declaration of the website repository of Example Co.
+name = "website"
+kind = ["code", "docs"]
+visibility = "public"

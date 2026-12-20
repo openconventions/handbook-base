@@ -84,7 +84,9 @@ language; a build replaces them with localised labels.
 ## Parameters
 
 A rule MAY declare parameters and use them as `{{name}}` in `title`, `short` and its body, in the
-canonical file and in translations. Only declared parameters may be used, and an unknown one is an
+canonical file and in translations. A parameter name consists of lower-case letters, digits and
+underscores and may have spaces inside the braces (`{{ name }}`); other text in double braces is
+not a parameter and stays as it is. Only declared parameters may be used, and an unknown one is an
 error; there is no other templating. A `default` MUST be one of the `enum` values if the
 parameter has any. Parameters share one namespace across the catalogue and the own rules: two
 rules that use the same name mean the same value, so they MUST declare the same `default` and
@@ -95,6 +97,9 @@ rules that use the same name mean the same value, so they MUST declare the same 
 - A translation MUST carry the same `revision` as the canonical file; a build MUST fail if it does
   not, so no translation silently describes an older meaning.
 - A missing translation falls back to English, and the build reports it.
+- An organisation MAY translate catalogue rules in its own handbook repository; an outdated one
+  falls back instead of failing the build
+  ([own languages and translations](profiles.md#own-languages-and-translations)).
 
 ## Status
 
