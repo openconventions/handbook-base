@@ -227,6 +227,18 @@ All notable changes to this repository are documented here. The format follows
 
 ### Changed
 
+- Documentation: `README.md` follows the shared outline of the Open Conventions READMEs, with the
+  facts of catalogue v0 (73 rules in English and German), the reference kit and one quick start
+  for agents and by hand; its licence section says that the kit is CC0-1.0, and the table of
+  extensions moves to `spec/README.md` ("Where to add what"), the shared parts of common to
+  `AGENTS.md`. `spec/README.md` has the sections Principles, Documents, Extension model and
+  Reference tool, like the other bases. The handbook tool is called the reference tool and the pack
+  `reference` the reference kit everywhere; `spec/profiles.md` names its section on tools "Tools"
+  (anchor `#tools`). `audit --strict` is described by what it does, without history. The adoption
+  skill maps its four jobs to its sections, calls the person who instructs the agent the operator,
+  as the glossary does, and leaves the renderer versions of the brand to `references/brand.md`.
+  `docs/reference-tool.md` lists the files `init` writes.
+
 - `tools/handbook.py` reports a release without its package `handbook_tool/`, or without
   `oc_tools.py` or `oc_release.py`, as a finding with exit code 2 and a hint to vendor it again.
 

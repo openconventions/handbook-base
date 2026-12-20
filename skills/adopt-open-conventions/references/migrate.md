@@ -66,7 +66,7 @@ WORK-3     -> retired
 
 `check . --since migration/old-ids.txt` then proves that nothing is lost: every old ID is kept,
 mapped or retired, or it is an error; every rule that no old ID leads to is noted as new, so you
-review it with the people. An old ID kept because the catalogue has a rule of that ID gets a note
+review it with the operator. An old ID kept because the catalogue has a rule of that ID gets a note
 with the catalogue rule's title: check that it is the same subject, and map it if not.
 
 ## 3. Levels and scope
@@ -74,7 +74,7 @@ with the catalogue rule's title: check that it is the same subject, and map it i
 Assign `level` and `applies_to` to every rule as [rules][levels-and-scope] says: comply or explain,
 so `SHOULD` by default, `MUST` only where not following the rule clearly causes harm that is hard
 to undo, and `applies_to` narrower than `all` only where the old text names the repositories it is
-for. List every `MUST` and every narrowed scope you are unsure about as a question for the people;
+for. List every `MUST` and every narrowed scope you are unsure about as a question for the operator;
 do not decide them silently. A rule that the catalogue applies to fewer repositories than the old
 handbook did gets a wider scope through an amendment with `widen`.
 

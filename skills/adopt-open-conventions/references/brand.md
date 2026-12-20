@@ -7,10 +7,14 @@ placement and the brand architecture), with `spec/designers.md` as the page to h
 designer. `brand.py --help` of the vendored release
 is authoritative for its options.
 
+The brand needs `rsvg-convert` of librsvg. PNG and PDF files are byte-identical only with the same
+librsvg and cairo: `external/brand-base/docs/reference-tool.md` names the versions that the dev
+shell of brand-base pins, and every release records the versions it was rendered with.
+
 ## Ask first
 
 - Who owns the artwork, and under which terms may the release be used? The brand's licence is
-  usually own terms (`LicenseRef-<Name>-Brand`), whose text and `RIGHTS.md` the people supply.
+  usually own terms (`LicenseRef-<Name>-Brand`), whose text and `RIGHTS.md` the operator supplies.
 - Which SVG sources exist: logo and symbol, each in colour, black and white? A missing logo
   variant needs a reason in `deviations`. Is the primary logo horizontal, stacked, or a mark in
   one form only, such as a crest (`--layout none`)?
@@ -65,10 +69,10 @@ cd ../handbook && python3 external/handbook-base/tools/handbook.py apply ../bran
 `--force` is needed because the folder already holds `vendir.yml` and `external/`; it adds only
 missing files. `init` writes placeholder SVGs of the required logo variants, placeholder licence
 texts, `CHANGELOG.md` with the section of `VERSION`, `.gitattributes` and a section "Commands" in
-`AGENTS.md`: replace the placeholders with the people's artwork and terms, then check again.
-`apply` runs from the handbook repository, whose vendored handbook-base holds the tool, and copies
-the licence texts of every vendored release, and those the brand keeps in its sources, such as
-`src/fonts/OFL-1.1.txt`. `init-repository` gives a folder with a licence text of its own, such as
+`AGENTS.md`: replace the placeholders with the artwork and terms the operator supplies, then check
+again. `apply` runs from the handbook repository, whose vendored handbook-base holds the tool, and
+copies the licence texts of every vendored release, and those the brand keeps in its sources, such
+as `src/fonts/OFL-1.1.txt`. `init-repository` gives a folder with a licence text of its own, such as
 `src/fonts/`, an annotation with that licence in `REUSE.toml` instead of the brand's, and asks for
 the copyright line of its files; run it after the fonts are in `src/fonts/`, or annotate them by
 hand. The release has a preview page, `preview/index.html`, to look at the built brand.

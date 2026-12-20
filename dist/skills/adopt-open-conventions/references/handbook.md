@@ -5,7 +5,7 @@ The details are in the specification of handbook-base, which every release carri
 [kit](../../../spec/kit.md); once vendored, they are in `external/handbook-base/spec/`. The
 findings and exit codes of every tool are defined in [tooling][common-tooling] of common, which
 every release carries in `spec/common/`. The commands below use `example-co` and `2026 Example Co`
-where the people's answers go.
+where the operator's answers go.
 
 ## Start the handbook repository
 
@@ -30,7 +30,7 @@ python3 external/handbook-base/tools/handbook.py build .    # writes dist/
   `.gitattributes`, which keeps LF line endings so that releases verify on every system.
 - `init` refuses a folder that is not empty; `--force` adds only the missing files.
 - For a licence that handbook-base does not ship (any `LicenseRef-…`), `init` writes a
-  placeholder into `LICENSES/`; `check` warns until the people's text replaces it.
+  placeholder into `LICENSES/`; `check` warns until the text the operator supplies replaces it.
 
 ### Without vendir
 
@@ -47,10 +47,10 @@ in `external/brand/`. To update, delete the folder and copy the new release.
 
 ## Fill in the skeleton
 
-Only with the people's answers, running `check . --json` after each change:
+Only with the operator's answers, running `check . --json` after each change:
 
 - `[params]` in `handbook.toml`: `init` lists the parameters of the chosen packs as comments with
-  their defaults; set `git_autonomy` and whatever else the people chose.
+  their defaults; set `git_autonomy` and whatever else the operator chose.
 - Own rules in `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, written in the handbook's language
   (`X-HW-1.de.md` for a German handbook); own kit components in `kit/x-<id>/`, also own checks of
   kind `check` that the audit runs in every repository; labels and translations in `locales/` and
@@ -78,9 +78,9 @@ Only with the people's answers, running `check . --json` after each change:
 - Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule
   (with `checks` for the checks whose findings about it belong to the deviation), an exception for a
   `MUST` rule (deviations), each with `rule`, `scope` and a `reason` that is not empty. An exception
-  may add what the organisation's governance asks for: `approver` (a role the people name), `risk`,
-  `mitigation`, `granted`, `expires` (the audit warns 30 days before; there is no longest duration)
-  and the rule's `revision`, so a later revision asks for a review.
+  may add what the organisation's governance asks for: `approver` (a role the operator names),
+  `risk`, `mitigation`, `granted`, `expires` (the audit warns 30 days before; there is no longest
+  duration) and the rule's `revision`, so a later revision asks for a review.
 - Every release has its section `## [<VERSION>]` in `CHANGELOG.md`; `check` reports a missing one.
 
 ### Skills for every agent
@@ -93,7 +93,7 @@ repositories. Commit the link; on Windows it needs symbolic links (below).
 
 ### The reference kit
 
-The pack `reference` adds the reference implementation as kit components (kit, "Catalogue
+The pack `reference`, the reference kit, adds optional kit components (kit, "Catalogue
 components"): `scripts/check`, a check workflow for GitHub Actions, Git hooks in `.githooks/`, a
 Nix flake with `.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, and a Renovate
 preset with the `renovate.json` that extends it. Adopt it only where the organisation uses these
@@ -124,11 +124,11 @@ python3 external/handbook-base/tools/handbook.py apply . --check
 
 `apply` links `.agents/handbook.md` and the agent skills, copies scaffolds such as the decision
 record template and the licence texts the repository lacks. Commit `dist/`, `external/` and the
-links together. Tag the release `v<VERSION>` when the people say so.
+links together. Tag the release `v<VERSION>` when the operator says so.
 
 ## Every other repository
 
-From the handbook repository, for each repository the people named:
+From the handbook repository, for each repository the operator named:
 
 ```sh
 python3 external/handbook-base/tools/handbook.py init-repository ../website \

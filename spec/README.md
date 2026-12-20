@@ -12,7 +12,17 @@ as described in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119),
 [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all
 capitals, as shown here.
 
-## Terms
+## Principles
+
+- **Comply or explain.** Every rule can be deviated from with a reason: an explanation for a
+  `SHOULD` rule, a registered exception for a `MUST` rule ([deviations](deviations.md)).
+- **Rules with reasons.** Every rule has a stable ID, a level, a revision and a reason, and may
+  have an example ([rules](rules.md)).
+- **Two audiences.** Agents read one line per rule in the agents' core; people read the full text
+  ([profiles](profiles.md#two-audiences)).
+- **Adopted, not inherited.** An organisation adopts and vendors a release of the catalogue, then
+  selects, sets and adds in its own profile; no handbook inherits from another (decision 0030 of
+  the project).
 
 The terms of every base, such as pack, profile, kit component, placement and repository kind, are
 defined once in the [glossary][glossary] of common.
@@ -36,10 +46,10 @@ Shared by every base, in the repository [common][common]:
   tools of every base.
 - [Glossary][glossary]: the terms of every base, one meaning per word.
 
+The catalogue itself: the packs and areas in [`catalog/catalog.toml`](../catalog/catalog.toml), the
+rules in [`catalog/rules/`](../catalog/rules/) and the kit components in [`kit/`](../kit/).
 Machine-readable schemas live in [`schemas/v1/`](../schemas/v1/); the manifest and findings
-schemas are those of common. The reference implementation is `tools/handbook.py`; how it behaves,
-with its command lines, limits and mechanics, is in [its documentation](../docs/reference-tool.md),
-shipped with every release. Agents that adopt Open Conventions for an organisation start with
+schemas are those of common. Agents that adopt Open Conventions for an organisation start with
 the skill [`adopt-open-conventions`](../skills/adopt-open-conventions/SKILL.md).
 
 ## Extension model
@@ -55,6 +65,30 @@ of Open Conventions, each in one registered place:
 | Own additions | [Own rules](profiles.md#own-rules), [amendments](profiles.md#amendments), [own languages and translations](profiles.md#own-languages-and-translations), own components and [replacements](kit.md#replacing-a-catalogue-component) |
 | Deviation with a reason | [Explanations and exceptions](deviations.md) |
 | A built release | The [build output](profiles.md#build-output) and [`apply`](kit.md#in-the-build-and-in-repositories) |
+
+### Where to add what
+
+Everything has a default; an organisation adds a place only when it needs it.
+
+| Extension | Where | Read |
+| --- | --- | --- |
+| More packs, parameter values (`git_autonomy`, folders) | `handbook.toml` | [profiles](profiles.md#profile-file) |
+| A stricter parameter value for one repository | `[params]` in `repository.toml` | [repository declaration](profiles.md#repository-declaration) |
+| Own titles of catalogue areas, and pages that are no rule | `[areas]`, `pages/<key>.md` | [own rules](profiles.md#own-rules), [own pages](profiles.md#own-pages) |
+| Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](profiles.md#own-rules) |
+| The organisation's details on a catalogue rule, or a wider scope of it | `amend/<ID>.<lang>.md` | [amendments](profiles.md#amendments) |
+| How the agents' core and the pages for people look (budget of the core, emojis) | `[settings]` in `handbook.toml` | [two audiences](profiles.md#two-audiences) |
+| Retired own IDs | `[[retired]]` in `handbook.toml` | [profile file](profiles.md#profile-file) |
+| Own labels, languages and translations | `locales/`, `translations/` | [own languages](profiles.md#own-languages-and-translations) |
+| Own kit components, replacing a catalogue one, leaving one out, or counting a catalogue check strictly | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](kit.md) |
+| Own checks that the audit runs in every repository, with their requirements | `kit/x-<id>/` of kind `check` | [checks](kit.md#checks) |
+| Deviations of the organisation | `exceptions.toml` | [deviations](deviations.md) |
+| Deviations of one repository | `[[explanation]]` in `repository.toml` | [explanations](deviations.md#explanations) |
+
+## Reference tool
+
+The reference tool is `tools/handbook.py`; how it behaves, with its command lines, limits and
+mechanics, is in [its documentation](../docs/reference-tool.md), shipped with every release.
 
 [common]: https://github.com/openconventions/common
 [releases]: ../external/common/spec/releases.md

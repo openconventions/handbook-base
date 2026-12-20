@@ -90,7 +90,7 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   in later versions once the organisation updates. Not following one is a deviation.
 - The packs of the catalogue and their families are listed in
   [`catalog/catalog.toml`](../catalog/catalog.toml). The pack `reference` has no rules: it holds
-  the [kit components](kit.md#catalogue-components) of the reference implementation, which an
+  the [kit components](kit.md#catalogue-components) of the reference kit, which an
   organisation adopts on purpose (decision 0029 of the project).
 
 ## Own rules
@@ -272,7 +272,7 @@ The build:
 ## Consuming repositories
 
 A repository of the organisation SHOULD pin a version of the handbook release and point people and
-agents to it (rule `AGT-3`). The reference implementation does this by vendoring the release into
+agents to it (rule `AGT-3`). The reference tool does this by vendoring the release into
 the parameter `handbook_dir` of `AGT-3` (default `external/handbook/`), linking or copying its
 agents' core to
 `.agents/handbook.md`, and starting `AGENTS.md` with an instruction to read it. Repository-level
@@ -345,7 +345,7 @@ operator (the person who instructs the agent or does the work) first, then the r
 deviation: a repository can only leave a `SHOULD` rule with an explanation and a `MUST` rule with
 an exception registered in the organisation's handbook.
 
-## Reference implementation
+## Tools
 
 A tool for handbooks offers the commands of [tooling][common-tooling]: `init` writes a new handbook
 repository that passes `check` and `build` once handbook-base is vendored, `check` validates the
@@ -358,7 +358,7 @@ and a major version whose changelog section has no `### Migration`. `audit` repo
 [deviations](deviations.md#audit-and-conformance-report) says, and `apply` delivers the
 [kit](kit.md#in-the-build-and-in-repositories) into a repository.
 
-The reference implementation is `tools/handbook.py` of handbook-base, which every release of it and
+The reference tool is `tools/handbook.py` of handbook-base, which every release of it and
 every handbook release built from it ships; its command lines, options and behaviour are in
 [its documentation](../docs/reference-tool.md).
 

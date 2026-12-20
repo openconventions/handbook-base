@@ -173,7 +173,7 @@ directory, a small environment without the auditor's secrets, a search path of o
 folders outside the repository, a Python check isolated from the repository's and the user's
 modules, and limits on the time it runs and the output the audit reads. A check therefore never
 runs commands by a relative path: its working directory is untrusted input. The environment and the
-limits of the reference implementation are in [its documentation](../docs/reference-tool.md#checks).
+limits of the reference tool are in [its documentation](../docs/reference-tool.md#checks).
 
 Each finding of a check names the check and starts its `where` with the repository. A check that
 cannot be started, runs out of time, exits with 2, prints more than the audit reads or anything but
@@ -265,8 +265,9 @@ repository, a licence that lets them belong to it is the practical choice.
 ## Catalogue components
 
 The components of the packs `core` and `software` apply wherever their scope covers a repository;
-the pack `reference` holds the reference implementation and applies only when an organisation adopts
-it. No rule requires a component (decision 0005 of the project).
+the pack `reference`, the reference kit, holds optional components for Nix, Git hooks, GitHub
+Actions, Renovate and Claude Code and applies only when an organisation adopts it. No rule requires
+a component (decision 0005 of the project).
 
 | Component | Kind | Delivery | Licence | Implements |
 | --- | --- | --- | --- | --- |

@@ -45,7 +45,7 @@ description = "Every field: decisions and minutes, roles instead of names, hand-
 families = ["GOV"]
 
 [packs.reference]
-description = "Optional files of the reference implementation: Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code."
+description = "The reference kit: optional files for a Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code."
 families = []
 
 [packs.publishing]

@@ -119,11 +119,10 @@ The audit:
 - SHOULD produce a conformance report with every release of the handbook: the catalogue version,
   the packs, every deviation with its reason, and the exceptions with their expiry.
 
-The audit also audits the repositories it is given ([reference
-implementation](profiles.md#reference-implementation)). It takes the profile folder, or a built
-handbook release such as the one vendored in a repository: a repository then audits itself with the
-tool its release ships, and only the exceptions whose scope covers it count. It takes each
-repository's name, repository kinds and visibility from its
+The audit also audits the repositories it is given ([what a tool offers](profiles.md#tools)). It
+takes the profile folder, or a built handbook release such as the one vendored in a repository: a
+repository then audits itself with the tool its release ships, and only the exceptions whose scope
+covers it count. It takes each repository's name, repository kinds and visibility from its
 [declaration](profiles.md#repository-declaration), reads the explanations in it, checks that it pins
 a handbook release that verifies against its manifest (rule `AGT-3`), checks the links of the [kit
 components](kit.md) that apply to it and runs the [checks](kit.md#checks) of its own handbook
@@ -171,13 +170,12 @@ which says the repositories given are all of the organisation's, it is a warning
 that `vendir.yml` vendors from a folder of this machine (`directory:`), like every other release so
 vendored, is a note too: switch it to a Git tag before merging; it needs no explanation of CODE-8.
 The conformance report lists notes in a section of their own, after the findings.
-`audit --strict` restores the errors of the audit before it became advisory, for an organisation
-that wants a hard gate in its continuous
-integration: the unknown rule ID, the empty reason, the missing, foreign or differing release, the
-invalid `repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter and the
-other value of one without `order`, the broken link, the kit target outside the repository, the
-check that could not run or misbehaved and the errors of a check that implements no rule; the other
-warnings stay warnings.
+`audit --strict` makes the following warnings errors, for a hard gate in continuous integration:
+the unknown rule ID, the empty reason, the missing, foreign or differing release, the invalid
+`repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter and the other value
+of one without `order`, the broken link, the kit target outside the repository, the check that could
+not run or misbehaved and the errors of a check that implements no rule; the other warnings stay
+warnings.
 
 ### Threat model
 

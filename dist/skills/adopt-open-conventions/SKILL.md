@@ -9,33 +9,41 @@ license: CC-BY-4.0
 Open Conventions has three bases. Each ships a release (`dist/`) that an organisation vendors
 and builds its own release from: a **handbook** of rules for people and agents, a **brand**
 (logos, icons, colours, fonts) and a **design system** (tokens for products). Every repository of
-the organisation then vendors the organisation's releases. You make the choices with the people;
-the tools prove the result. The terms are defined in the [glossary][common-glossary]; use
-them as defined there (placement, repository kind, kit component, asset kind …).
+the organisation then vendors the organisation's releases. You make the choices with the operator,
+the person who instructs you; the tools prove the result. The terms are defined in the
+[glossary][common-glossary]; use them as defined there (operator, placement, repository kind, kit
+component, asset kind …).
 
 Use this skill for four jobs: **adopt** (nothing exists yet), **migrate** (the organisation has a
 handbook of its own and moves it onto the bases: follow
 [references/migrate.md](references/migrate.md) as well), **update** (a vendored release has a new
 version) and **check** (run the checks and the audit, fix the findings).
 
+| Job | Sections |
+| --- | --- |
+| Adopt | Steps 1 to 3 |
+| Migrate | Steps 1 to 3, and [references/migrate.md](references/migrate.md) |
+| Update | "Update a vendored release" |
+| Check | "Read the findings" and "Definition of done" |
+
 ## Requirements
 
 - Python 3.11 or later with `jsonschema` 4.18 or later, for every base.
-- The brand: `rsvg-convert` of librsvg. PNG and PDF files are byte-identical only with the same
-  librsvg and cairo; the reference is librsvg 2.63.4 with cairo 1.18.6, and the release records
-  the versions it was rendered with.
+- The brand: `rsvg-convert` of librsvg, in the versions [references/brand.md](references/brand.md)
+  names.
 - The design system: Node.js 20.12 or later with npm, for the pinned Terrazzo; `ds.py install`
-  is the only step that needs network.
+  is the only step that needs network ([references/design-system.md](references/design-system.md)).
 - Optional: [vendir](https://carvel.dev/vendir/) to vendor releases (without it, see
   [references/handbook.md](references/handbook.md#without-vendir)), and `reuse` for `reuse lint`.
 
 ## Ground rules
 
-- Ask before you write anything (step 2). Owner facts and legal choices belong to the people:
-  never invent the organisation's name, licence, copyright holder, approvers or deviations.
+- Ask before you write anything (step 2). Owner facts and legal choices are the organisation's:
+  take them from the operator and never invent the organisation's name, licence, copyright holder,
+  approvers or deviations.
 - Never edit files in `external/` or `dist/`: they are vendored or generated. Fix the sources.
 - The tools never replace a file; `init --force` only adds missing ones. Do the same by hand.
-- Commit, push or publish only as far as the people allow; once the handbook exists, its rule
+- Commit, push or publish only as far as the operator allows; once the handbook exists, its rule
   `AGT-4` and parameter `git_autonomy` say how far.
 - Run every tool with `--json` and work from its findings (see "Read the findings").
 - Keep scratch copies, such as a release you start from, in a temporary folder of your system or
@@ -60,7 +68,7 @@ version) and **check** (run the checks and the audit, fix the findings).
    product uses them, embedded otherwise. A design system moves from embedded to separate when a
    second product needs it, and the brand follows when another product uses it too.
 
-## 2. Ask the people
+## 2. Ask the operator
 
 Ask in one batch, explain each choice and give your recommendation; settle technical details
 yourself.
@@ -69,9 +77,9 @@ yourself.
 | --- | --- |
 | Name of the organisation, and the owner of its repositories on the Git host | `init --name`, `--release <owner>/handbook` |
 | Language of the handbook (BCP 47, such as `en` or `de`); own rules are written in it | `--language` |
-| Licence of the organisation's own texts and the copyright holder. A legal choice: for example `CC-BY-4.0` (shareable with attribution, like the catalogue), `CC0-1.0`, or `LicenseRef-<Name>` for own terms such as "all rights reserved", whose text the people supply | `--licence`, `--copyright` |
+| Licence of the organisation's own texts and the copyright holder. A legal choice: for example `CC-BY-4.0` (shareable with attribution, like the catalogue), `CC0-1.0`, or `LicenseRef-<Name>` for own terms such as "all rights reserved", whose text the operator supplies | `--licence`, `--copyright` |
 | Packs beyond `core`, such as `software` for repositories with code, `governance` and `publishing` for every field (list in `catalog/catalog.toml` of handbook-base) | `--packs` |
-| Whether the organisation uses the reference implementation (Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code); recommend it only where the organisation already uses or wants these tools | pack `reference`, see [references/handbook.md](references/handbook.md#the-reference-kit) |
+| Whether the organisation uses the reference kit (Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code); recommend it only where the organisation already uses or wants these tools | pack `reference`, see [references/handbook.md](references/handbook.md#the-reference-kit) |
 | Language of prose, commits and pull requests, if it differs from the handbook language; when emojis are welcome on pages for people | `params.prose_language`, `params.emoji_style` |
 | How far agents may go in Git: `propose`, `edit`, `local` (default), `branch` or `merge`; recommend `edit` to an organisation without Git experience, where people review and commit every change | `params.git_autonomy` |
 | Which repositories follow the handbook, each with its repository kinds (`code`, `docs`, `assets`, `data`, `infra`), its visibility (`private` or `public`) and the licence of its own files | `init-repository --kind --visibility --licence --copyright` |
@@ -92,9 +100,9 @@ Follow the reference of each base in this order, each with its exact commands:
 3. [references/design-system.md](references/design-system.md), if it has a design system.
 
 Fill in what the skeletons leave open (parameters, own rules, deviations, artwork) only with the
-people's answers, and run the checks after each change. Give every rule its level and scope as
+operator's answers, and run the checks after each change. Give every rule its level and scope as
 [levels and scope][levels-and-scope] says: `SHOULD` and `all` by default, `MUST` or a narrower
-scope only where the people confirm it.
+scope only where the operator confirms it.
 
 ## Read the findings
 
@@ -103,8 +111,8 @@ in [tooling][common-tooling], the only place that defines them.
 
 1. Fix every `error`. Its `hint` names the file and the field; change that, never the vendored
    release, and run the command again until `ok` is `true`.
-2. Look at every `warning`: fix it, or tell the people why it stays (for example a placeholder
-   licence text until they deliver the terms).
+2. Look at every `warning`: fix it, or tell the operator why it stays (for example a placeholder
+   licence text until the terms are delivered).
 3. `note` is information, such as a language fallback or a file written.
 4. A usage error: correct the command line from the hint, or provide what is missing (Python with
    `jsonschema`, a vendored release, network for `ds.py install`).
@@ -131,10 +139,10 @@ system that reads it.
    `CHANGELOG.md`, with `### Migration` for a major version.
 4. Run `check --json`, then `build --since <previous dist>`: it reports rules, areas, kit
    components (and in the design system, tokens) that are gone without a major version, and it
-   lists the new rules. Review each new rule with the people, repository by repository: follow
+   lists the new rules. Review each new rule with the operator, repository by repository: follow
    it, or record an explanation or exception.
 5. Exceptions and explanations for a rule with a new revision need a review (a warning; they still
-   count): record the new revision once the people confirm them.
+   count): record the new revision once the operator confirms them.
 6. Run `apply` and the `audit`, fix the findings, and let the repositories update their vendored
    copy the same way.
 
@@ -146,11 +154,11 @@ pull request ([references/handbook.md](references/handbook.md#update-bots-and-th
 - `check --json` of every tool reports `ok: true`; `build` passes and `build --check` is up to
   date.
 - `apply --check` passes in every repository that follows the handbook.
-- `audit --json` over the handbook repository and every repository reports `ok: true`; the people
-  know every remaining warning and agreed with it.
+- `audit --json` over the handbook repository and every repository reports `ok: true`; the operator
+  knows every remaining warning and agreed with it.
 - `reuse lint` passes in every repository that follows REUSE.
-- Placeholders (licence texts, artwork, approvers) are replaced or listed as open for the people.
-- Your report to the people names what they decided, what is still open and the commands that
+- Placeholders (licence texts, artwork, approvers) are replaced or listed as open for the operator.
+- Your report to the operator names what was decided, what is still open and the commands that
   prove the result.
 
 [common-glossary]: ../../spec/common/glossary.md

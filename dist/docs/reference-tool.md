@@ -1,6 +1,6 @@
 # The reference tool: handbook.py
 
-`tools/handbook.py` is the reference implementation of the handbook specification: every release
+`tools/handbook.py` is the reference tool of the handbook specification: every release
 of handbook-base and every handbook release built from it ships it. This document describes how
 it behaves. What a handbook, a repository and a conforming tool must do is in the
 [specification](../spec/README.md); another implementation may differ wherever this document goes
@@ -41,7 +41,7 @@ python3 external/handbook-base/tools/handbook.py build . --since ../handbook-1.3
 python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --markdown conformance.md
 python3 external/handbook-base/tools/handbook.py audit . ../website --json --report audit.json
 python3 external/handbook-base/tools/handbook.py audit . ../website --network   # also checks that need it
-python3 external/handbook-base/tools/handbook.py audit . ../website --strict    # a hard gate, as before
+python3 external/handbook-base/tools/handbook.py audit . ../website --strict    # a hard gate: listed warnings become errors
 python3 external/handbook-base/tools/handbook.py init-repository ../website --kind code,docs \
   --visibility public --source dist --licence Apache-2.0 --copyright "2026 Example Co"
 python3 external/handbook-base/tools/handbook.py apply ../website
@@ -56,17 +56,23 @@ text; the audit's report files are written all the same.
 
 ## init
 
-`init` writes a new handbook repository: `handbook.toml` with the given name, language, packs,
-licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs as
-comments, `repository.toml` with the repository's name from `--repository`, else from the Git remote
-`origin`, else from the folder of the main working tree (never from a linked worktree's folder),
-else from the folder, `VERSION` 0.1.0, `CHANGELOG.md` with its section, a commented
-`exceptions.toml`, `AGENTS.md` with its commands and where deviations are, `README.md`,
-`.gitattributes` (LF line endings, see
-[releases](../spec/common/releases.md#line-endings-and-executable-files)), `REUSE.toml`
-and the licence texts in `LICENSES/`, and a `vendir.yml` that vendors handbook-base into
-`external/handbook-base/`, from Git (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's
-own release) or from a folder (`--source <path to dist/>`).
+`init` writes a new handbook repository:
+
+- `handbook.toml` with the given name, language, packs, licence, copyright and release name
+  (default `<name>/handbook`), and the parameters of the packs as comments;
+- `repository.toml` with the repository's name: from `--repository`, else from the Git remote
+  `origin`, else from the folder of the main working tree (never from a linked worktree's folder),
+  else from the folder;
+- `VERSION` 0.1.0, `CHANGELOG.md` with its section and a commented `exceptions.toml`;
+- `AGENTS.md` with its commands and where deviations are, and `README.md`;
+- `.gitattributes` (LF line endings, see
+  [releases](../spec/common/releases.md#line-endings-and-executable-files)), `REUSE.toml`
+  and the licence texts in `LICENSES/`;
+- a `vendir.yml` that vendors handbook-base into `external/handbook-base/`, from Git
+  (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's own release) or from a folder
+  (`--source <path to dist/>`).
+
+How it writes them:
 
 - A folder is named relative to the repository, so both can move together, unless they share only
   the root or the home folder, as with a temporary copy: then the path is absolute and marked as
@@ -109,7 +115,7 @@ release, and a line that says the repository's deviations are in `repository.tom
 
 ## check and build
 
-`check` validates what [profiles](../spec/profiles.md#reference-implementation) lists; `build` runs
+`check` validates what [profiles](../spec/profiles.md#tools) lists; `build` runs
 the same checks first, stops on an error and writes to `dist/` next to `handbook.toml` unless
 `--out` names another folder. `build --check` rebuilds and compares with `dist/`.
 
@@ -167,10 +173,10 @@ component and keep a file of your own.
 
 `audit` takes the profile folder or a built handbook release, then the repositories. It prints the
 conformance report of [deviations](../spec/deviations.md#audit-and-conformance-report) in
-Markdown, writes it with `--markdown FILE` and as JSON with `--report FILE`; `--strict` restores the
-errors of the audit before it became advisory, `--all` says that the repositories given are all of
-the organisation's, `--network` also runs the checks that need the network and `--no-checks` runs
-none.
+Markdown, writes it with `--markdown FILE` and as JSON with `--report FILE`; `--strict` makes the
+warnings that [deviations](../spec/deviations.md#audit-and-conformance-report) lists errors, for a
+hard gate, `--all` says that the repositories given are all of the organisation's, `--network` also
+runs the checks that need the network and `--no-checks` runs none.
 
 The findings object and the JSON report keep the English text of every finding; the Markdown
 conformance report shows the audit's findings and their hints in the handbook's language (labels

@@ -1,7 +1,8 @@
 # AGENTS.md – handbook-base
 
 This repository is part of Open Conventions, a public, neutral standard. It defines the handbook
-format and catalogue that organisations inherit.
+format and catalogue that organisations adopt: they vendor a release and build their own handbook
+from it.
 
 ## Commands
 
@@ -15,7 +16,7 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   the result.
 - `python3 tools/handbook.py init|init-repository|check|build|audit|apply [--json]` – the handbook
   tool; see [docs/reference-tool.md](docs/reference-tool.md),
-  [spec/profiles.md](spec/profiles.md#reference-implementation) and [tooling][common-tooling] of
+  [spec/profiles.md](spec/profiles.md#tools) and [tooling][common-tooling] of
   common. Every error it reports carries a hint how to fix it; the tests fail on one without.
   `tools/handbook.py` is the entry point; the code is in the package `tools/handbook_tool/` (the
   modules are listed in the reference documentation).
@@ -25,6 +26,18 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   `../common/dist` only while `vendir.yml` names that directory, not once the source is a git tag.
 - `skills/adopt-open-conventions/` – the adoption skill for agents, shipped in `dist/`; keep it
   in step with the tools and the specification of every base.
+
+## Shared parts
+
+The release library `oc_release.py`, the code the tools share `oc_tools.py`, the manifest and
+findings schemas and the specifications shared by every base live in [common][common]. This
+repository vendors its release with vendir into `external/common/` (`vendir sync`), and
+`scripts/check` verifies it against its manifest and, while `vendir.yml` names the directory
+`../common/dist`, against that folder. After the first release of common, the source becomes a
+`git` source pinned to a tag `vX.Y.Z`, and the comparison with the folder ends. Every release of
+handbook-base ships `tools/oc_release.py` and `tools/oc_tools.py`, the schemas of common in
+`schemas/common/v1/` and its specification in `spec/common/`, so a vendored handbook-base needs
+nothing else and its hints and the adoption skill point into it.
 
 ## Hard rules
 
@@ -44,4 +57,5 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
 - Every change goes into `CHANGELOG.md` under "Unreleased".
 - Commit, push, tag and publish only on the operator's explicit instruction.
 
-[common-tooling]: https://github.com/openconventions/common/blob/main/spec/tooling.md
+[common]: https://github.com/openconventions/common
+[common-tooling]: external/common/spec/tooling.md
