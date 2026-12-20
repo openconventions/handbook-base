@@ -389,3 +389,11 @@ All notable changes to this repository are documented here. The format follows
   of another name, one whose files differ from the auditor's own release of the same name and
   version, and a handbook folder that is a symbolic link or lies outside the repository are errors;
   `init-repository` writes `handbook_dir` whenever it is not `external/handbook/`.
+- From the organisations that moved: the marker of an amendment with `applies_to` names the kind and
+  visibility as such ("for repositories of kind infra", labels `amendment_scope_kind`,
+  `amendment_scope_visibility`, `amendment_scope_both`); an amendment may carry a `short` of at
+  most 120 characters, which the agents' core shows after the rule's short text (label
+  `amendment_short`), so a stricter `MUST` rule is visible there; the audit notes a handbook release
+  that `vendir.yml` vendors from a folder of this machine ("switch to a Git tag before merging"),
+  which needs no explanation of CODE-8; a `name` that differs only from the folder's name, without
+  a Git remote, is a note.

@@ -5,6 +5,7 @@ release does not verify or a parameter is looser than the handbook's, and audit 
 finding as before; light exceptions without a maximum duration; reasons that only must not be empty."""
 
 import json
+import subprocess
 import tomllib
 import unittest
 from unittest import mock
@@ -35,9 +36,9 @@ class AmendmentTest(unittest.TestCase):
                        'Repository selbst.\n\n### Gültige Scopes\n\n`api`, `web`.\n')
         dist, _ = self.build()
         git = (dist / "agents/git.md").read_text()
-        self.assertIn("**Ergänzung von Example Co für code; public:**\n\n- Der Scope nennt die App.", git)
+        self.assertIn("**Ergänzung von Example Co für Repositorys der Art code und der Sichtbarkeit public:**\n\n- Der Scope nennt die App.", git)
         self.assertIn("\n#### Gültige Scopes\n", git)  # below the rule's Rule section, one level deeper
-        self.assertIn(" *(Ergänzung von Example Co für code; public: siehe `external/handbook/agents/git.md`)*\n",
+        self.assertIn(" *(Ergänzung von Example Co für Repositorys der Art code und der Sichtbarkeit public: siehe `external/handbook/agents/git.md`)*\n",
                       (dist / "agents/handbook.md").read_text())
         rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
         [amendment] = rules["GIT-1"]["amendments"]
@@ -53,7 +54,7 @@ class AmendmentTest(unittest.TestCase):
         dist, _ = self.build()
         rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
         self.assertEqual(rules["CODE-4"]["applies_to"], {"kind": ["code", "infra"], "visibility": ["all"]})
-        self.assertIn("**Ergänzung von Example Co für infra:** Auch Ansible-Rollen", (dist / "docs/code.md").read_text())
+        self.assertIn("**Ergänzung von Example Co für Repositorys der Art infra:** Auch Ansible-Rollen", (dist / "docs/code.md").read_text())
 
     def test_the_text_falls_back_like_an_own_rule(self):
         self.org.path("amend/DEP-1.de.md").unlink()
@@ -68,6 +69,21 @@ class AmendmentTest(unittest.TestCase):
         self.assertEqual(run("build", self.org.profile, "--out", dist)[0], 0)
         self.assertIn("Example Co bündelt die CMS-Updates.", (dist / "agents/dependencies.md").read_text())
         self.assertNotIn("groups the CMS", (dist / "agents/dependencies.md").read_text())
+
+    def test_a_short_shows_in_the_core(self):
+        self.org.write("amend/AGT-4.de.md", '+++\nrule = "AGT-4"\nshort = "Nie Produktionsdaten anfassen."\n+++\n')
+        dist, _ = self.build()
+        core = (dist / "agents/handbook.md").read_text()
+        line = next(line for line in core.splitlines() if line.startswith("- **AGT-4**"))
+        self.assertIn(". Example Co: Nie Produktionsdaten anfassen. *(Ergänzung von Example Co: siehe "
+                      "`external/handbook/agents/agents.md`)*", line)
+        self.assertIn("**Ergänzung von Example Co:** Nie Produktionsdaten anfassen.", (dist / "agents/agents.md").read_text())
+        rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
+        self.assertEqual(rules["AGT-4"]["amendments"][0]["short"], "Nie Produktionsdaten anfassen.")
+        self.org.write("amend/AGT-4.de.md", '+++\nrule = "AGT-4"\nshort = "%s"\n+++\n' % ("x" * 121))
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 1, out)
+        self.assertIn("amend/AGT-4.de.md: short:", out)
 
     def test_an_amendment_is_no_deviation(self):
         dist, _ = self.build()
@@ -455,8 +471,14 @@ class HonestMistakesTest(unittest.TestCase):
         self.assertEqual(sorted(f[1] for f in findings if "declares the name deploy-bot too" in f[2]),
                          ["deploy-bot/repository.toml", "website/repository.toml"])
         (other / "repository.toml").write_text('name = "web"\nkind = ["code"]\nvisibility = "public"\n')
+        code, out, _ = run("audit", self.org.profile, other, "--today", "2026-02-15", "--no-checks", "--json")
+        self.assertIn(("note", "website/repository.toml", "declares the name web, but the folder name says website"),
+                      [(f["level"], f["where"], f["message"]) for f in json.loads(out)["findings"]])  # no remote: a note
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        subprocess.run(["git", "-C", str(other), "remote", "add", "origin", "https://git.example.com/example-co/website.git"],
+                       check=True)
         code, findings = self.audit(other)
-        self.assertIn(("warning", "website/repository.toml", "declares the name web, but the folder name says "
+        self.assertIn(("warning", "website/repository.toml", "declares the name web, but the Git remote origin says "
                        "website"), findings)
 
     def test_a_value_outside_an_ordered_parameter_and_an_unreadable_declaration_are_errors(self):
@@ -476,6 +498,22 @@ class HonestMistakesTest(unittest.TestCase):
         code, findings = self.audit()
         self.assertEqual(code, 1, findings)
         self.assertIn(("error", "deploy-bot", "pins example-co/handbook, not example-co/rules"), findings)
+
+    def test_a_local_vendir_source_is_a_note(self):
+        (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
+                                              '  - path: external\n    contents:\n      - path: handbook\n'
+                                              '        directory:\n          path: ../../handbook/dist\n')
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
+        self.assertIn(("note", "deploy-bot/vendir.yml", "vendors the handbook release into external/handbook/ from a "
+                       "folder of this machine (directory:); switch to a Git tag before merging"),
+                      [(f["level"], f["where"], f["message"]) for f in json.loads(out)["findings"]])
+        (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
+                                              '  - path: external\n    contents:\n      - path: handbook\n'
+                                              '        git:\n          url: https://git.example.com/h\n'
+                                              '          ref: v1.0.0\n      - path: other\n        directory:\n'
+                                              '          path: ../x\n')
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
+        self.assertFalse([f for f in json.loads(out)["findings"] if f["where"].endswith("vendir.yml")])
 
     def test_a_linked_handbook_folder_is_an_error(self):
         elsewhere = self.org.root / "elsewhere"

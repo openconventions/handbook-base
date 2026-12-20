@@ -149,22 +149,24 @@ announced to become `MUST`, or for another revision of its rule, an exception th
 granted or expires within 30 days, entries given for an older revision of their rule, a missing,
 handbook release of another version, a missing `repository.toml` or one that parses but is invalid
 (the audit goes on with its name, parameters and explanations, else the folder name), a `name` that
-differs from the one the Git remote or the folder gives, the deselection of a check that is the only
-check of a `MUST` rule, a `handbook_dir` that differs from the handbook's, a parameter that no rule
-declares, outside its allowed values or another value of a parameter without `order`, a missing,
-wrong or broken link to a kit component, a kit target outside the repository, a licence text that
-the repository's `LICENSES/` lacks, an explanation of a `MUST` rule that an exception already
-covers, a check about other rules that could not run or misbehaved (a note where the repository
-explains every rule it checks), the errors of a check that implements no rule, and the warnings of a
-check. An entry of `exceptions.toml` that matches none of the audited repositories is a note, since
-not every repository need be audited at once; with `audit --all`, which says the repositories given
-are all of the organisation's, it is a warning. `audit --strict` restores the errors of the audit
-before it became advisory, for an organisation that wants a hard gate in its continuous integration:
-the unknown rule ID, the empty reason, the missing, foreign or differing release, the invalid
-`repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter and the other value
-of one without `order`, the broken link, the kit target outside the repository, the check that could
-not run or misbehaved and the errors of a check that implements no rule; the other warnings stay
-warnings.
+differs from the one of the Git remote `origin` (a note where only the folder gives one), the
+deselection of a check that is the only check of a `MUST` rule, a `handbook_dir` that differs from
+the handbook's, a parameter that no rule declares, outside its allowed values or another value of a
+parameter without `order`, a missing, wrong or broken link to a kit component, a kit target outside
+the repository, a licence text that the repository's `LICENSES/` lacks, an explanation of a `MUST`
+rule that an exception already covers, a check about other rules that could not run or misbehaved (a
+note where the repository explains every rule it checks), the errors of a check that implements no
+rule, and the warnings of a check. An entry of `exceptions.toml` that matches none of the audited
+repositories is a note, since not every repository need be audited at once; with `audit --all`,
+which says the repositories given are all of the organisation's, it is a warning. A handbook release
+that `vendir.yml` vendors from a folder of this machine (`directory:`) is a note too: switch it to a
+Git tag before merging; it needs no explanation of CODE-8. `audit --strict` restores the errors of
+the audit before it became advisory, for an organisation that wants a hard gate in its continuous
+integration: the unknown rule ID, the empty reason, the missing, foreign or differing release, the
+invalid `repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter and the
+other value of one without `order`, the broken link, the kit target outside the repository, the
+check that could not run or misbehaved and the errors of a check that implements no rule; the other
+warnings stay warnings.
 
 ### Threat model
 

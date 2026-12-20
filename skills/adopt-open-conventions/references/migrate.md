@@ -137,11 +137,11 @@ old place.
 While neither the bases nor the organisation's new handbook release are tagged yet, the move works
 on branches with local sources: `vendir.yml` of the handbook repository vendors the bases from a
 folder, and the other repositories vendor the new handbook release from the handbook branch's
-`dist/`. Record that as a deviation of CODE-8 in each `repository.toml` and keep the Git source as a
-comment in `vendir.yml`. The order that keeps `main` working: merge and tag the handbook, then in
-every other repository switch `vendir.yml` to that tag, run `vendir sync`, remove the deviation and
-merge. A worktree path as a source disappears with the worktree, so never merge a repository that
-still vendors from one.
+`dist/`. Keep the Git source as a comment in `vendir.yml`; the audit notes every local source
+("switch to a Git tag before merging"), so an explanation of CODE-8 for it is no longer needed. The
+order that keeps `main` working: merge and tag the handbook, then in every other repository switch
+`vendir.yml` to that tag, run `vendir sync` and merge. A worktree path as a source disappears with
+the worktree, so never merge a repository that still vendors from one.
 
 [common-glossary]: ../../../external/common/spec/glossary.md
 [kit]: ../../../spec/kit.md

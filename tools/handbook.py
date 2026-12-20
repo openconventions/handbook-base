@@ -1289,7 +1289,7 @@ class Handbook:
                         f'Set rule = "{match["id"]}" in the front matter of {where}, or rename the file.')
                 continue
             found.setdefault(match["id"], {})[match["lang"]] = (where, meta, body)
-            self.amendment_texts.append((where, body))
+            self.amendment_texts.append((where, "\n".join([str(meta.get("short", "")), body])))
         for rule_id, files in found.items():
             first = next(iter(files.values()))[0]
             rule = self.rules.get(rule_id)
@@ -1313,12 +1313,12 @@ class Handbook:
             if lang != language:
                 f.note(where, f"no '{language}' text of the amendment of {rule_id}, using '{lang}'")
             for other, (path, other_meta, other_body) in files.items():
-                extra = sorted(set(other_meta) - {"rule"})
+                extra = sorted(set(other_meta) - {"rule", "short"})
                 if other != lang and extra:
                     f.error(path, f"{', '.join(extra)}: only the canonical file of an amendment, {where}, says where "
                             "it applies", f"Remove {', '.join(extra)} from the front matter of {path}; the file in the "
                             "handbook's language carries them.")
-                if not other_body and (other != lang or "widen" not in meta):
+                if not other_body and not other_meta.get("short") and (other != lang or "widen" not in meta):
                     f.error(path, "has no text below its front matter",
                             f"Write the addition to {rule_id} below the front matter of {path}, or remove the file"
                             + (" (an amendment without text only widens where the rule applies, with widen)."
@@ -1326,7 +1326,7 @@ class Handbook:
             if "widen" in meta and not self._widen(rule, meta["widen"], where):
                 continue
             scope = meta.get("applies_to")
-            if scope and body:
+            if scope and (body or meta.get("short")):
                 own = rule.meta["applies_to"]
                 outside = {key: [value for value in scope[key] if "all" not in own[key] and value not in own[key]]
                            for key in ("kind", "visibility")}
@@ -1338,11 +1338,15 @@ class Handbook:
                             f"({'; '.join(', '.join(own[key]) for key in ('kind', 'visibility'))}), or widen the "
                             "rule with widen.")
                     continue
-            if body and rule.level == "MUST":
+            short = (meta.get("short") or "").strip()
+            if "short" in meta and not short:
+                f.error(where, "short is empty", f"Write in short of {where} the addition in one line, or leave it out.")
+            if (body or short) and rule.level == "MUST":
                 f.note(where, f"{rule_id} is a MUST rule: its amendment may only add obligations; loosening the "
                        "rule needs an exception in exceptions.toml")
             self.amendments[rule_id] = {"file": where, "language": lang, "text": body,
-                                        **({"applies_to": scope} if scope and body else {})}
+                                        **({"short": short} if short else {}),
+                                        **({"applies_to": scope} if scope and (body or short) else {})}
 
     def _widen(self, rule, wider, where):
         """widen of an amendment: the rule then applies to more repositories, never to fewer. Returns
@@ -1811,19 +1815,22 @@ class Handbook:
     def amendment_label(self, amendment, key, **values):
         """The label of an amendment (key amendment, or amended_mark with its path), naming the kinds and
         visibility its text is for when it says so."""
-        scope = amendment.get("applies_to")
-        limits = [values for values in (scope["kind"], scope["visibility"]) if values != ["all"]] if scope else []
-        if limits:
+        scope = amendment.get("applies_to") or {"kind": ["all"], "visibility": ["all"]}
+        kinds, visibility = (", ".join(scope[key]) if scope[key] != ["all"] else None for key in ("kind", "visibility"))
+        if kinds or visibility:  # "for repositories of kind infra", never mistaken for a repository's name
+            which = ("amendment_scope_both" if kinds and visibility else
+                     "amendment_scope_kind" if kinds else "amendment_scope_visibility")
             return self.text(f"{key}_for", organisation=self.organisation,
-                             scope="; ".join(", ".join(values) for values in limits), **values)
+                             scope=self.text(which, kinds=kinds or "", visibility=visibility or ""), **values)
         return self.text(key, organisation=self.organisation, **values)
 
     def render_amendment(self, rule, depth):
         """The blocks of the organisation's amendment of a rule, below its Rule section."""
         amendment = self.amendments.get(rule.id)
-        if not amendment or not amendment["text"]:
+        if not amendment or not (amendment["text"] or amendment.get("short")):
             return []
-        label, text = f"**{self.amendment_label(amendment, 'amendment')}:**", shift_headings(amendment["text"], depth - 1)
+        label = f"**{self.amendment_label(amendment, 'amendment')}:**"
+        text = shift_headings(amendment["text"] or amendment["short"], depth - 1)
         if re.match(r"^(\s|[-*+>|#]|[0-9]+[.)]\s|```|~~~|<)", text):  # not a paragraph: the label stands alone
             return [label, text]
         return [f"{label} {text}"]
@@ -1870,10 +1877,12 @@ class Handbook:
         def line(rule):
             scopes = self.explained_scopes(rule)
             mark = f", {t('explained_mark', scope=scopes)}" if scopes else ""
-            amendment = self.amendments.get(rule.id)
+            amendment = self.amendments.get(rule.id) or {}
+            added = (" " + t("amendment_short", organisation=self.organisation, short=amendment["short"])
+                     if amendment.get("short") else "")
             amended = (" *(" + self.amendment_label(amendment, "amended_mark", path=f"{base}agents/{rule.area}.md")
-                       + ")*" if amendment and amendment["text"] else "")
-            return f"- **{rule.id}** ({rule.level}{mark}): {self.localised(rule)[2]}{amended}"
+                       + ")*" if amendment.get("text") or amendment.get("short") else "")
+            return f"- **{rule.id}** ({rule.level}{mark}): {self.localised(rule)[2]}{added}{amended}"
 
         for area in self.area_keys(rules):  # two lines per area besides its rules: heading and blank line
             lines = [line(rule) for rule in rules if rule.area == area]
@@ -1956,7 +1965,8 @@ class Handbook:
                 "language": lang,
                 "params": self.param_values(rule),
                 "amendments": [{key: value for key, value in self.amendments[rule.id].items() if key != "file"}]
-                if self.amendments.get(rule.id, {}).get("text") else [],
+                if self.amendments.get(rule.id, {}).get("text") or self.amendments.get(rule.id, {}).get("short")
+                else [],
                 "deviations": deviations,
                 **({"must_from": rule.meta["must_from"]} if "must_from" in rule.meta else {}),
             })
@@ -2446,8 +2456,9 @@ def audit_with(hb, repos, today, checks):
         if audited.count(claimed) > 1:  # an exception's scope could match the wrong one
             say(f, "error", f"{repo.name}/{REPOSITORY_FILE}", "name_twice", name=claimed, repository=repo.name)
         elif (declaration or raw or {}).get("name") and claimed != repository_name(repo)[0]:
-            found, origin = repository_name(repo)
-            say(f, "warning", f"{repo.name}/{REPOSITORY_FILE}", "name_differs", name=claimed, found=found,
+            found, origin = repository_name(repo)  # a folder name alone is a weak witness: then a note
+            say(f, "warning" if origin == "the Git remote origin" else "note", f"{repo.name}/{REPOSITORY_FILE}",
+                "name_differs", name=claimed, found=found,
                 origin=origin, repository=repo.name)
         name = (declaration or raw or {}).get("name") or repo.name
         report_repos.append(audit_repository(hb, repo, name, declaration, exceptions, explanations, checks, raw))
@@ -2668,6 +2679,31 @@ def source_licences(repo, releases):
     return [(found[name], None) for name in sorted(found)]
 
 
+def local_vendir_source(repo, base):
+    """Whether vendir.yml of the repository vendors the handbook folder from a directory: source, a folder
+    of this machine, read line by line (the tool needs no YAML library): the content whose path is the
+    folder's last part, below the directory whose path is its parent."""
+    try:
+        lines = (repo / "vendir.yml").read_text(encoding="utf-8").split("\n")
+    except (OSError, UnicodeDecodeError):
+        return False
+    parent, _, leaf = base.rstrip("/").rpartition("/")
+    entry = re.compile(r"^(\s*)- path:\s*[\"']?([^\"'#]+?)[\"']?\s*(#.*)?$")
+    outer, current, found = None, None, False
+    for line in lines:
+        match = entry.match(line)
+        if match:
+            depth, path = len(match[1]), match[2].strip()
+            if outer is None or depth <= outer[0]:
+                outer, current = (depth, path), None
+            else:
+                current = path if outer[1] == (parent or ".") and path == leaf else None
+            continue
+        if current and re.match(r"^\s*directory:\s*$", line):
+            found = True
+    return found
+
+
 def audit_licences(f, repo, name, base):
     """Licence texts and root REUSE.toml of a repository with a vendored release (releases.md of common)."""
     releases = vendored_releases(repo, base)
@@ -2818,6 +2854,8 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
         say(f, "error", f"{name}/{base}", "release_problem", problem=problem, folder=f"{name}/{base}")
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
+    if local_vendir_source(repo, base):
+        say(f, "note", f"{name}/vendir.yml", "local_source", base=base, repository=name)
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except json.JSONDecodeError:

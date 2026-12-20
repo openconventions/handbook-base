@@ -21,6 +21,12 @@
     "widen": {
       "$ref": "rule.schema.json#/properties/applies_to",
       "description": "Optional: a wider applies_to of the rule for the whole organisation: every kind and visibility of the rule's own, and more."
+    },
+    "short": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Optional: the addition in one line that is true on its own; the agents' core shows it after the rule's short text."
     }
   }
 }

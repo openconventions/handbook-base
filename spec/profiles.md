@@ -155,6 +155,7 @@ first- or second-level headings.
 +++
 rule = "DEP-1"
 applies_to = { kind = ["code"], visibility = ["all"] }
+short = "The preset groups the updates of the content management system in one pull request."
 +++
 
 Our preset also groups the updates of the content management system in one pull request.
@@ -165,9 +166,11 @@ Our preset also groups the updates of the content management system in one pull 
 | `rule` | yes | The ID of the catalogue rule, the same as in the file name. |
 | `applies_to` | no | The repository kinds and visibility the text applies to, within those where the rule applies; without it, the text applies wherever the rule does. |
 | `widen` | no | A wider `applies_to` of the rule for the whole organisation, such as a rule for code that the organisation applies to infrastructure as well. |
+| `short` | no | The addition in one line of at most 120 characters that is true on its own; the agents' core shows it after the rule's short text, so a stricter `MUST` rule is visible there too. |
 
 - Only the canonical file carries `applies_to` and `widen`; a file in another language translates
-  the text and carries only `rule`. A file without text only widens the rule, so it needs `widen`.
+  the text and `short` and carries only `rule` besides. A file without text needs `short` or
+  `widen`.
 - `widen` MUST keep every kind and visibility the rule applies to; a narrower scope is a
   [deviation](deviations.md) and an error here. The built rule, `rules.json` and the audit use the
   wider scope.
@@ -178,10 +181,12 @@ Our preset also groups the updates of the content management system in one pull 
   amendment of it is an error.
 - The build appends the text below the "Rule" section of the rule in `agents/` and `docs/`, marked
   as the organisation's addition (label `amendment`) and, with `applies_to`, naming the kinds and
-  visibility it is for (`amendment_for`). The one-line entry of the rule in the agents' core says
-  that the rule is amended and where to read it (`amended_mark`, `amended_mark_for`), and
-  `rules.json` lists the text with its language and `applies_to` under `amendments`. An amendment is
-  not a deviation and is not listed in `docs/deviations.md`.
+  visibility it is for (`amendment_for`, "for repositories of kind infra"). The one-line entry of
+  the rule in the agents' core adds the amendment's `short` (`amendment_short`), such as `-
+  **AGT-4** (MUST): <the rule's short> Example Co: <the amendment's short>`, and says that the rule
+  is amended and where to read it (`amended_mark`, `amended_mark_for`), and `rules.json` lists the
+  text with its `short`, language and `applies_to` under `amendments`. An amendment is not a
+  deviation and is not listed in `docs/deviations.md`.
 
 ## Build output
 
@@ -307,8 +312,9 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
 ```
 
 - `name` is the name that scopes of deviations match; the folder name is only a fallback. The audit
-  reports two audited repositories with the same name as an error and a name that differs from the
-  one the Git remote `origin` or the folder gives as a warning.
+  reports two audited repositories with the same name as an error, a name that differs from the one
+  of the Git remote `origin` as a warning, and one that differs only from the folder's name as a
+  note.
 - `kind` takes the values of `applies_to.kind` of rules, without `all`; `visibility` is
   `private` or `public`. A rule or kit component applies when its `applies_to` names `all` or one
   of the repository's kinds, and `all` or its visibility. A rule that does not apply needs no
