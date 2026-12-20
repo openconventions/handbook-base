@@ -2718,6 +2718,16 @@ def audit_licences(f, repo, name, base):
         folder = (release or text.parent).relative_to(repo).as_posix()
         say(f, "warning", f"{name}/LICENSES/{text.name}", "licence_missing" if release else "licence_in_sources",
             folder=f"{folder}/LICENSES" if release else folder, repository=name)
+    for release in releases:  # a text that an earlier release shipped and the repository kept
+        for path in sorted((release / "LICENSES").glob("*.txt")):
+            target = repo / "LICENSES" / path.name
+            try:
+                differs = target.is_file() and not target.is_symlink() and target.read_bytes() != path.read_bytes()
+            except OSError:
+                differs = False
+            if differs:
+                say(f, "warning", f"{name}/LICENSES/{path.name}", "licence_differs",
+                    release=f"{release.relative_to(repo).as_posix()}/LICENSES/{path.name}", repository=name)
     shipped = {path.stem for release in releases for path in (release / "LICENSES").glob("*.txt")}
     present = sorted(path for path in (repo / "LICENSES").glob("*.txt") if path.stem not in shipped)
     if present:
@@ -2881,7 +2891,7 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
     for folder in local_vendir_sources(repo):
-        say(f, "note", f"{name}/vendir.yml", "local_source", base=folder.rstrip("/") + "/", repository=name)
+        say(f, "warning", f"{name}/vendir.yml", "local_source", base=folder.rstrip("/") + "/", repository=name)
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except json.JSONDecodeError:

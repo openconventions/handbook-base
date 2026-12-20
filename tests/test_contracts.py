@@ -504,7 +504,7 @@ class HonestMistakesTest(unittest.TestCase):
                                               '  - path: external\n    contents:\n      - path: handbook\n'
                                               '        directory:\n          path: ../../handbook/dist\n')
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
-        self.assertIn(("note", "deploy-bot/vendir.yml", "vendors external/handbook/ from a folder of this machine "
+        self.assertIn(("warning", "deploy-bot/vendir.yml", "vendors external/handbook/ from a folder of this machine "
                        "(directory:); switch to a Git tag before merging"),
                       [(f["level"], f["where"], f["message"]) for f in json.loads(out)["findings"]])
         (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
@@ -522,6 +522,15 @@ class HonestMistakesTest(unittest.TestCase):
         local = [f["message"] for f in json.loads(out)["findings"] if f["where"].endswith("vendir.yml")]
         self.assertEqual(len(local), 1)  # every vendored release from this machine, not only the handbook
         self.assertIn("vendors external/other/ from a folder", local[0])
+
+    def test_a_licence_text_that_differs_from_the_release_is_a_warning(self):
+        shipped = sorted((self.repo / "external/handbook/LICENSES").glob("*.txt"))[0]
+        (self.repo / "LICENSES").mkdir(exist_ok=True)
+        (self.repo / "LICENSES" / shipped.name).write_text("An older text of these terms.\n")
+        findings = self.audit()[-1]
+        self.assertIn(("warning", f"deploy-bot/LICENSES/{shipped.name}",
+                       f"differs from external/handbook/LICENSES/{shipped.name}, the text of the vendored release"),
+                      findings)
 
     def test_a_linked_handbook_folder_is_an_error(self):
         elsewhere = self.org.root / "elsewhere"
