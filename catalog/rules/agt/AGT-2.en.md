@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "AGENTS.md stays short"
 short = "AGENTS.md holds what is specific to the repository, in about {{agents_md_lines}} lines at most."
 

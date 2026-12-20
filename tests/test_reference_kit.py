@@ -149,6 +149,43 @@ class EmojiStyleTest(unittest.TestCase):
         self.assertIn("\n# Handbuch von Example Co\n", (dist / "docs/handbook.md").read_text())
 
 
+class MigrationAndPagesTest(unittest.TestCase):
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+
+    def test_retired_and_a_catalogue_id_with_the_same_name(self):
+        self.org.write("CHANGELOG.md", "# Changelog\n\n## [1.0.0]\n\n### Migration\n\n- IDs: see the table.\n")
+        listing = self.org.root / "old-ids.txt"
+        listing.write_text("HW-1\nENV-5 -> retired\nDOC-7\n")
+        code, out, _ = run("check", self.org.profile, "--since", listing)
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 old ID(s): 2 kept, 0 mapped, 1 retired", out)
+        self.assertIn('DOC-7 counts as kept, because the catalogue has a rule DOC-7: "', out)
+
+    def test_an_own_page_takes_its_emoji_on_the_page_for_people(self):
+        self.org.write("pages/new-repository.md", "# Repository anlegen\n\nSo geht es.\n")
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nemoji_style = "guided"')
+        self.org.append("handbook.toml", '\n[settings.docs.emoji]\nnew-repository = "🚀"\n')
+        dist = self.org.root / "dist"
+        code, _, err = run("build", self.org.profile, "--out", dist)
+        self.assertEqual(code, 0, err)
+        self.assertTrue((dist / "docs/new-repository.md").read_text().split("\n")[2].startswith("# 🚀 Repository "))
+        self.assertIn("\n# Repository anlegen\n", (dist / "agents/new-repository.md").read_text())
+
+
+class CatalogueTest(unittest.TestCase):
+    def test_every_rule_is_extensible_but_precedence_and_the_must_rules(self):
+        closed = []
+        for path in sorted((ROOT / "catalog/rules").glob("*/*.en.md")):
+            meta = test_handbook.handbook.tomllib.loads(path.read_text().split("+++")[1])
+            if not meta.get("extensible"):
+                closed.append(meta["id"])
+            else:
+                self.assertNotEqual(meta["level"], "MUST", meta["id"])
+        self.assertEqual(sorted(closed), ["AGT-4", "PRE-1", "SEC-1", "SEC-2"])
+
+
 class GitHooksTest(unittest.TestCase):
     HOOK = ROOT / "kit/git-hooks/commit-msg"
 
@@ -293,6 +330,55 @@ class ChecksTest(unittest.TestCase):
         for broken in ({"permissions": []}, {"permissions": {"deny": "Read(**/.env)"}}, []):
             self.write(".claude/settings.json", json.dumps(broken))
             self.assertIn("is no settings file", self.check("deny-rules")[0][2], broken)
+
+    def test_update_gate(self):
+        template = (ROOT / "kit/check-workflow/check.yml").read_text()
+        workflow = template.replace("{{check_on}}", '{ push: { branches: ["renovate/**"], tags: ["v*"] }, '
+                                    'workflow_dispatch: {} }').replace("{{check_command}}", "scripts/check")
+        self.write(".github/workflows/check.yml", workflow)
+        self.write("renovate.json", "{}")
+        self.assertEqual(self.check("update-gate", {"check_command": "scripts/check"}), [])
+        self.write(".github/workflows/check.yml", workflow.replace(
+            "      - run: nix develop --command scripts/check", "      - if: false\n        run: scripts/check"))
+        found = self.check("update-gate", {"check_command": "scripts/check"})
+        self.assertEqual([(level, message) for level, _, message in found],
+                         [("warning", "has no unconditional step that runs the whole gate")])
+        self.write(".github/workflows/check.yml", workflow.replace("contents: read", "contents: write"))
+        self.assertIn("does not limit its token to read rights", self.check("update-gate")[0][2])
+        default = template.replace("{{check_on}}", '{ pull_request: {}, push: { branches: [main], tags: ["v*"] }, '
+                                   'workflow_dispatch: {} }').replace("{{check_command}}", "scripts/check")
+        self.write(".github/workflows/check.yml", default)  # the kit's default: the gate on pull requests
+        self.assertEqual(self.check("update-gate"), [])
+        self.write(".github/workflows/check.yml", default.replace("permissions:", "defaults:\n  run:\n    shell: "
+                                                                   "sh -c 'exit 0' {0}\npermissions:", 1))
+        self.assertIn("has no unconditional step", self.check("update-gate")[0][2])
+        self.write(".github/workflows/check.yml", default.replace("    runs-on:", "    needs: release\n    runs-on:")
+                   + "  release:\n    if: github.event_name == 'release'\n    runs-on: ubuntu-24.04\n    steps:\n"
+                   "      - run: echo\n")
+        self.assertIn("has no unconditional step", self.check("update-gate")[0][2])
+        jobs_only = default.replace("permissions:\n  contents: read\n", "").replace(
+            "    timeout-minutes: 20\n", "    timeout-minutes: 20\n    permissions:\n      contents: read\n")
+        self.write(".github/workflows/check.yml", jobs_only)
+        self.assertEqual(self.check("update-gate"), [])
+        self.write(".github/workflows/check.yml", workflow.replace('branches: ["renovate/**"]',
+                                                                   'branches: ["**"], paths: ["src/**"]'))
+        self.assertIn("by changed paths", self.check("update-gate")[0][2])
+        self.write(".github/workflows/check.yml", default.replace("    runs-on:", "    env:\n      ALL: ${{ toJSON(secrets) "
+                                                                   "}}\n    runs-on:"))
+        self.assertIn("uses secrets", self.check("update-gate")[0][2])
+        self.write(".github/workflows/check.yml", default.replace("    runs-on:", "    needs: b\n    runs-on:")
+                   + "  a:\n    if: false\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo\n"
+                   "  b:\n    needs: a\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo\n")
+        self.assertIn("has no unconditional step", self.check("update-gate")[0][2])  # a skipped need, two away
+        self.write(".github/workflows/check.yml", default.replace("      - run: nix develop --command scripts/check",
+                                                                   "      - run: nix develop --command scripts/check\n"
+                                                                   "        working-directory: elsewhere"))
+        self.assertIn("has no unconditional step", self.check("update-gate")[0][2])
+        self.write(".github/workflows/check.yml", workflow.replace('push: { branches: ["renovate/**"], tags: ["v*"] }',
+                                                                   "push: { branches-ignore: ['*'] }"))
+        self.assertEqual(self.check("update-gate"), [])  # `*` stops at `/`, so the service's branches run
+        (self.repo / ".github/workflows/check.yml").unlink()
+        self.assertIn("no workflow runs for the update service's branches", self.check("update-gate")[0][2])
 
     def test_bad_arguments_exit_with_2(self):
         done = subprocess.run([sys.executable, "-I", ROOT / "kit/deny-rules/check.py"], capture_output=True,

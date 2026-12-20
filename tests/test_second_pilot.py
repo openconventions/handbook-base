@@ -382,7 +382,7 @@ class FrictionTest(unittest.TestCase):
         self.org.write("pages/Bad Name.md", "# Name\n")
         code, out, _ = run("check", self.org.profile)
         self.assertEqual(code, 1, out)
-        self.assertIn("pages/security.md: 'security' is the key of an area or of a generated file", out)
+        self.assertIn("pages/security.md: 'security' is the key of an area, of a generated file or of a place of the legend", out)
         self.assertIn("pages/Bad Name.md: pages are Markdown files pages/<key>.md", out)
 
     def test_the_note_of_a_wider_scope_names_kind_and_visibility(self):

@@ -20,11 +20,13 @@
             pkgs.git
             # Vendored releases: vendir sync, and their offline check (rule CODE-8).
             pkgs.vendir
-            pkgs.python3
+            # PyYAML for the checks of the kit that read workflows (update-gate).
+            (pkgs.python3.withPackages (ps: [ ps.pyyaml ]))
           ];
-          # The Git hooks of the handbook release (rules GIT-1, GIT-2).
+          # The Git hooks of the handbook release (rules GIT-1, GIT-2), once they are in this checkout;
+          # Git shares the setting with every worktree of the repository.
           shellHook = ''
-            git config core.hooksPath .githooks
+            if [ -d .githooks ]; then git config core.hooksPath .githooks; fi
           '';
         };
       });

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Every repository has the same base files"
 short = "Every repository has a README, AGENTS.md, its rights, an ignore file, its declaration and the pinned handbook release."
 +++

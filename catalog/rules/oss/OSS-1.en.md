@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["public"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Licence, security policy and private reporting"
 short = "A public repository states the licence of every file and has a security policy with a private way to report."
 +++

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Photos and names of people only with consent"
 short = "Photos, names and other details of people are published only with consent or another recorded legal basis."
 +++

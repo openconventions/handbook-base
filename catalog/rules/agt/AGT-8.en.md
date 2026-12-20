@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Parallel work stays apart"
 short = "Parallel tasks get their own working copy, branch, ports and databases; nobody stops or resets the work of others."
 +++

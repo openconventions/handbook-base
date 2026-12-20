@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "The main branch stays green; branches are short-lived"
 short = "The main branch is always green; work happens on short-lived branches named `<type>/<short-name>`."
 +++

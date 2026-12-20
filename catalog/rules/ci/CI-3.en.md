@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "The update service merges only after the whole gate"
 short = "Updates merge by themselves only after `{{check_command}}` ran green as one unconditional step, without secrets."
 

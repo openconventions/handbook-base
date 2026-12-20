@@ -21,7 +21,10 @@
             pkgs.gh
             # Vendoring the release of common (vendir sync)
             pkgs.vendir
-            (pkgs.python3.withPackages (ps: [ ps.jsonschema ]))
+            (pkgs.python3.withPackages (ps: [
+              ps.jsonschema
+              ps.pyyaml
+            ]))
             # The check gate (scripts/check)
             pkgs.reuse
             pkgs.editorconfig-checker

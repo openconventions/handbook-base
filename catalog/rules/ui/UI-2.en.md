@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Interface texts live in text catalogues"
 short = "Visible and spoken texts live in the interface's text catalogues; errors have stable codes apart from their wording."
 +++

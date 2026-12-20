@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Moving a repository to another organisation"
 short = "When a repository moves to another organisation, its handbook, access, private material and mentions move along."
 +++

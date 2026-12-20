@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Simple and explicit"
 short = "Reuse what exists, keep code small and explicit, prefer existing tools; comments say why."
 +++

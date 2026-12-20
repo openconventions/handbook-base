@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Hand-overs between people are written down"
 short = "When a person leaves a role, a written hand-over passes on knowledge, access and open tasks, and old access is revoked."
 +++

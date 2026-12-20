@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Migrations and stored data"
 short = "An applied migration is never changed; before data is reshaped, the way back is known."
 +++

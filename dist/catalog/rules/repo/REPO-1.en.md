@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Repository names and the workspace"
 short = "Repositories have short kebab-case names without the organisation's name and sit side by side in one workspace."
 +++

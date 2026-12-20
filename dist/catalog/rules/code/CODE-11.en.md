@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Logs help and do not leak"
 short = "Log entries name the event, its severity and a correlation ID; never secrets, content or plain personal data."
 +++

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Tests check behaviour"
 short = "Tests check behaviour at the cheapest level that proves it; security-relevant code also tests its failure paths."
 +++

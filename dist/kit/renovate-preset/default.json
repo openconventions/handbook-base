@@ -16,6 +16,7 @@
     "**/__fixtures__/**",
     "**/external/**"
   ],
+  "timezone": "{{update_timezone}}",
   "updateNotScheduled": false,
   "prConcurrentLimit": 5,
   "prHourlyLimit": 0,
@@ -78,7 +79,14 @@
       "groupName": "releases of own repositories",
       "groupSlug": "own-releases",
       "prPriority": 10,
+      "prConcurrentLimit": 0,
       "automerge": false
+    },
+    {
+      "description": "vendir pins exact release tags, so lock file maintenance has nothing to renew (DEP-2).",
+      "matchManagers": ["vendir"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "enabled": false
     }
   ]
 }

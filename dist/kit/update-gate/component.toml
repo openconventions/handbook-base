@@ -1,0 +1,16 @@
+# A check that the audit runs (rule CI-3); pack reference. An update service merges routine updates
+# once every check of its branch is green and cannot tell whether a green check covered the whole
+# gate; this check finds the workflow forms that would let it merge unchecked.
+id = "update-gate"
+kind = "check"
+pack = "reference"
+description = "Checks that the workflows for the update service's branches run the whole gate as one unconditional step, read-only and without secrets."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["CI-3"]
+licence = "Apache-2.0"
+run = "check.py"
+requirements = ["pyyaml>=6"]
+
+[options.check_command]
+description = "The command that runs a repository's whole check gate."
+default = "scripts/check"

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["infra", "code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Know the way back before a rollout"
 short = "Before a rollout, know the way back and what a rollback cannot undo; a migration starts from a fresh backup."
 +++

@@ -1272,9 +1272,10 @@ class Handbook:
                         "and hyphens", "Rename the file to pages/<key>.md, such as pages/new-repository.md, or "
                         "move it out of pages/.")
                 continue
-            if key in RESERVED_AREAS or key in areas:
-                f.error(where, f"'{key}' is the key of an area or of a generated file",
-                        f"Rename {where} to a key other than an area key and {', '.join(sorted(RESERVED_AREAS))}.")
+            if key in RESERVED_AREAS or key in areas or key in LEGEND_PLACES or key in ("MUST", "SHOULD", "MAY"):
+                reserved = sorted({*RESERVED_AREAS, *LEGEND_PLACES})
+                f.error(where, f"'{key}' is the key of an area, of a generated file or of a place of the legend",
+                        f"Rename {where} to a key other than an area key and {', '.join(reserved)}.")
                 continue
             try:
                 text = path.read_text(encoding="utf-8").strip("\n")
@@ -1618,11 +1619,11 @@ class Handbook:
         f, legend = self.findings, self.setting("docs", "emoji", {})
         rules = self.handbook_rules()
         areas = self.area_keys(rules)
-        known = {*areas, *LEGEND_PLACES, "handbook", "MUST", "SHOULD", "MAY", *(rule.id for rule in rules)}
+        known = {*areas, *LEGEND_PLACES, *self.pages, "handbook", "MUST", "SHOULD", "MAY", *(rule.id for rule in rules)}
         for key, value in legend.items():
             if key not in known:
-                f.error("handbook.toml", f"settings.docs.emoji.{key}: not an area with rules, a rule of the "
-                        "handbook, a level, handbook, deviations, exceptions or explanations",
+                f.error("handbook.toml", f"settings.docs.emoji.{key}: not an area with rules, an own page, a rule of "
+                        "the handbook, a level, handbook, deviations, exceptions or explanations",
                         f"Correct or remove settings.docs.emoji.{key} in handbook.toml; the areas are "
                         f"{', '.join(areas)}.")
             elif not ONE_EMOJI.match(value):
@@ -1938,7 +1939,8 @@ class Handbook:
             titles = {rule.id: f"{rule.id}: {self.localised(rule)[1]}" for rule in rules}
             names = {"handbook": t("handbook", organisation=organisation),
                      "deviations": t("deviations", organisation=organisation), "exceptions": t("exceptions"),
-                     "explanations": t("explanations")}
+                     "explanations": t("explanations"),
+                     **{key: title for key, (title, _) in self.pages.items()}}
             rows = [[emoji, names.get(key) or titles.get(key) or (key if key in ("MUST", "SHOULD", "MAY")
                                                                     else self.area_title(key))]
                     for key, emoji in legend.items()]
@@ -2090,7 +2092,10 @@ class Handbook:
         files["docs/handbook.md"] = self.render_overview(rules)
         for key, (_, text) in self.pages.items():
             for folder in ("agents", "docs"):
-                files[f"{folder}/{key}.md"] = self.document([text], folder)
+                page = text
+                if folder == "docs" and self.emoji(key):  # the title of an own page takes its emoji, as an area's
+                    page = f"# {self.emoji(key)}{text[2:]}"
+                files[f"{folder}/{key}.md"] = self.document([page], folder)
         files["rules.json"] = self.render_rules_json(rules)
         for rel, text in files.items():  # whatever reached them, the files for agents carry no emoji
             if rel.startswith("agents/") and emoji_lines(text):
@@ -2325,6 +2330,9 @@ def compare_ids(hb, listing):
             f.warning(at, f"{old} is listed twice (first on line {seen[old]})", f"Remove the second line of {old} from {where}.")
             continue
         seen[old] = number
+        if new == ["retired"]:  # the old rule is given up on purpose; the changelog says why
+            counts["retired"] += 1
+            continue
         if new:
             missing = [rule_id for rule_id in new if rule_id not in rules]
             if missing:
@@ -2340,12 +2348,17 @@ def compare_ids(hb, listing):
         if kept:
             covered |= kept
             counts["kept"] += 1
+            if old in kept and rules[old].origin == "catalogue":
+                f.note(at, f"{old} counts as kept, because the catalogue has a rule {old}: "
+                       f"\"{hb.localised(rules[old])[1]}\"; if the old rule was about something else, map it "
+                       f"to its new IDs on this line")
         elif retired:
             counts["retired"] += 1
         else:
             f.error(at, f"the old ID {old} is neither a rule of the handbook (as {old} or X-{old}), nor mapped, nor "
                     "retired", f"Write the rule as X-{old}, map {old} to its new IDs on its line in {where} "
-                    f"({old} X-…), or retire X-{old} in retired of handbook.toml with a reason.")
+                    f"({old} X-…), write '{old} -> retired' when it is given up, or retire X-{old} in retired of "
+                    "handbook.toml with a reason.")
     f.note(where, f"{len(seen)} old ID(s): {counts['kept']} kept, {counts['mapped']} mapped, {counts['retired']} "
            "retired")
     for rule_id in sorted(set(rules) - covered, key=lambda i: hb.sort_key(rules[i])):
@@ -3904,12 +3917,16 @@ def init_repository(args, out):
             findings.warning("REUSE.toml", f"{rel}/ keeps its own licence {licence}, not {args.licence}; its "
                              "annotation lacks the copyright line", hint)
             print(f"warning: REUSE.toml: {rel}/ keeps its own licence {licence}\n  hint: {hint}", file=out)
-        shipped = TOOL_ROOT / "LICENSES" / f"{args.licence}.txt"
-        files[f"LICENSES/{args.licence}.txt"] = (shipped.read_bytes() if shipped.is_file()
+        # The text from the organisation's handbook release, which carries its own LicenseRef-… terms, else
+        # from this tool's release.
+        shipped = next((path for path in (Path(root) / "LICENSES" / f"{args.licence}.txt"
+                                          for root in (release, TOOL_ROOT) if root) if path.is_file()), None)
+        files[f"LICENSES/{args.licence}.txt"] = (shipped.read_bytes() if shipped is not None and not
+                                                 is_placeholder(shipped)
                                                  else placeholder_licence(args.licence, "the repository's own files"))
     folder.mkdir(parents=True, exist_ok=True)
     written, kept = write_files(folder, files, findings, out)
-    if shipped is not None and is_placeholder(folder / "LICENSES" / f"{args.licence}.txt"):
+    if args.licence and is_placeholder(folder / "LICENSES" / f"{args.licence}.txt"):
         hint = f"Replace LICENSES/{args.licence}.txt with the text of {args.licence}; the organisation chooses the terms."
         findings.warning(f"LICENSES/{args.licence}.txt", "is a placeholder, not a licence text", hint)
         print(f"warning: LICENSES/{args.licence}.txt is a placeholder\n  hint: {hint}", file=out)

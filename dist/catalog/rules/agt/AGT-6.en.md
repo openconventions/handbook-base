@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "A hand-over says what was and was not checked"
 short = "A hand-over names the changes, the checks with their results, what was not checked, risks and open questions."
 +++

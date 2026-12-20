@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Minutes record decisions and tasks"
 short = "Minutes record the date, who took part by role, each decision and each task with its owner role and due date."
 +++

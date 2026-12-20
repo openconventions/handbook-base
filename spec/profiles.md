@@ -213,7 +213,8 @@ where they differ:
   as written.
 - **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
   legend `emoji` into the title and every second-level heading of the pages it generates in
-  `docs/`, and nowhere else: an area page takes the emoji of its area key, a rule heading that of
+  `docs/`, and nowhere else: an area page takes the emoji of its area key, an own page that of its
+  key (in `docs/` only), a rule heading that of
   its rule ID or else of its level (`MUST`, `SHOULD`, `MAY`), `docs/deviations.md` those of
   `deviations`, `exceptions` and `explanations`, and the overview `docs/handbook.md` that of
   `handbook`, which also shows the legend for people. Without `emoji_style` here, the pages follow
@@ -399,8 +400,10 @@ with the previous release: a rule ID, area or kit component that is gone without
 `### Migration`; new rules, and what is gone with a major version, are notes; a `VERSION` that is
 not later is a warning. When an organisation moves its own handbook onto the bases, `--since` takes
 a text file instead: one old ID per line, optionally followed by the IDs that now carry it
-(`OPS-1 -> SEC-2, X-OPS-1`; `#` starts a comment). An old ID without new IDs is found as itself or
-as `X-<old ID>`, or in `retired`; any other old ID is an error, as is a section of `VERSION` without
+(`OPS-1 -> SEC-2, X-OPS-1`; `#` starts a comment), or `-> retired` for a rule given up on purpose.
+An old ID without new IDs is found as itself or as `X-<old ID>`, or in `retired`; when it is found
+as a catalogue rule, a note names that rule's title, because the same ID may stand for another
+subject in the catalogue; any other old ID is an error, as is a section of `VERSION` without
 `### Migration`, because the first release on the bases is a major version for the repositories.
 Every rule that no old ID leads to is noted as new, and an own rule `X-<old ID>` beside the
 catalogue rule `<old ID>` counts as kept; a `VERSION` that is not a major version (`X.0.0`, at least

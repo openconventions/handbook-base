@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Routine updates merge themselves, weighty ones by hand"
 short = "Routine updates come `{{update_schedule}}` and merge themselves when green; majors and own releases are merged by hand."
 
@@ -52,9 +53,10 @@ guarantee, and it does not always cover the indirect dependencies of a lockfile 
 
 ## Example
 
-In the reference setup, the Renovate preset of the handbook sets
-`"schedule": ["before 6am on monday"]` and `"minimumReleaseAge": "3 days"`, groups minor and
-patch updates, and automerges them. `infra` switches automerge off for everything:
+In the reference setup, the Renovate preset of the handbook release extends
+`schedule:{{update_schedule}}` (weekly: Monday before 4 am in the preset's time zone) and sets
+`"minimumReleaseAge": "{{min_release_days}} days"`, groups minor and patch updates, and automerges
+them. `infra` switches automerge off for everything:
 
 ```json
 { "packageRules": [{ "matchPackageNames": ["*"], "automerge": false }] }

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Agent files have fixed places"
 short = "The core is `.agents/handbook.md`, context for agents lives in `.agents/`, skills in `{{skills_dir}}`."
 

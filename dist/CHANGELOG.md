@@ -217,6 +217,16 @@ All notable changes to this repository are documented here. The format follows
   (`check-script`, `check-workflow`, `git-hooks`, `nix-flake`, `envrc`, `gitignore`,
   `renovate-preset`, `renovate-config`, `claude-md`, `claude-settings`) and the checks that go with
   them (`renovate-pin`, `hooks-path`, `workflow-pins`, `deny-rules`).
+- Every catalogue rule but PRE-1 and the `MUST` rules is extensible, so an organisation adds its
+  details with `[[amend]]` instead of an own copy of the rule.
+- The reference check `update-gate` (CI-3); the Renovate preset handles the organisation's own
+  releases outside the PR limit, skips lock file maintenance for vendir and takes the option
+  `update_timezone`.
+- `check --since` with a mapping file reads `<old ID> -> retired` and notes an old ID that counts as
+  kept because the catalogue has a rule of that ID; an own page takes its emoji from
+  `settings.docs.emoji`; `init-repository` copies the licence text of the organisation's own terms
+  from the handbook release; the Nix flake of the kit sets the hooks path only when `.githooks`
+  exists; the skill describes a move before the first tags.
 - The check `no-secret-files` in `core`: no `.env` file, private key or key store is tracked or
   waiting to be committed (SEC-1).
 - The delivery `fetched` of kit components: a file that stays in the handbook release for tools

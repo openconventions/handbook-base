@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Prose in one language, code in English"
 short = "Prose is written in the language `{{prose_language}}`; code, identifiers, comments, logs and code file names in English."
 

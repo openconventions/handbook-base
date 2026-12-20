@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Accessible at WCAG 2.2 level `{{wcag_level}}`"
 short = "Every interface a repository builds meets WCAG 2.2 at level `{{wcag_level}}`, checked automatically and by hand."
 

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "The update service has narrow, short-lived rights"
 short = "The update service acts as the organisation's own identity, with narrow rights and tokens that expire soon."
 +++

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Invent nothing"
 short = "Facts need evidence, the source is not the running state, and real decisions come as a question with a proposal."
 +++

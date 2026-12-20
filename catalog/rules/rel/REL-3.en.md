@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Releasing works without CI"
 short = "Whatever is released has a documented local path that gives the same result as CI."
 +++

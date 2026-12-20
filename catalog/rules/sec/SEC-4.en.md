@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
+extensible = true
 title = "Material from live systems and about people"
 short = "Material from live systems, customers or members lives in `{{private_dir}}`, never in Git or a build."
 

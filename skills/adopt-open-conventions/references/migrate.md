@@ -31,17 +31,21 @@ every old ID gets a documented successor:
 - **Own rules** become `X-<old ID>` (`OPS-2` becomes `X-OPS-2`) when the old ID has the form
   `<FAMILY>-<n>`; any other old ID gets a new `X-` ID and a line in the mapping table. Own families
   map to areas in `[areas]` ([own rules][own-rules]).
-- **An old rule that only adds to an extensible catalogue rule** (`extensible = true`, such as
-  `DEP-1`) can become an `[[amend]]` with its text instead of an own rule `X-<old ID>`; map the old
-  ID to the catalogue ID in the mapping table.
+- **An old rule that only adds to a catalogue rule** becomes an `[[amend]]` with its text instead
+  of an own rule `X-<old ID>`: every catalogue rule but PRE-1 and the `MUST` rules is extensible, so
+  the organisation's
+  details (its tools, paths, names) stay with the rule they belong to. Map the old ID to the
+  catalogue ID in the mapping table. Keep an own rule only for a subject the catalogue does not
+  have, such as the names of hosts.
 - **An old ID equal to a catalogue ID** whose text is not the catalogue's: compare the two. If the
   catalogue rule says everything the old one did, the catalogue rule replaces it. If the old rule
-  says more or something else, keep that part as an own rule `X-<old ID>` beside the catalogue
-  rule, starting with "In addition to <catalogue ID>"; where the old rule contradicts the
-  catalogue rule, keep the own rule instead and record an explanation (`SHOULD`) or exception
-  (`MUST`) of the catalogue rule in `exceptions.toml`.
+  says more, keep that part as an amendment of the catalogue rule, or as an own rule `X-<old ID>`
+  where it is another subject or the catalogue rule is a closed `MUST` rule; where the old rule
+  contradicts the catalogue rule, keep the own rule instead and record an explanation (`SHOULD`)
+  or exception (`MUST`) of the catalogue rule in `exceptions.toml`.
 - **Retired rules** go into `[[retired]]` with a reason of one sentence. A retired `X-` ID is never
-  assigned again.
+  assigned again. An old rule given up without an own ID is `<old ID> -> retired` in the mapping
+  table, with its reason in `### Migration` (`check` does not test the reason; the review does).
 
 Keep the mapping as a text file in the handbook repository, such as `migration/old-ids.txt`, so
 that the people and agents of every repository find it while they rename their deviations; link
@@ -50,16 +54,18 @@ not simply the same ID or `X-<old ID>`:
 
 ```text
 # old ID   -> new IDs
-AGT-3      -> AGT-3, X-AGT-3
+AGT-3      -> AGT-3                 # its additions became an amendment
+AGT-4      -> AGT-4, X-AGT-4        # a stricter own rule beside the closed MUST rule
 OPS-1      -> SEC-2, X-OPS-1
 DOC-2
 ENV-5
+WORK-3     -> retired
 ```
 
 `check . --since migration/old-ids.txt` then proves that nothing is lost: every old ID is kept,
-mapped or
-retired, or it is an error; every rule that no old ID leads to is noted as new, so you review it
-with the people.
+mapped or retired, or it is an error; every rule that no old ID leads to is noted as new, so you
+review it with the people. An old ID kept because the catalogue has a rule of that ID gets a note
+with the catalogue rule's title: check that it is the same subject, and map it if not.
 
 ## 3. Levels and scope
 
@@ -109,6 +115,17 @@ reason`) with a note, and a line that only says `None.` or the word in the handb
 Other forms, such as a table or bold IDs, become `- ID: reason` items under the heading. Until every
 repository has moved, the old handbook stays
 available at its old place.
+
+### Before the first tags
+
+While neither the bases nor the organisation's new handbook release are tagged yet, the move works
+on branches with local sources: `vendir.yml` of the handbook repository vendors the bases from a
+folder, and the other repositories vendor the new handbook release from the handbook branch's
+`dist/`. Record that as a deviation of CODE-8 in each `AGENTS.md` and keep the Git source as a
+comment in `vendir.yml`. The order that keeps `main` working: merge and tag the handbook, then in
+every other repository switch `vendir.yml` to that tag, run `vendir sync`, remove the deviation and
+merge. A worktree path as a source disappears with the worktree, so never merge a repository that
+still vendors from one.
 
 [common-glossary]: ../../../external/common/spec/glossary.md
 [kit]: ../../../spec/kit.md

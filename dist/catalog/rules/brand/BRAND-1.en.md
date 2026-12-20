@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "The brand comes only from its release"
 short = "Logos, fonts and tokens come unchanged from a release of the brand; no copied values, logos as the original files."
 +++

@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "References to neighbouring repositories"
 short = "References to neighbouring repositories use paths from the repository root that exist; neighbours are only read."
 +++

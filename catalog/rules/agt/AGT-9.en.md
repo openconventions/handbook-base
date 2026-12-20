@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "A correction becomes a check"
 short = "A correction ends in a check or a safer interface where possible; prose only where judgement is needed."
 +++

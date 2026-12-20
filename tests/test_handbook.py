@@ -123,7 +123,7 @@ class CheckTest(unittest.TestCase):
                 lambda o: o.append("exceptions.toml", '\n[[explanation]]\nrule = "GIT-1"\nscope = "*"\n'
                                    'reason = "historic reasons"\n')],
             "the rule is not extensible": [
-                lambda o: o.append("handbook.toml", '\n[[amend]]\nrule = "DOC-5"\ntext = "Also emoji."\n')],
+                lambda o: o.append("handbook.toml", '\n[[amend]]\nrule = "PRE-1"\ntext = "Also emoji."\n')],
             "own rules start with X-": [
                 lambda o: o.append("rules/hw/HW-2.de.md", (PROFILE / "rules/hw/X-HW-1.de.md")
                                    .read_text().replace('"X-HW-1"', '"HW-2"'))],
@@ -1456,6 +1456,22 @@ class InitTest(unittest.TestCase):
         self.assertEqual(tomllib.loads((repo / "REUSE.toml").read_text())["annotations"][0]["SPDX-License-Identifier"],
                          "Apache-2.0")
         self.assertEqual((repo / "LICENSES/Apache-2.0.txt").read_bytes(), (ROOT / "LICENSES/Apache-2.0.txt").read_bytes())
+        own = self.root / "own-terms"
+        self.assertEqual(self.init(own, licence="LicenseRef-Example-Co")[0], 0)
+        (own / "LICENSES/LicenseRef-Example-Co.txt").write_text("All rights reserved.\n")
+        vendor(own)
+        self.assertEqual(run("build", own)[0], 0)
+        member = self.root / "member"
+        code, data = run_json(self, "init-repository", member, "--kind", "docs", "--visibility", "private",
+                              "--source", own / "dist", "--licence", "LicenseRef-Example-Co",
+                              "--copyright", "2026 Example Co")
+        self.assertEqual(code, 0, data)  # the release carries the organisation's own terms
+        self.assertEqual((member / "LICENSES/LicenseRef-Example-Co.txt").read_text(), "All rights reserved.\n")
+        nowhere = self.root / "nowhere"
+        code, data = run_json(self, "init-repository", nowhere, "--kind", "docs", "--visibility", "private",
+                              "--source", own / "dist", "--licence", "LicenseRef-Nowhere", "--copyright", "2026 Example Co")
+        self.assertEqual(code, 0, data)  # no text anywhere: a placeholder, and a warning that says so
+        self.assertIn(("warning", "LICENSES/LicenseRef-Nowhere.txt"), [(f["level"], f["where"]) for f in data["findings"]])
         self.assertIn("* text=auto eol=lf", (repo / ".gitattributes").read_text())
         vendor(repo, handbook_dir / "dist", "handbook")
         self.assertEqual(run("apply", repo)[0], 0)

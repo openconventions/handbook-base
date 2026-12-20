@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Agent files are short and plain"
 short = "Agent files are short and factual, without emphasis; what must always hold is enforced by a technical block."
 +++

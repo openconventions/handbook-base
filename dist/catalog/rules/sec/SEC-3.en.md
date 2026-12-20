@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Building needs no private access"
 short = "Builds, checks and CI need no access to private repositories; no personal access tokens in repositories or images."
 +++

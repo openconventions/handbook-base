@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Repositories follow a pinned handbook release"
 short = "A repository pins a handbook release in `{{handbook_dir}}` and lists its deviations in AGENTS.md."
 

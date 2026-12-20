@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Generated files are marked and fresh"
 short = "Generated files are marked, never edited by hand, and the checks detect when they no longer match their source."
 +++

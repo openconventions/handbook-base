@@ -40,9 +40,10 @@ Lockfile-Wartung erfasst es nicht immer.
 
 ## Example
 
-In der Referenzumsetzung setzt das Renovate-Preset des Handbuchs
-`"schedule": ["before 6am on monday"]` und `"minimumReleaseAge": "3 days"`, bündelt Minor- und
-Patch-Updates und mergt sie automatisch. `infra` schaltet den Automerge für alles ab:
+In der Referenzumsetzung erweitert das Renovate-Preset der Handbuch-Release
+`schedule:{{update_schedule}}` (wöchentlich: montags vor 4 Uhr in der Zeitzone des Presets), setzt
+`"minimumReleaseAge": "{{min_release_days}} days"`, bündelt Minor- und Patch-Updates und mergt sie
+automatisch. `infra` schaltet den Automerge für alles ab:
 
 ```json
 { "packageRules": [{ "matchPackageNames": ["*"], "automerge": false }] }

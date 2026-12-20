@@ -12,5 +12,9 @@ licence = "Apache-2.0"
 delivery = "fetched"
 templated = ["default.json"]
 
+[options.update_timezone]
+description = "The time zone of the update service's schedule, an IANA name such as Europe/Berlin."
+default = "Etc/UTC"
+
 [[targets]]
 source = "default.json"

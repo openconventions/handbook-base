@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["public"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Contributing guide and code of conduct"
 short = "A public repository has a contributing guide, a code of conduct with a contact, and names where to get support."
 +++

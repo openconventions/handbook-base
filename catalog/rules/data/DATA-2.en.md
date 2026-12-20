@@ -5,6 +5,7 @@ level = "SHOULD"
 applies_to = { kind = ["data"], visibility = ["all"] }
 revision = 1
 status = "active"
+extensible = true
 title = "Raw data stays unchanged; every step is reproducible"
 short = "Raw data stays as received, identifiable raw data outside the repository, and every step to published data is a script."
 +++
