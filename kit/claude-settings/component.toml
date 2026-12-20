@@ -1,8 +1,9 @@
-# Claude Code settings that deny reading and editing .env files and keys (rule SEC-1), copied once.
+# Claude Code settings that deny reading and editing .env files and keys and decrypting SOPS and age
+# files (rule SEC-1), copied once.
 id = "claude-settings"
 kind = "config"
 pack = "reference"
-description = "Claude Code settings that deny its file tools reading and editing .env files and private keys; .env.example stays readable. The denial covers Claude Code's own tools, not other programs."
+description = "Claude Code settings that deny its tools reading .env files and keys and decrypting with sops or age; .env.example stays readable. Covers Claude Code only, not other programs."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1"]
 licence = "CC0-1.0"

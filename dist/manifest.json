@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "af43c20d86afff4c5ebc6e161aeaa32b228481e7ebad4338b3bfb1ded5167f85",
-      "bytes": 1787
+      "sha256": "816c259427f27e3c83731f27d58689014144d7f9cd96b7bae4a5fdc47c16ed46",
+      "bytes": 2094
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -654,12 +654,12 @@
       "bytes": 473
     },
     "kit/claude-settings/component.toml": {
-      "sha256": "01ce3bc70f9559c6ba883e3c7f327ca234f15495bedd9eb0818a50db7f3a2cc2",
-      "bytes": 549
+      "sha256": "4e5f797586bb411b6533ebadf59d78a4063d2cc1e36e87b987655adf13986ebb",
+      "bytes": 574
     },
     "kit/claude-settings/settings.json": {
-      "sha256": "5419620b820c2dd6f0026b5def9b6887a9494be6d1d7deb4c0e5252ba1f53b2d",
-      "bytes": 637
+      "sha256": "04c7896d8155cdd7b7c98cc5edf8705821aa2474529071466e2344551241f58a",
+      "bytes": 1055
     },
     "kit/decision-record/component.toml": {
       "sha256": "ae2968befda50d6490de073bc6a49887ac8acdb0f4bfd3ba8a4d502b8e73d049",
@@ -890,8 +890,8 @@
       "bytes": 11970
     },
     "spec/kit.md": {
-      "sha256": "ff2cdda4f84338b76e365af46dfc97e46700361be0177277d7b20afa7ebafcf4",
-      "bytes": 24127
+      "sha256": "04376ab7cc066384a172bf422e67f290911cc78096821386699ef7091614f615",
+      "bytes": 24164
     },
     "spec/profiles.md": {
       "sha256": "31e15778683317854bc499151612ed838f3246d690adf264fcebce33e5b0ec60",

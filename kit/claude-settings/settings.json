@@ -21,7 +21,21 @@
       "Read(**/id_ecdsa*)",
       "Edit(**/id_ecdsa*)",
       "Read(**/id_ed25519*)",
-      "Edit(**/id_ed25519*)"
+      "Edit(**/id_ed25519*)",
+      "Read(**/ssh_host_*_key)",
+      "Edit(**/ssh_host_*_key)",
+      "Read(**/*.agekey)",
+      "Edit(**/*.agekey)",
+      "Read(~/.config/sops/**)",
+      "Edit(~/.config/sops/**)",
+      "Bash(sops -d *)",
+      "Bash(sops --decrypt *)",
+      "Bash(sops decrypt *)",
+      "Bash(sops edit *)",
+      "Bash(sops exec-env *)",
+      "Bash(sops exec-file *)",
+      "Bash(age -d *)",
+      "Bash(age --decrypt *)"
     ]
   }
 }

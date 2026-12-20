@@ -6,6 +6,12 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The kit component `claude-settings` also denies reading and editing SSH host keys, age keys and
+  `~/.config/sops/`, and decrypting with `sops` or `age` in the shell. Repositories that have the
+  file already add the rules by hand; the check `deny-rules` still requires only its four rules.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added
