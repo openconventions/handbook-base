@@ -29,7 +29,7 @@ handbook_pages = "Further pages of the handbook: {pages}."
 own_area = "Own rules"
 
 # docs/handbook.md, the overview for people
-overview_intro = "The rules of the handbook by area, the deviations of the organisation and its further pages."
+overview_intro = "Where to find the rules of the handbook by area and the deviations of the organisation."
 overview_areas = "Areas"
 overview_rules = "{count} rule(s)"
 overview_pages = "Further pages"

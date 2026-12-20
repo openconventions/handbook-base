@@ -171,7 +171,7 @@ All notable changes to this repository are documented here. The format follows
     `AGENTS.md`, `.gitattributes` and `REUSE.toml` to an applicable scaffold of that release.
 - After the second pilot (work list in the project handbook, decision 0027):
   - Parameters per repository: a rule parameter MAY declare `order`, its values from the loosest
-    to the strictest (`git_autonomy`: `merge`, `branch`, `local`, `propose`); a repository sets
+    to the strictest (`git_autonomy`: `merge`, `branch`, `local`, `edit`, `propose`); a repository sets
     `[params]` in `repository.toml`, where a stricter value needs no deviation and a looser one, or
     another value of a parameter without an order, is a deviation from the rules that use it. The
     audit reports unknown, disallowed and undeclared looser values, `rules.json` lists the

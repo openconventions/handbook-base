@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "d9b4a5fef8696ac6d363f77799205f6a4f314b59e5f2c0c9594191c4234cf0fe",
-      "bytes": 23976
+      "sha256": "ab36cb6760f648833c13f1ce546feb1312e57852239871c5b2e7e75dafb14e58",
+      "bytes": 23984
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -146,12 +146,12 @@
       "bytes": 624
     },
     "locales/de.toml": {
-      "sha256": "31e78b8cbce3d0235ce7856fd4e8c3aa6c4b4b010d045f42514ab7cc21638367",
-      "bytes": 20938
+      "sha256": "1aff24def7c398efd03648932887cf1c4d6c18f145c257205797eefff78ab0f8",
+      "bytes": 20926
     },
     "locales/en.toml": {
-      "sha256": "24d593cac48a649fa6347d0b2f3f44309a4159cb48d92f59540f39d256285dfd",
-      "bytes": 20321
+      "sha256": "aef7f46e5e4233966da9726de947c4af11f5ae88d1b8cbbd67cc2a6651806382",
+      "bytes": 20316
     },
     "schemas/common/v1/findings.schema.json": {
       "sha256": "af97af75926355cec7bd978552b05f4591abeebdbc441190822f7759ad06ed78",
