@@ -2891,7 +2891,7 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
     for folder in local_vendir_sources(repo):
-        say(f, "warning", f"{name}/vendir.yml", "local_source", base=folder.rstrip("/") + "/", repository=name)
+        say(f, "note", f"{name}/vendir.yml", "local_source", base=folder.rstrip("/") + "/", repository=name)
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
@@ -3532,11 +3532,14 @@ def render_report(report, t, findings=None):
     findings, the Finding items of the audit, give its findings and hints in that language too."""
     s, none, nothing = report["summary"], t("none"), t("report_nothing")
     if findings is None:
-        rows = [[t(f"level_{i['level']}"), i["where"], i["message"], i.get("hint", "")] for i in report["findings"]]
+        rows = [[t(f"level_{i['level']}"), i["where"], i["message"], i.get("hint", "")]
+                for i in report["findings"] if i["level"] in ("error", "warning")]
+        notes = [[i["where"], i["message"]] for i in report["findings"] if i["level"] == "note"]
     else:
         rows = [[t(f"level_{item.level}"), item.where, *localised_finding(item, t)]
                 for item in findings if item.level in ("error", "warning")]
         rows = [[*row[:3], row[3] or ""] for row in rows]
+        notes = [[item.where, localised_finding(item, t)[0]] for item in findings if item.level == "note"]
     blocks = [
         f"# {t('report_title', organisation=report['organisation'])}",
         "\n".join([
@@ -3549,6 +3552,7 @@ def render_report(report, t, findings=None):
         f"## {t('report_findings')}",
         table([t("report_level"), t("report_where"), t("report_finding"), t("report_hint")], rows)
         if rows else none,
+        *([f"## {t('report_notes')}", table([t("report_where"), t("report_finding")], notes)] if notes else []),
         f"## {t('exceptions')}",
         table(
             [t("report_rule"), t("report_revision"), t("scope"), t("granted"), t("expires"), t("report_status"),

@@ -504,12 +504,15 @@ class HonestMistakesTest(unittest.TestCase):
                                               '  - path: external\n    contents:\n      - path: handbook\n'
                                               '        directory:\n          path: ../../handbook/dist\n')
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
-        self.assertIn(("warning", "deploy-bot/vendir.yml", "vendors external/handbook/ from a folder of this machine "
+        self.assertIn(("note", "deploy-bot/vendir.yml", "vendors external/handbook/ from a folder of this machine "
                        "(directory:); switch to a Git tag before merging"),
                       [(f["level"], f["where"], f["message"]) for f in json.loads(out)["findings"]])
         (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
                                               '  - path: external/handbook\n    contents:\n      - path: .\n'
                                               '        directory:\n          path: ../../handbook/dist\n')
+        code, markdown, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks")
+        self.assertIn("## Hinweise", markdown)  # the notes reach the report people and agents read
+        self.assertIn("deploy-bot/vendir.yml", markdown.split("## Hinweise", 1)[1])
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")
         self.assertIn("vendors external/handbook/ from a folder", " ".join(
             f["message"] for f in json.loads(out)["findings"] if f["where"].endswith("vendir.yml")))

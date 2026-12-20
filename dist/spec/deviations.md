@@ -170,6 +170,7 @@ repositories is a note, since not every repository need be audited at once; with
 which says the repositories given are all of the organisation's, it is a warning. A handbook release
 that `vendir.yml` vendors from a folder of this machine (`directory:`), like every other release so
 vendored, is a note too: switch it to a Git tag before merging; it needs no explanation of CODE-8.
+The conformance report lists notes in a section of their own, after the findings.
 `audit --strict` restores the errors of the audit before it became advisory, for an organisation
 that wants a hard gate in its continuous
 integration: the unknown rule ID, the empty reason, the missing, foreign or differing release, the

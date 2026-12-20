@@ -1470,8 +1470,9 @@ class InitTest(unittest.TestCase):
         self.assertEqual(run("apply", repo)[0], 0)
         code, data = run_json(self, "audit", handbook_dir, repo, "--today", "2026-12-20")
         self.assertEqual(code, 0, data)
-        # The one warning: the release comes from a folder of this machine until it is tagged.
-        self.assertEqual([f["where"] for f in data["findings"] if f["level"] == "warning"], ["website/vendir.yml"])
+        self.assertEqual([f for f in data["findings"] if f["level"] == "warning"], [])
+        # The release comes from a folder of this machine until it is tagged: a note the report shows.
+        self.assertIn("website/vendir.yml", [f["where"] for f in data["findings"] if f["level"] == "note"])
 
         other = self.root / "app"
         other.mkdir()

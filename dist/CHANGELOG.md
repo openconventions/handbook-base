@@ -228,7 +228,9 @@ All notable changes to this repository are documented here. The format follows
 ### Changed
 
 - The audit notes every release that `vendir.yml` fills from a folder of this machine, in both
-  common layouts (`external` + `handbook`, `external/handbook` + `.`).
+  common layouts (`external` + `handbook`, `external/handbook` + `.`), and the conformance report
+  lists notes in a section of their own; a licence text that differs from the vendored release's
+  is a warning.
 
 - Revision 2 of seed rules: SEC-2 keeps personal data, runtime state, backups and dumps (secrets
   moved to SEC-1); SEC-4 allows `private_dir` inside the repository when it is ignored and kept out

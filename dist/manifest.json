@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "92826f2e3ca20119f0cbee7d860bc4f81ab0a017d8b3c3312e13aeb5fa137d4c",
-      "bytes": 34502
+      "sha256": "b92e91edfdf5c26d75f9dd0db72293f4962174ff638b4f96b0676df1d1faa143",
+      "bytes": 34642
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -790,12 +790,12 @@
       "bytes": 364
     },
     "locales/de.toml": {
-      "sha256": "b6ee39f8bf612b4733a428f4b915324595347541d40269b3639b2a82835b6751",
-      "bytes": 24319
+      "sha256": "a7d5ac82cbd5a7e77a537629d17bec345560dd66819fb142dbe1738bf89b3d40",
+      "bytes": 24345
     },
     "locales/en.toml": {
-      "sha256": "c89925862f2fa4890496eaf9d738f82bc74823196a68cba83c1643fcd8da1951",
-      "bytes": 23528
+      "sha256": "4f9fc89626787cdf00881e8733bbbdb0071321f3887a44cf0bb9f7876ebd8a12",
+      "bytes": 23551
     },
     "schemas/common/v1/findings.schema.json": {
       "sha256": "af97af75926355cec7bd978552b05f4591abeebdbc441190822f7759ad06ed78",
@@ -882,8 +882,8 @@
       "bytes": 8254
     },
     "spec/deviations.md": {
-      "sha256": "596aa4001b8da11273692201d47eb6c1a572d485a383e9bcbb01ee6f58bf7372",
-      "bytes": 12176
+      "sha256": "38e3e6d949e19528ac203c7068aeda553bab18abbb9ee0592d4a4a6976f0fb81",
+      "bytes": 12258
     },
     "spec/kit.md": {
       "sha256": "86d539055b3f6ad10ae34f7fec2449f84409a3c6429f58ad837c8d477cd507ca",
@@ -898,8 +898,8 @@
       "bytes": 8156
     },
     "tools/handbook.py": {
-      "sha256": "cf58e2da1ed2770ad67e5e4c88380c43423f701dda2a3ec3658df25159bf3326",
-      "bytes": 253867
+      "sha256": "899b56ddc41964a8274754ed04fc8af14a5125521732110056f43b5c588ee19d",
+      "bytes": 254235
     },
     "tools/oc_release.py": {
       "sha256": "835fd386b41f8598ccf5b0eea655c4786be23483ae8e42beb41865626f8754c9",
