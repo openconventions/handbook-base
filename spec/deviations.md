@@ -119,11 +119,11 @@ The audit:
 - SHOULD produce a conformance report with every release of the handbook: the catalogue version,
   the packs, every deviation with its reason, and the exceptions with their expiry.
 
-The reference implementation (`handbook.py audit`, see
-[profiles](profiles.md#reference-implementation)) also audits the repositories it is given. It takes
-the profile folder, or a built handbook release such as the one vendored in a repository: a
-repository then audits itself with the tool its release ships, and only the exceptions whose scope
-covers it count. It takes each repository's name, repository kinds and visibility from its
+The audit also audits the repositories it is given ([reference
+implementation](profiles.md#reference-implementation)). It takes the profile folder, or a built
+handbook release such as the one vendored in a repository: a repository then audits itself with the
+tool its release ships, and only the exceptions whose scope covers it count. It takes each
+repository's name, repository kinds and visibility from its
 [declaration](profiles.md#repository-declaration), reads the explanations in it, checks that it pins
 a handbook release that verifies against its manifest (rule `AGT-3`), checks the links of the [kit
 components](kit.md) that apply to it and runs the [checks](kit.md#checks) of its own handbook
@@ -192,7 +192,5 @@ out of time or floods its output fails it; a vendored release that differs from 
 release of the same name and version fails it; a parameter looser than the handbook's fails it. The
 audit never runs code of an audited repository ([checks](kit.md#checks)).
 
-The findings object and the JSON report keep the English text of every finding; the Markdown
-conformance report shows the audit's findings and their hints in the handbook's language (labels
-`audit_<key>` and `audit_<key>_hint` of `locales/`, which an organisation can override like every
-label). Messages of a check and of the schemas stay as they are written.
+The conformance report is written for people in the handbook's language; how the reference
+implementation translates it is in [its documentation](../docs/reference-tool.md#audit).

@@ -136,15 +136,12 @@ default = ["Attendees", "Decisions", "Tasks"]
   build writes `"level": "error"` into the component's entry in `kit.json`, also over a `level` of
   the component.
 - A Python check SHOULD need only the standard library. One that needs more lists the packages in
-  `requirements`. The auditor installs them into the environment of the Python that runs the
-  audit, such as a virtual environment or a Nix `python3.withPackages`, never through
-  `PYTHONPATH`, which the isolated check ignores; nothing is ever installed from or taken out of an
-  audited repository. Before it starts the check, the audit asks that interpreter, isolated like
-  the check, whether it has them; a check whose requirements are missing could not run, a finding
-  that names them.
+  `requirements`. The auditor provides them in the environment of the Python that runs the audit;
+  nothing is ever installed from or taken out of an audited repository. A check whose requirements
+  are missing could not run, a finding that names them.
 - A check uses no network unless it says `network = true`; the audit runs such a check only with
   `audit --network` and skips it otherwise. It runs like every other check, with the same small
-  environment, which passes no proxy settings.
+  environment.
 
 A check finds mistakes of people and agents who follow the handbook in good faith; it is no security
 boundary against someone who controls the repository and wants to deceive it, which review of
@@ -171,21 +168,17 @@ the repository, where the rule does not apply to it, or where an explanation of 
 check in its `checks`; an explanation without `checks` leaves the findings of every check at their
 level, and the finding says that the rule is explained. So an explanation of CI-3 does not silence
 what `update-gate` finds about secrets or write rights unless it names `update-gate`. It starts the
-check with the repository as working directory and a small environment: a search path of only the
-absolute folders outside the repository, the home and temporary folders, the language settings,
-`PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other variables,
-such as tokens. A Python check runs isolated in UTF-8 mode (`python3 -I -B -X utf8`), so neither the
-folder of the check nor `PYTHONPATH` or the user's modules come before the standard library. The
-audit reads at most 1 MiB of each output stream while it is written, stops a check after 60 seconds
-or once it prints more, and then ends it with every process it started: on POSIX the check leads a
-process group of its own, which the audit kills; on Windows it gets a process group of its own, but
-the standard library ends only the check itself, not processes it started. A check therefore never
-runs commands by a relative path: its working directory is untrusted input.
+check as [checks in tooling][common-tooling-checks] describe: with the repository as working
+directory, a small environment without the auditor's secrets, a search path of only absolute
+folders outside the repository, a Python check isolated from the repository's and the user's
+modules, and limits on the time it runs and the output the audit reads. A check therefore never
+runs commands by a relative path: its working directory is untrusted input. The environment and the
+limits of the reference implementation are in [its documentation](../docs/reference-tool.md#checks).
 
 Each finding of a check names the check and starts its `where` with the repository. A check that
-cannot be started, runs out of time, exits with 2, prints more than 1 MiB or anything but one valid
-findings object, names another `tool`, a `command` other than `check` or another `target` than the
-repository's absolute path, names a rule in `rule` that it does not implement, lacks its
+cannot be started, runs out of time, exits with 2, prints more than the audit reads or anything but
+one valid findings object, names another `tool`, a `command` other than `check` or another `target`
+than the repository's absolute path, names a rule in `rule` that it does not implement, lacks its
 `requirements`, or whose exit code disagrees with `ok` becomes one finding at the repository, which
 counts like an error the check would have reported: an error where it checks a `MUST` rule or says
 `level = "error"` (also through `[kit] strict`), a note where the repository explains every rule it
@@ -211,11 +204,9 @@ repository, or the release could not be built.
   needs another file deselects it with the components that point to it.
 
 On a system without symbolic links, a link becomes a small text file that holds the link's
-target. Git on Windows does this unless symbolic links are turned on: Developer Mode (or the right
-to create symbolic links) and `git config core.symlinks true` before the checkout, or work in WSL,
-where links work as on Linux. `apply` and the audit recognise such a file and name the cause in
-their hint; check the file out again once links work, or deselect the component and keep a file
-of your own.
+target. `apply` and the audit recognise such a file and report it; a repository checks the file
+out again once links work ([on Windows](../docs/reference-tool.md#symbolic-links-on-windows)), or
+deselects the component and keeps a file of its own.
 
 ## In the build and in repositories
 
@@ -233,13 +224,6 @@ applies when its `applies_to` covers the repository's kind and visibility and it
 `handbook.toml`, is a warning of the audit or of `check`: the rule still holds, but nothing checks
 it then.
 
-The reference implementation:
-
-```sh
-python3 external/handbook-base/tools/handbook.py apply ../website
-python3 external/handbook-base/tools/handbook.py apply ../website --check
-```
-
 `apply` reads `repository.toml`, verifies the vendored release and validates its `kit.json`. It
 creates the links of the applicable `reference` components, copies missing `scaffold` targets and
 copies the licence texts that the repository's `LICENSES/` lacks, of the handbook release and of
@@ -247,19 +231,18 @@ every other vendored release it finds next to it and in `external/` (a folder wi
 `manifest.json`, such as the brand's), and of the repository's own sources: a licence that the
 repository names (in `REUSE.toml`, `.license` files or headers) and keeps as `<licence>.txt`
 elsewhere, such as `src/fonts/OFL-1.1.txt` of a brand. The repository's own files are, in a Git
-working tree, those that Git tracks or would track (`.gitignore` applies; `git ls-files` runs with
-`core.fsmonitor` turned off, so the repository's configuration starts no program), and otherwise
-the files outside tool folders such as `.venv/`, `.direnv/`, `.claude/` and `node_modules/`. It never
-overwrites a file or a link, creates new files exclusively, and judges every path on its resolved
-form: nothing is written through a folder link that leads out of the repository, into `.git/` or
-into the vendored handbook, whatever the spelling or case of the path. A path that already exists
-is kept and, for a `reference` component, reported as a problem, and a path that cannot be
-written is reported and the other targets are still handled. `apply` never removes anything,
-also no licence text ([licences][common-releases-licences]). The handbook repository applies the kit
-to itself like every other repository, once it has vendored its own release: first `build`, then
-vendor, then `apply` ([consuming repositories](profiles.md#consuming-repositories)). `--check` changes
-nothing and fails when a link is missing or wrong. A deleted scaffold comes back with the next
-`apply`; to stop that, deselect the component.
+working tree, those that Git tracks or would track, and otherwise the files outside the folders of
+tools ([own files](../docs/reference-tool.md#apply)). It never overwrites a file or a link and
+judges every path on its resolved form: nothing is written through a folder link that leads out of
+the repository, into `.git/` or into the vendored handbook, whatever the spelling or case of the
+path. A path that already exists is kept and, for a `reference` component, reported as a problem,
+and a path that cannot be written is reported and the other targets are still handled. `apply` never
+removes anything, also no licence text ([licences][common-releases-licences]). The handbook
+repository applies the kit to itself like every other repository, once it has vendored its own
+release: first `build`, then vendor, then `apply` ([consuming
+repositories](profiles.md#consuming-repositories)). `--check` changes nothing and fails when a link
+is missing or wrong. A deleted scaffold comes back with the next `apply`; to stop that, deselect the
+component.
 
 The [audit](deviations.md#audit-and-conformance-report) lists the components with their licences,
 the rules they implement and what they replace. It reports missing and wrong links, links checked
@@ -292,7 +275,7 @@ it. No rule requires a component (decision 0005 of the project).
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC0-1.0 | `PRE-1` |
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code` | reference, to `.editorconfig` | CC0-1.0 | – |
 | [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | CC0-1.0 | `AGT-3` |
-| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but `.env.example`), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; Git runs with `core.fsmonitor` off, and a working tree Git cannot read makes the check fail to run | runs in every repository | CC0-1.0 | `SEC-1` |
+| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but `.env.example`), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; a working tree Git cannot read makes the check fail to run | runs in every repository | CC0-1.0 | `SEC-1` |
 
 The pack `reference`:
 
@@ -310,7 +293,7 @@ The pack `reference`:
 | [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys | scaffold | CC0-1.0 | `SEC-1` |
 | [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release | runs in every repository | CC0-1.0 | `DEP-1` |
 | [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | CC0-1.0 | `GIT-1` |
-| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; warnings, read line by line | runs in every repository | CC0-1.0 | `CI-2` |
+| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; warnings | runs in every repository | CC0-1.0 | `CI-2` |
 | [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys; warnings only | runs in every repository | CC0-1.0 | `SEC-1` |
 | [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step, without path filter, secrets or write rights; a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |
 

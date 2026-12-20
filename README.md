@@ -141,6 +141,7 @@ nothing else and its hints and the adoption skill point into it.
 | deviate from a rule | [spec/deviations.md](spec/deviations.md) |
 | publish a release or choose a version number | [releases][releases] of common |
 | read the tools' findings and exit codes | [tooling][tooling] of common |
+| look up the commands, options and limits of `handbook.py` | [docs/reference-tool.md](docs/reference-tool.md) |
 | see how every base is extended | the [extension model][extension-model] of common, [spec/README.md](spec/README.md#extension-model) |
 | ship skills, templates, configuration or checks with the handbook | [spec/kit.md](spec/kit.md) |
 | move an existing handbook onto the bases | [references/migrate.md](skills/adopt-open-conventions/references/migrate.md) of the skill |

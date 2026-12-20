@@ -37,7 +37,9 @@ Shared by every base, in the repository [common][common]:
 - [Glossary][glossary]: the terms of every base, one meaning per word.
 
 Machine-readable schemas live in [`schemas/v1/`](../schemas/v1/); the manifest and findings
-schemas are those of common. Agents that adopt Open Conventions for an organisation start with
+schemas are those of common. The reference implementation is `tools/handbook.py`; how it behaves,
+with its command lines, limits and mechanics, is in [its documentation](../docs/reference-tool.md),
+shipped with every release. Agents that adopt Open Conventions for an organisation start with
 the skill [`adopt-open-conventions`](../skills/adopt-open-conventions/SKILL.md).
 
 ## Extension model

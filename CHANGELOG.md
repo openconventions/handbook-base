@@ -416,3 +416,12 @@ All notable changes to this repository are documented here. The format follows
   sets `timeout-minutes` (a job that calls another workflow is excepted), the workflow sets
   `concurrency`, and every `actions/checkout` step sets `persist-credentials: false`; warnings, read
   line by line without a YAML library.
+- The specification keeps formats, meaning and interfaces; how `handbook.py` behaves moves to
+  `docs/reference-tool.md`, shipped in `dist/docs/` and linked from `spec/README.md` and the README
+  (decision 0031 of the project handbook): the command lines and options, what `init` and
+  `init-repository` write, the details of `--since` with a list of old IDs, how the build lays out
+  the agents' core and amended rules, how `apply` finds the vendored release and the repository's
+  own files, symbolic links on Windows, the translated conformance report, and the environment,
+  interpreter flags, limits (60 seconds, 1 MiB) and process handling with which the audit runs
+  checks. `spec/profiles.md#reference-implementation` now says what any tool for handbooks offers
+  and reports, and points to that document. The behaviour of the tool is unchanged.

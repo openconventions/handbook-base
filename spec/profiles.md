@@ -182,9 +182,9 @@ Our preset also groups the updates of the content management system in one pull 
 - The build appends the text below the "Rule" section of the rule in `agents/` and `docs/`, marked
   as the organisation's addition (label `amendment`) and, with `applies_to`, naming the kinds and
   visibility it is for (`amendment_for`, "for repositories of kind infra"). The one-line entry of
-  the rule in the agents' core adds the amendment's `short` (`amendment_short`), such as `-
-  **AGT-4** (MUST): <the rule's short> Example Co: <the amendment's short>`, and says that the rule
-  is amended and where to read it (`amended_mark`, `amended_mark_for`), and `rules.json` lists the
+  the rule in the agents' core adds the amendment's `short` (`amendment_short`) after the rule's
+  short text and says that the rule is amended and where to read it (`amended_mark`,
+  `amended_mark_for`), and `rules.json` lists the
   text with its `short`, language and `applies_to` under `amendments`. An amendment is not a
   deviation and is not listed in `docs/deviations.md`.
 
@@ -218,9 +218,7 @@ where they differ:
   file when their work touches it. The core and the repository's `AGENTS.md` load in every
   session, so together they stay short: agents follow short files more reliably, and what must hold
   without exception is secured by a technical block, not by more text. Each area of one-line
-  entries costs three lines besides its rules: a heading that names the area file, such as
-  `### Security and data (Full text: external/handbook/agents/security.md)`, and two blank lines,
-  so a core of 60 rules in 12 areas has about 105 lines. `max_lines` and `max_words` are an
+  entries starts with a heading that names the area file. `max_lines` and `max_words` are an
   optional budget: `check` and `build` report a core that exceeds it as an error and note its size.
 - **Links** stay as written in both audiences.
 - **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
@@ -331,11 +329,10 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
   keep the handbook's value, so the repository also names its own value in `AGENTS.md`, which agents
   read before the handbook ([precedence](#precedence)).
 - `handbook_dir` is optional, because the handbook states its folder once, in the parameter
-  `handbook_dir` of `handbook.toml`, and its release names that folder in `kit.json`. Without it,
-  `apply` takes `external/handbook/` when a release lies there, and otherwise the one folder up to
-  two levels deep whose release names that very folder, such as `dist/handbook/` of a handbook
-  repository that follows its own release. Given, it is a folder without `./`, `..` or `//` and MUST
-  equal the handbook's parameter; `apply` refuses and the audit warns about a difference.
+  `handbook_dir` of `handbook.toml`, and its release names that folder in `kit.json`; without it,
+  a tool finds the vendored release that names its own folder. Given, it is a folder without `./`,
+  `..` or `//` and MUST equal the handbook's parameter; `apply` refuses and the audit warns about a
+  difference.
 - `kit.deselect` lists [kit components](kit.md) the repository does not use.
 - `explanation` lists the repository's [explanations](deviations.md#explanations) of `SHOULD` rules,
   one entry per rule with `rule`, `reason` and optionally `revision`.
@@ -350,104 +347,22 @@ an exception registered in the organisation's handbook.
 
 ## Reference implementation
 
-`tools/handbook.py` of handbook-base, which every release of it and every handbook release built
-from it ships. It needs Python 3.11 or later with `jsonschema` 4.18 or later.
+A tool for handbooks offers the commands of [tooling][common-tooling]: `init` writes a new handbook
+repository that passes `check` and `build` once handbook-base is vendored, `check` validates the
+profile, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, the own rules, amendments, labels,
+translations and kit components and the catalogue against the schemas and the rules of this
+specification, and `build` runs the same checks first, stops on an error and writes the
+[build output](#build-output). A build compared with the previous release reports as an error a
+rule ID, area or kit component that is gone without a major version (in `0.x`, a minor version),
+and a major version whose changelog section has no `### Migration`. `audit` reports as
+[deviations](deviations.md#audit-and-conformance-report) says, and `apply` delivers the
+[kit](kit.md#in-the-build-and-in-repositories) into a repository.
 
-```sh
-python3 handbook-base/dist/tools/handbook.py init handbook --name "Example Co" \
-  --licence CC-BY-4.0 --copyright "2026 Example Co" --packs core,software --language en
-python3 external/handbook-base/tools/handbook.py check . --json
-python3 external/handbook-base/tools/handbook.py check . --since ../handbook-1.3.0/dist
-python3 external/handbook-base/tools/handbook.py check . --since ../old-ids.txt   # moving an own handbook
-python3 external/handbook-base/tools/handbook.py build .
-python3 external/handbook-base/tools/handbook.py build . --check
-python3 external/handbook-base/tools/handbook.py build . --since ../handbook-1.3.0/dist
-python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --markdown conformance.md
-python3 external/handbook-base/tools/handbook.py audit . ../website --json --report audit.json
-python3 external/handbook-base/tools/handbook.py audit . ../website --network   # also checks that need it
-python3 external/handbook-base/tools/handbook.py audit . ../website --strict    # a hard gate, as before
-python3 external/handbook-base/tools/handbook.py init-repository ../website --kind code,docs \
-  --visibility public --source dist --licence Apache-2.0 --copyright "2026 Example Co"
-python3 external/handbook-base/tools/handbook.py apply ../website
-# in a repository, with the tool of its vendored handbook release:
-python3 external/handbook/tools/handbook.py apply . --check
-python3 external/handbook/tools/handbook.py audit external/handbook/ . --markdown conformance.md
-```
-
-`init` writes a new handbook repository: `handbook.toml` with the given name, language, packs,
-licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs as
-comments, `repository.toml` with the repository's name from `--repository`, else from the Git remote
-`origin`, else from the folder of the main working tree (never from a linked worktree's folder),
-else from the folder, `VERSION` 0.1.0, `CHANGELOG.md` with its section, a commented
-`exceptions.toml`, `repository.toml`, `AGENTS.md` with its commands and where deviations are,
-`README.md`, `.gitattributes` (LF line endings, see
-[releases][common-releases-line-endings-and-executable-files]), `REUSE.toml` and the licence texts
-in `LICENSES/`, and a `vendir.yml` that vendors handbook-base into `external/handbook-base/`, from
-Git (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's own release) or from a folder
-(`--source <path to dist/>`). A folder is named relative to the repository, so both can move
-together, unless they share only the root or the home folder, as with a temporary copy: then the
-path is absolute and marked as one of this machine, to be replaced by the Git source. `AGENTS.md`,
-`README.md` and `CHANGELOG.md` are written in the handbook's language through the labels of
-`locales/`; the configuration files keep English comments. Licence texts the base ships are copied;
-for any other licence it writes a placeholder that `check` reports until people replace it: for an
-SPDX licence with the link to its text on spdx.org, for `LicenseRef-…` with a request for the terms
-they chose. `init` warns about a placeholder only while the file is one, not about a licence text it
-kept. It refuses a folder that is not empty, and with `--force` adds only the missing files; it
-never replaces a file. Once handbook-base is vendored, `check` and `build` pass.
-
-`init-repository` writes the [repository declaration](#repository-declaration) of a consuming
-repository, with `handbook_dir` when `--handbook-dir` is not the default and a commented example of
-an `[[explanation]]`, `.gitattributes`, and its `AGENTS.md` with the instruction to read
-`.agents/handbook.md`, the commands that apply and audit with the vendored release, and a line that
-says the repository's deviations are in `repository.toml`; an existing `AGENTS.md` stays as it is.
-The text follows `--language`, by default the language of the release in `--source`, of the release
-vendored in the repository, of the tool's own release or of the profile `handbook.toml` in the
-current folder. With `--source` it writes a `vendir.yml` that vendors the handbook release into
-`handbook_dir`, from Git or from a folder (a path counts from the current folder); with `--licence`
-and `--copyright` a `REUSE.toml` for the repository's own files and their licence text; a folder
-that keeps a licence text of its own other than that licence, such as `src/fonts/OFL-1.1.txt`, gets
-an annotation with its licence and a warning to add the copyright line of its files. A licence text
-is a file `<identifier>.txt` of a common SPDX licence or of a `LicenseRef-…`, among the repository's
-own files ([kit](kit.md#in-the-build-and-in-repositories)). It never replaces a file. A source
-folder in a linked Git worktree is written as an absolute path marked as one of this machine, like a
-temporary copy. The name comes from `--name`, else from Git as for `init`. When `--source` names the
-folder of a handbook release, or the tool is the one of a handbook release, `init-repository` writes
-with that release's labels, so an organisation whose own rule asks for a line in `AGENTS.md`
-overrides the label `agents_read` in its `locales/`; and a scaffold of that release whose target is
-`AGENTS.md`, `.gitattributes` or `REUSE.toml` and that applies to the repository takes the place of
-the file, for `apply` to copy.
-
-`check` validates the profile, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, the own rules,
-amendments, labels, translations and kit components and the catalogue against the schemas and the
-rules of this specification; `build` runs the same checks first, stops on an error and writes to
-`dist/` next to `handbook.toml` unless `--out` names another folder. With `--since <previous dist>`
-both compare with the previous release: a rule ID, area or kit component that is gone without a
-major version (in `0.x`, a minor version) is an error, as is a major version whose changelog section
-has no `### Migration`; new rules, and what is gone with a major version, are notes; a `VERSION`
-that is not later is a warning. When an organisation moves its own handbook onto the bases,
-`--since` takes a text file instead: one old ID per line, optionally followed by the IDs that now
-carry it (`OPS-1 -> SEC-2, X-OPS-1`; `#` starts a comment), or `-> retired` for a rule given up on
-purpose. An old ID without new IDs is found as itself or as `X-<old ID>`, or in `retired`; when it
-is found as a catalogue rule, a note names that rule's title, because the same ID may stand for
-another subject in the catalogue; any other old ID is an error, as is a section of `VERSION` without
-`### Migration`, because the first release on the bases is a major version for the repositories.
-Every rule that no old ID leads to is noted as new, and an own rule `X-<old ID>` beside the
-catalogue rule `<old ID>` counts as kept; a `VERSION` that is not a major version (`X.0.0`, at least
-`1.0.0`) is an error. `audit` advises: it fails only as
-[deviations](deviations.md#audit-and-conformance-report) says, and with `--strict` also where the
-earlier audit failed; `--all` says that the repositories given are all of the organisation's. It
-prints the conformance report of [deviations](deviations.md) in Markdown, in the handbook's
-language, writes it with `--markdown FILE` and as JSON with `--report FILE`; it takes the profile
-folder or a built handbook release, so a repository audits itself against its vendored release. It
-runs the [checks](kit.md#checks) of that handbook release, none with `--no-checks`, those that need
-the network only with `--network`, and none from a release that lies inside an audited repository.
-`apply` links and copies the [kit](kit.md) into a repository. Every command takes `--json` and then
-prints its findings in the shared format of [tooling][common-tooling] instead of its text; the
-audit's report files are written all the same.
+The reference implementation is `tools/handbook.py` of handbook-base, which every release of it and
+every handbook release built from it ships; its command lines, options and behaviour are in
+[its documentation](../docs/reference-tool.md).
 
 [common-releases]: ../external/common/spec/releases.md
 [common-releases-changelog]: ../external/common/spec/releases.md#changelog
 [common-releases-licences]: ../external/common/spec/releases.md#licences
-[common-releases-line-endings-and-executable-files]:
-../external/common/spec/releases.md#line-endings-and-executable-files
 [common-tooling]: ../external/common/spec/tooling.md

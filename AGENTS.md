@@ -11,11 +11,12 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   typos, JSON Schemas, the catalogue, the unit tests and the freshness of `dist/`. Green before
   every commit.
 - `scripts/build` – rebuilds `dist/`, the release organisations vendor. Run it after changing
-  `catalog/`, `locales/`, `kit/`, `schemas/`, `skills/` or `tools/`, and commit the result.
+  `catalog/`, `locales/`, `kit/`, `schemas/`, `skills/`, `spec/`, `docs/` or `tools/`, and commit
+  the result.
 - `python3 tools/handbook.py init|init-repository|check|build|audit|apply [--json]` – the handbook
-  tool; see [spec/profiles.md](spec/profiles.md#reference-implementation),
-  [spec/kit.md](spec/kit.md) and [tooling][common-tooling] of common. Every error it reports
-  carries a hint how to fix it; the tests fail on one without.
+  tool; see [docs/reference-tool.md](docs/reference-tool.md),
+  [spec/profiles.md](spec/profiles.md#reference-implementation) and [tooling][common-tooling] of
+  common. Every error it reports carries a hint how to fix it; the tests fail on one without.
 - `vendir sync` – vendors the release of common (`../common/dist` until it is published) into
   `external/common/`, where the tool and the build take `oc_release.py` and the manifest and
   findings schemas from; never edit it. `scripts/check` compares it with `../common/dist` only
@@ -36,7 +37,8 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   or tightened rule a new `revision`. The only exception is one compaction of the IDs before the
   first release, decided in the project handbook (decision 0019).
 - Requirements are phrased as outcomes, not as tools; tools appear only as the reference
-  implementation.
+  implementation. How `handbook.py` behaves (its limits, mechanics and command lines) goes into
+  `docs/reference-tool.md`, not into `spec/` (decision 0031 of the project handbook).
 - Every change goes into `CHANGELOG.md` under "Unreleased".
 - Commit, push, tag and publish only on the operator's explicit instruction.
 

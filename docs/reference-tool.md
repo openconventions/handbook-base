@@ -1,0 +1,189 @@
+# The reference tool: handbook.py
+
+`tools/handbook.py` is the reference implementation of the handbook specification: every release
+of handbook-base and every handbook release built from it ships it. This document describes how
+it behaves. What a handbook, a repository and a conforming tool must do is in the
+[specification](../spec/README.md); another implementation may differ wherever this document goes
+beyond it.
+
+It needs Python 3.11 or later with `jsonschema` 4.18 or later. Findings, `--json` and the exit
+codes follow [tooling][common-tooling] of common; every error it reports carries a hint, and a hint
+that points into the specification names the file in the vendored release.
+
+## Command lines
+
+```sh
+python3 handbook-base/dist/tools/handbook.py init handbook --name "Example Co" \
+  --licence CC-BY-4.0 --copyright "2026 Example Co" --packs core,software --language en
+python3 external/handbook-base/tools/handbook.py check . --json
+python3 external/handbook-base/tools/handbook.py check . --since ../handbook-1.3.0/dist
+python3 external/handbook-base/tools/handbook.py check . --since ../old-ids.txt   # moving an own handbook
+python3 external/handbook-base/tools/handbook.py build .
+python3 external/handbook-base/tools/handbook.py build . --check
+python3 external/handbook-base/tools/handbook.py build . --since ../handbook-1.3.0/dist
+python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --markdown conformance.md
+python3 external/handbook-base/tools/handbook.py audit . ../website --json --report audit.json
+python3 external/handbook-base/tools/handbook.py audit . ../website --network   # also checks that need it
+python3 external/handbook-base/tools/handbook.py audit . ../website --strict    # a hard gate, as before
+python3 external/handbook-base/tools/handbook.py init-repository ../website --kind code,docs \
+  --visibility public --source dist --licence Apache-2.0 --copyright "2026 Example Co"
+python3 external/handbook-base/tools/handbook.py apply ../website
+python3 external/handbook-base/tools/handbook.py apply ../website --check
+# in a repository, with the tool of its vendored handbook release:
+python3 external/handbook/tools/handbook.py apply . --check
+python3 external/handbook/tools/handbook.py audit external/handbook/ . --markdown conformance.md
+```
+
+Every command takes `--json` and then prints its findings in the shared format instead of its
+text; the audit's report files are written all the same.
+
+## init
+
+`init` writes a new handbook repository: `handbook.toml` with the given name, language, packs,
+licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs as
+comments, `repository.toml` with the repository's name from `--repository`, else from the Git remote
+`origin`, else from the folder of the main working tree (never from a linked worktree's folder),
+else from the folder, `VERSION` 0.1.0, `CHANGELOG.md` with its section, a commented
+`exceptions.toml`, `AGENTS.md` with its commands and where deviations are, `README.md`,
+`.gitattributes` (LF line endings, see
+[releases](../external/common/spec/releases.md#line-endings-and-executable-files)), `REUSE.toml`
+and the licence texts in `LICENSES/`, and a `vendir.yml` that vendors handbook-base into
+`external/handbook-base/`, from Git (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's
+own release) or from a folder (`--source <path to dist/>`).
+
+- A folder is named relative to the repository, so both can move together, unless they share only
+  the root or the home folder, as with a temporary copy: then the path is absolute and marked as
+  one of this machine, to be replaced by the Git source.
+- `AGENTS.md`, `README.md` and `CHANGELOG.md` are written in the handbook's language through the
+  labels of `locales/`; the configuration files keep English comments.
+- Licence texts the base ships are copied; for any other licence it writes a placeholder that
+  `check` reports until people replace it: for an SPDX licence with the link to its text on
+  spdx.org, for `LicenseRef-…` with a request for the terms they chose. `init` warns about a
+  placeholder only while the file is one, not about a licence text it kept.
+- It refuses a folder that is not empty, and with `--force` adds only the missing files; it never
+  replaces a file. Once handbook-base is vendored, `check` and `build` pass.
+
+## init-repository
+
+`init-repository` writes the [repository declaration](../spec/profiles.md#repository-declaration)
+of a consuming repository, with `handbook_dir` when `--handbook-dir` is not the default and a
+commented example of an `[[explanation]]`, `.gitattributes`, and its `AGENTS.md` with the
+instruction to read `.agents/handbook.md`, the commands that apply and audit with the vendored
+release, and a line that says the repository's deviations are in `repository.toml`; an existing
+`AGENTS.md` stays as it is.
+
+- The text follows `--language`, by default the language of the release in `--source`, of the
+  release vendored in the repository, of the tool's own release or of the profile `handbook.toml`
+  in the current folder.
+- With `--source` it writes a `vendir.yml` that vendors the handbook release into `handbook_dir`,
+  from Git or from a folder (a path counts from the current folder). A source folder in a linked
+  Git worktree is written as an absolute path marked as one of this machine, like a temporary copy.
+- With `--licence` and `--copyright` it writes a `REUSE.toml` for the repository's own files and
+  their licence text; a folder that keeps a licence text of its own other than that licence, such
+  as `src/fonts/OFL-1.1.txt`, gets an annotation with its licence and a warning to add the
+  copyright line of its files. A licence text is a file `<identifier>.txt` of a common SPDX
+  licence or of a `LicenseRef-…`, among the repository's own files ([apply](#apply)).
+- It never replaces a file. The name comes from `--name`, else from Git as for `init`.
+- When `--source` names the folder of a handbook release, or the tool is the one of a handbook
+  release, it writes with that release's labels, so an organisation whose own rule asks for a line
+  in `AGENTS.md` overrides the label `agents_read` in its `locales/`; and a scaffold of that release
+  whose target is `AGENTS.md`, `.gitattributes` or `REUSE.toml` and that applies to the repository
+  takes the place of the file, for `apply` to copy.
+
+## check and build
+
+`check` validates what [profiles](../spec/profiles.md#reference-implementation) lists; `build` runs
+the same checks first, stops on an error and writes to `dist/` next to `handbook.toml` unless
+`--out` names another folder. `build --check` rebuilds and compares with `dist/`.
+
+With `--since <previous dist>` both compare with the previous release: a rule ID, area or kit
+component that is gone without a major version (in `0.x`, a minor version) is an error, as is a
+major version whose changelog section has no `### Migration`; new rules, and what is gone with a
+major version, are notes; a `VERSION` that is not later is a warning.
+
+When an organisation moves its own handbook onto the bases, `--since` takes a text file instead:
+one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 -> SEC-2, X-OPS-1`;
+`#` starts a comment), or `-> retired` for a rule given up on purpose.
+
+- An old ID without new IDs is found as itself or as `X-<old ID>`, or in `retired`; when it is
+  found as a catalogue rule, a note names that rule's title, because the same ID may stand for
+  another subject in the catalogue.
+- Any other old ID is an error, as is a section of `VERSION` without `### Migration`, because the
+  first release on the bases is a major version for the repositories.
+- Every rule that no old ID leads to is noted as new, and an own rule `X-<old ID>` beside the
+  catalogue rule `<old ID>` counts as kept; a `VERSION` that is not a major version (`X.0.0`, at
+  least `1.0.0`) is an error.
+
+### How the build writes
+
+- Each area of one-line entries in the agents' core costs three lines besides its rules: a heading
+  that names the area file, such as
+  `### Security and data (Full text: external/handbook/agents/security.md)`, and two blank lines,
+  so a core of 60 rules in 12 areas has about 105 lines.
+- The one-line entry of an amended rule reads, for example,
+  `- **AGT-4** (MUST): <the rule's short> Example Co: <the amendment's short>`, followed by the
+  label that says the rule is amended and where to read it.
+
+## apply
+
+`apply` delivers the [kit](../spec/kit.md#in-the-build-and-in-repositories) into a repository;
+`apply --check` changes nothing and fails when a link is missing or wrong.
+
+- Without `handbook_dir` in `repository.toml`, it takes `external/handbook/` when a release lies
+  there, and otherwise the one folder up to two levels deep whose release names that very folder,
+  such as `dist/handbook/` of a handbook repository that follows its own release.
+- The repository's own files, among which it looks for licence texts, are in a Git working tree
+  those that Git tracks or would track (`.gitignore` applies; `git ls-files` runs with
+  `core.fsmonitor` turned off, so the repository's configuration starts no program), and otherwise
+  the files outside tool folders such as `.venv/`, `.direnv/`, `.claude/` and `node_modules/`.
+- It creates new files exclusively, so a file that appears meanwhile is never overwritten.
+
+### Symbolic links on Windows
+
+Git on Windows checks a link out as a small text file unless symbolic links are turned on:
+Developer Mode (or the right to create symbolic links) and `git config core.symlinks true` before
+the checkout, or work in WSL, where links work as on Linux. `apply` and the audit recognise such a
+file and name the cause in their hint; check the file out again once links work, or deselect the
+component and keep a file of your own.
+
+## audit
+
+`audit` takes the profile folder or a built handbook release, then the repositories. It prints the
+conformance report of [deviations](../spec/deviations.md#audit-and-conformance-report) in
+Markdown, writes it with `--markdown FILE` and as JSON with `--report FILE`; `--strict` restores the
+errors of the audit before it became advisory, `--all` says that the repositories given are all of
+the organisation's, `--network` also runs the checks that need the network and `--no-checks` runs
+none.
+
+The findings object and the JSON report keep the English text of every finding; the Markdown
+conformance report shows the audit's findings and their hints in the handbook's language (labels
+`audit_<key>` and `audit_<key>_hint` of `locales/`, which an organisation can override like every
+label). Messages of a check and of the schemas stay as they are written.
+
+### Checks
+
+The audit runs the [checks](../spec/kit.md#checks) of its own handbook release as follows.
+
+- **Environment.** The check runs with the repository as working directory and only these
+  variables: a search path of only the absolute folders outside the repository, the home and
+  temporary folders, the language settings, `PYTHONUTF8=1` and, on Windows,
+  `NoDefaultCurrentDirectoryInExePath=1`; none of the audit's other variables, such as tokens or
+  proxy settings, also not for a check with `network = true`.
+- **Python.** A Python check runs isolated in UTF-8 mode with the audit's own interpreter
+  (`python3 -I -B -X utf8`), so neither the folder of the check nor `PYTHONPATH` or the user's
+  modules come before the standard library.
+- **Requirements.** The packages of `requirements` belong in the environment of the Python that
+  runs the audit, such as a virtual environment or a Nix `python3.withPackages`, never in
+  `PYTHONPATH`, which the isolated check ignores. Before it starts the check, the audit asks that
+  interpreter, isolated like the check, whether it has them.
+- **Limits.** The audit reads at most 1 MiB of each output stream while it is written and stops a
+  check after 60 seconds or once it prints more.
+- **Ending.** It then ends the check with every process it started: on POSIX the check leads a
+  process group of its own, which the audit kills; on Windows it gets a process group of its own,
+  but the standard library ends only the check itself, not processes it started.
+
+Of the catalogue's checks, `no-secret-files` runs Git with `core.fsmonitor` turned off, so the
+repository's configuration starts no program, and `workflow-pins` reads workflow files line by
+line.
+
+[common-tooling]: ../external/common/spec/tooling.md
