@@ -2,7 +2,7 @@
 id = "AGT-4"
 revision = 1
 title = "Was KI-Agenten dürfen"
-short = "Git-Befugnis `{{git_autonomy}}`; Auslieferung, Live-Systeme und Veröffentlichung nur auf Anweisung des Operators."
+short = "Git-Befugnis `{{git_autonomy}}`; Ausliefern, Live-Systeme, Veröffentlichen nur auf ausdrückliche Weisung des Operators."
 +++
 
 ## Rule
@@ -15,7 +15,7 @@ In Git arbeitet ein KI-Agent ohne Rückfrage auf der Stufe `{{git_autonomy}}`:
   Änderungen und übernimmt sie.
 - `local`: Er committet zusätzlich lokal; Pushen braucht eine Anweisung.
 - `branch`: Er pusht zusätzlich eigene Branches und öffnet Pull- oder Merge-Requests.
-- `merge`: Er merged zusätzlich, sobald die verlangten Prüfungen grün sind.
+- `merge`: Er mergt zusätzlich, sobald die verlangten Prüfungen grün sind.
 
 Auf jeder Stufe liefert ein KI-Agent nur auf ausdrückliche Anweisung des Operators für diese
 Aufgabe aus (Deployment), ändert Live-Systeme oder liest ihre Daten. Ein Merge oder Tag, der von

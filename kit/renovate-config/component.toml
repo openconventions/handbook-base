@@ -1,0 +1,16 @@
+# A renovate.json that extends the preset of the handbook release at its tag (rule DEP-1), copied
+# once. Renovate's manager renovate-config raises the tag of a github> preset together with the
+# vendored handbook; an organisation on another platform replaces this component.
+id = "renovate-config"
+kind = "config"
+pack = "reference"
+description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["DEP-1"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+templated = ["renovate.json"]
+
+[[targets]]
+source = "renovate.json"
+path = "renovate.json"

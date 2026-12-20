@@ -1,0 +1,9 @@
+# A check that the audit runs (rule CI-2); pack reference.
+id = "workflow-pins"
+kind = "check"
+pack = "reference"
+description = "Checks that every GitHub Actions workflow sets its token's permissions and pins actions by full commit SHA."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["CI-2"]
+licence = "Apache-2.0"
+run = "check.py"

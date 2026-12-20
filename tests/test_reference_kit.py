@@ -1,0 +1,304 @@
+"""Tests of phase 2 for handbook-base: the reference kit, an opt-in pack of components for the reference
+implementation, and the delivery `fetched`, a file that stays in the handbook release for tools that
+fetch it from the tagged release."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import test_handbook
+from test_handbook import ROOT, Org, run
+
+REFERENCE = ["check-script", "check-workflow", "claude-md", "claude-settings", "envrc", "git-hooks", "gitignore",
+             "nix-flake", "renovate-config", "renovate-preset"]
+
+
+def tearDownModule():
+    test_handbook.tearDownModule()  # every error the tests provoke carries a hint
+
+
+class ReferenceKitTest(unittest.TestCase):
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nupdate_schedule = "monthly"\n'
+                      'min_release_days = "5"\n'
+                      'check_on = \'{ push: { branches: ["renovate/**"], tags: ["v*"] }, workflow_dispatch: {} }\'')
+        self.repo = self.org.repos / "website"
+        code, _, err = run("build", self.org.profile, "--out", self.repo / "external/handbook")
+        self.assertEqual(code, 0, err)
+        self.release = self.repo / "external/handbook"
+
+    def kit(self):
+        return {c["id"]: c for c in json.loads((self.release / "kit.json").read_text())["components"]}
+
+    def test_the_reference_pack_is_opt_in(self):
+        code, out, _ = run("check", test_handbook.PROFILE)
+        self.assertEqual(code, 0, out)
+        self.assertIn("and 7 kit components", out)  # the fixture adopts core and software only
+        self.assertTrue(set(REFERENCE) <= set(self.kit()))
+
+    def test_a_release_component_ships_only_in_the_release(self):
+        preset = self.kit()["renovate-preset"]
+        self.assertEqual((preset["delivery"], preset["targets"]), ("fetched", []))
+        data = json.loads((self.release / "kit/renovate-preset/default.json").read_text())
+        self.assertIn("schedule:monthly", data["extends"])
+        self.assertEqual(data["packageRules"][0]["minimumReleaseAge"], "5 days")
+        config = json.loads((self.release / "kit/renovate-config/renovate.json").read_text())
+        self.assertEqual(config["extends"], ["github>example-co/handbook//dist/kit/renovate-preset/default#v1.0.0"])
+
+    def test_templates_take_the_parameters(self):
+        workflow = (self.release / "kit/check-workflow/check.yml").read_text()
+        self.assertIn('on: { push: { branches: ["renovate/**"], tags: ["v*"] }, workflow_dispatch: {} }\n', workflow)
+        self.assertIn("      - run: nix develop --command scripts/check\n", workflow)
+        self.assertIn("group: check-${{ github.ref }}", workflow)  # an expression of the workflow stays
+        self.assertIn('handbook_dir="external/handbook/"', (self.release / "kit/check-script/check").read_text())
+
+    def test_apply_delivers_the_files_and_leaves_the_preset_in_the_release(self):
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        for path in ("scripts/check", ".github/workflows/check.yml", "CLAUDE.md", ".claude/settings.json",
+                     ".envrc", ".gitignore", "flake.nix", "renovate.json"):
+            self.assertTrue((self.repo / path).is_file(), path)
+            self.assertFalse((self.repo / path).is_symlink(), path)
+        self.assertTrue(os.access(self.repo / "scripts/check", os.X_OK))
+        self.assertEqual(os.readlink(self.repo / ".githooks/commit-msg"),
+                         "../external/handbook/kit/git-hooks/commit-msg")
+        self.assertEqual((self.repo / "CLAUDE.md").read_text(), "@AGENTS.md\n")
+        delivered = {p.relative_to(self.repo).as_posix() for p in self.repo.rglob("default.json")}
+        self.assertEqual(delivered, {"external/handbook/kit/renovate-preset/default.json"})
+        self.assertEqual(run("apply", self.repo, "--check")[0], 0)
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks")
+        links = [line for line in out.split("\n") if line.startswith("- Kit-Links:")]
+        self.assertEqual(len(links), 1, out)
+        self.assertIn("`renovate.json` Kopie", links[0])
+        self.assertNotIn("renovate-preset", links[0])
+
+    def test_the_check_script_verifies_the_releases_and_fails_until_the_gate_is_added(self):
+        run("apply", self.repo)
+        result = subprocess.run(["bash", self.repo / "scripts/check"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("the real gate is not set up yet", result.stderr)
+        (self.release / "rules.json").write_text("{}")
+        result = subprocess.run(["bash", self.repo / "scripts/check"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("the real gate is not set up yet", result.stderr)  # the verification stops it first
+
+    def own_component(self, delivery, target, replaces=None):
+        component = self.org.profile / "kit/x-preset"
+        component.mkdir(parents=True, exist_ok=True)
+        (component / "preset.json").write_text("{}\n")
+        (component / "component.toml").write_text(
+            'id = "x-preset"\nkind = "config"\npack = "reference"\ndescription = "A preset."\nlicence = "CC0-1.0"\n'
+            'applies_to = { kind = ["all"], visibility = ["all"] }\n'
+            f'delivery = "{delivery}"\n' + (f'replaces = "{replaces}"\n' if replaces else "")
+            + f'\n[[targets]]\nsource = "preset.json"\n{target}')
+        return run("check", self.org.profile)
+
+    def test_a_fetched_component_names_no_path(self):
+        code, out, _ = self.own_component("fetched", 'path = "preset.json"\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn("delivery fetched: a target names only its source", out)
+
+    def test_other_deliveries_need_a_path(self):
+        code, out, _ = self.own_component("scaffold", "")
+        self.assertEqual(code, 1, out)
+        self.assertIn("'path' is a required property", out)
+
+    def test_a_fetched_component_cannot_be_replaced(self):
+        code, out, _ = self.own_component("fetched", "", replaces="renovate-preset")
+        self.assertEqual(code, 1, out)
+        self.assertIn("replaces renovate-preset, whose delivery is fetched", out)
+
+    def test_no_component_replaces_a_fetched_one(self):
+        code, out, _ = self.own_component("scaffold", 'path = "preset.json"\n', replaces="renovate-preset")
+        self.assertEqual(code, 1, out)
+        self.assertIn("replaces renovate-preset, whose delivery is fetched", out)
+
+    def test_a_fetched_component_replaces_nothing(self):
+        code, out, _ = self.own_component("fetched", "", replaces="gitignore")
+        self.assertEqual(code, 1, out)
+        self.assertIn("replaces gitignore, but its own delivery is fetched", out)
+
+    def test_release_name_is_built_in(self):
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nrelease_name = "other/handbook"')
+        code, out, _ = run("check", self.org.profile)
+        self.assertEqual(code, 1, out)
+        self.assertIn("params.release_name: a built-in parameter", out)
+
+
+class EmojiStyleTest(unittest.TestCase):
+    def test_generated_pages_follow_the_parameter_unless_settings_say_otherwise(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        org.edit("handbook.toml", r"^\[params\]$", '[params]\nemoji_style = "guided"')
+        org.append("handbook.toml", '\n[settings.docs.emoji]\nhandbook = "📘"\n')
+        dist = org.root / "dist"
+        code, _, err = run("build", org.profile, "--out", dist)
+        self.assertEqual(code, 0, err)
+        self.assertIn("\n# 📘 Handbuch von Example Co\n", (dist / "docs/handbook.md").read_text())
+        org.edit("handbook.toml", r"^\[settings.docs.emoji\]$", '[settings.docs]\nemoji_style = "none"\n\n'
+                 "[settings.docs.emoji]")
+        code, _, err = run("build", org.profile, "--out", dist)
+        self.assertEqual(code, 0, err)
+        self.assertIn("\n# Handbuch von Example Co\n", (dist / "docs/handbook.md").read_text())
+
+
+class GitHooksTest(unittest.TestCase):
+    HOOK = ROOT / "kit/git-hooks/commit-msg"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name)
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+
+    def commit_msg(self, message):
+        path = self.repo / "MSG"
+        path.write_text(message)
+        return subprocess.run(["sh", self.HOOK, path], cwd=self.repo, capture_output=True, text=True).returncode
+
+    def test_conventional_commits(self):
+        for message in ("feat(api): add the export\n", "fix!: drop the old flag\n\nBREAKING CHANGE: gone.\n",
+                        "# comment\ndocs: explain the setup\n", "Merge branch 'main'\n", "fixup! feat: x\n"):
+            self.assertEqual(self.commit_msg(message), 0, message)
+        for message in ("Add the export\n", "feat: add the export.\n", "feature: add\n", "feat:no space\n"):
+            self.assertEqual(self.commit_msg(message), 1, message)
+
+    def test_own_types_from_git_config(self):
+        self.assertEqual(self.commit_msg("content: new page\n"), 1)
+        subprocess.run(["git", "config", "handbook.commitTypes", "content design"], cwd=self.repo, check=True)
+        self.assertEqual(self.commit_msg("content: new page\n"), 0)
+
+    def test_pre_commit_protects_main_only_when_asked(self):
+        hook = ROOT / "kit/git-hooks/pre-commit"
+        subprocess.run(["git", "checkout", "-q", "-b", "main"], cwd=self.repo, check=True)
+        self.assertEqual(subprocess.run(["sh", hook], cwd=self.repo).returncode, 0)
+        subprocess.run(["git", "config", "handbook.protectMain", "true"], cwd=self.repo, check=True)
+        self.assertEqual(subprocess.run(["sh", hook], cwd=self.repo, capture_output=True).returncode, 1)
+        subprocess.run(["git", "checkout", "-q", "-b", "fix/typo"], cwd=self.repo, check=True)
+        self.assertEqual(subprocess.run(["sh", hook], cwd=self.repo).returncode, 0)
+
+
+class ChecksTest(unittest.TestCase):
+    """The checks of the kit, run as the audit runs them: isolated, with the repository as argument."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name) / "repo"
+        self.repo.mkdir()
+
+    def write(self, rel, text):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def check(self, component, options=None):
+        command = [sys.executable, "-I", "-B", ROOT / "kit" / component / "check.py", self.repo]
+        if options is not None:
+            command += ["--options", json.dumps(options)]
+        done = subprocess.run(command, capture_output=True, text=True)
+        result = json.loads(done.stdout)
+        self.assertEqual((result["tool"], result["command"]), (component, "check"))
+        self.assertEqual(done.returncode, 0 if result["ok"] else 1, done.stdout)
+        return [(f["level"], f["where"], f["message"]) for f in result["findings"]]
+
+    def test_no_secret_files(self):
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        self.write(".env.example", "TOKEN=\n")
+        self.write("app/.env.example", "TOKEN=\n")
+        self.write("id_ed25519.pub", "ssh-ed25519 AAAA\n")
+        self.write("certs/ca.pem", "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n")
+        self.assertEqual(self.check("no-secret-files"), [])
+        self.write(".env.production", "TOKEN=secret\n")
+        self.write("deploy/server.key", "-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----\n")
+        self.write("android/release.jks", "binary")
+        self.write("ignored/.env", "TOKEN=secret\n")
+        self.write(".gitignore", "ignored/\n")
+        found = self.check("no-secret-files")
+        self.assertEqual([(level, where) for level, where, _ in found],
+                         [("error", ".env.production"), ("error", "android/release.jks"),
+                          ("error", "deploy/server.key")])
+
+    def test_no_secret_files_cannot_run_on_a_broken_working_tree(self):
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        self.write(".env", "TOKEN=secret\n")
+        subprocess.run(["git", "-C", self.repo, "add", ".env"], check=True)
+        (self.repo / ".git/index").write_bytes(b"broken")
+        done = subprocess.run([sys.executable, "-I", "-B", ROOT / "kit/no-secret-files/check.py", self.repo],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2, done.stdout)
+        result = json.loads(done.stdout)
+        self.assertFalse(result["ok"])
+        self.assertIn("git ls-files failed", result["findings"][0]["message"])
+
+    def test_no_secret_files_runs_no_program_of_the_repository(self):
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        marker = Path(self.tmp.name) / "ran"
+        subprocess.run(["git", "-C", self.repo, "config", "core.fsmonitor", f"touch {marker}"], check=True)
+        self.check("no-secret-files")
+        self.assertFalse(marker.exists())
+
+    def test_no_secret_files_outside_git_is_a_note(self):
+        self.assertEqual([level for level, _, _ in self.check("no-secret-files")], ["note"])
+
+    def test_renovate_pin(self):
+        self.write("external/handbook/manifest.json", json.dumps({"name": "example-co/handbook", "version": "1.4.0"}))
+        preset = "github>example-co/handbook//dist/kit/renovate-preset/default"
+        self.write("renovate.json", json.dumps({"extends": [f"{preset}#v1.4.0"]}))
+        [(level, _, message)] = self.check("renovate-pin", {"handbook_dir": "external/handbook/"})
+        self.assertIn("ships no Renovate preset", message)  # the release lacks kit/renovate-preset/
+        self.write("renovate.json", json.dumps({"extends": [f"{preset}#v1.3.0"]}))
+        found = self.check("renovate-pin", {"handbook_dir": "external/handbook/"})
+        self.assertEqual([level for level, _, _ in found], ["warning", "warning"])
+        self.assertIn("but the vendored handbook release is 1.4.0", found[1][2])
+        self.write("renovate.json", json.dumps({"extends": ["github>other-example-co/handbook//x#v1.4.0"]}))
+        self.assertIn("does not extend the Renovate preset", self.check("renovate-pin")[-1][2])
+        self.write("external/handbook/kit/renovate-preset/default.json", "{}")
+        self.write("renovate.json", json.dumps({"extends": [f"{preset}#v1.4.0"]}))
+        self.assertEqual(self.check("renovate-pin"), [])
+
+    def test_hooks_path(self):
+        self.assertEqual(len(self.check("hooks-path")), 2)
+        self.write("flake.nix", "shellHook = ''\n  git config core.hooksPath .githooks\n'';\n")
+        self.write(".githooks/commit-msg", "#!/bin/sh\n")
+        self.assertEqual(self.check("hooks-path"), [])
+
+    def test_workflow_pins(self):
+        self.write(".github/workflows/check.yml", "permissions:\n  contents: read\njobs:\n  check:\n    steps:\n"
+                   "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n"
+                   "      - uses: ./.github/actions/local\n")
+        self.assertEqual(self.check("workflow-pins"), [])
+        self.write(".github/workflows/release.yaml", "jobs:\n  release:\n    uses: example-co/ci/.github/workflows/"
+                   "release.yml@main\n")
+        found = self.check("workflow-pins")
+        self.assertEqual([where for _, where, _ in found], [".github/workflows/release.yaml",
+                                                            ".github/workflows/release.yaml:3"])
+
+    def test_deny_rules(self):
+        self.assertEqual(self.check("deny-rules")[0][2], "is missing")
+        settings = json.loads((ROOT / "kit/claude-settings/settings.json").read_text())
+        self.write(".claude/settings.json", json.dumps(settings))
+        self.assertEqual(self.check("deny-rules"), [])
+        settings["permissions"]["deny"].remove("Read(**/.env)")
+        self.write(".claude/settings.json", json.dumps(settings))
+        self.assertIn("does not deny Read(**/.env)", self.check("deny-rules")[0][2])
+        for broken in ({"permissions": []}, {"permissions": {"deny": "Read(**/.env)"}}, []):
+            self.write(".claude/settings.json", json.dumps(broken))
+            self.assertIn("is no settings file", self.check("deny-rules")[0][2], broken)
+
+    def test_bad_arguments_exit_with_2(self):
+        done = subprocess.run([sys.executable, "-I", ROOT / "kit/deny-rules/check.py"], capture_output=True,
+                              text=True)
+        self.assertEqual(done.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

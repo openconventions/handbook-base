@@ -1,0 +1,84 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Rules of the update service from the handbook release (DEP-1, DEP-2, GIT-3).",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":pinAllExceptPeerDependencies",
+    "helpers:pinGitHubActionDigests",
+    "schedule:{{update_schedule}}"
+  ],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__fixtures__/**",
+    "**/external/**"
+  ],
+  "updateNotScheduled": false,
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 0,
+  "automerge": false,
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "platformAutomerge": false,
+  "ignoreTests": false,
+  "internalChecksAsSuccess": false,
+  "nix": {
+    "enabled": true
+  },
+  "major": {
+    "dependencyDashboardApproval": true,
+    "automerge": false
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 0-3 1 * *"],
+    "automerge": false
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "dependencyDashboardApproval": false
+  },
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "New third-party releases wait before they are proposed (DEP-2).",
+      "matchDatasources": ["npm", "crate", "pypi", "go"],
+      "minimumReleaseAge": "{{min_release_days}} days",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "description": "Routine third-party updates: one grouped pull request, merged after every check is green (DEP-2).",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "dependencies (non-major)",
+      "groupSlug": "non-major",
+      "automerge": true
+    },
+    {
+      "description": "Majors are never merged automatically (DEP-2).",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "description": "Lock file maintenance re-resolves many transitive packages: merged by hand (DEP-2).",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null,
+      "automerge": false
+    },
+    {
+      "description": "Own releases (the handbook with this preset, the brand, the design system) at once, together, merged by hand (DEP-1, DEP-2).",
+      "matchManagers": ["vendir", "renovate-config"],
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null,
+      "dependencyDashboardApproval": false,
+      "groupName": "releases of own repositories",
+      "groupSlug": "own-releases",
+      "prPriority": 10,
+      "automerge": false
+    }
+  ]
+}

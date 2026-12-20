@@ -1,0 +1,14 @@
+# CLAUDE.md that imports AGENTS.md, so Claude Code reads the same entry file as every other agent
+# (rule AGT-1), copied once.
+id = "claude-md"
+kind = "config"
+pack = "reference"
+description = "CLAUDE.md with the single line @AGENTS.md, so Claude Code reads the same entry file as every other agent."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["AGT-1"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+
+[[targets]]
+source = "claude-md"
+path = "CLAUDE.md"

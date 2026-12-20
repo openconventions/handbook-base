@@ -203,9 +203,38 @@ All notable changes to this repository are documented here. The format follows
     `postUpgradeTasks`, or a CI job), older deviation formats, the mapping table inside the handbook
     repository and `[[amend]]` in place of `X-<ID>` for extensible rules in `migrate.md`, and the
     new steps of brand-base and design-system-base in their references.
+- Catalogue v0 (decision 0029 of the project): 73 rules in English and German, worded for every
+  field where the subject allows it, with dense IDs (decision 0019). New rules in `core` (AGT-1,
+  AGT-2, AGT-5 to AGT-9, WORK-1 to WORK-3, SEC-1, SEC-3, SEC-5, DOC-1 to DOC-4, DOC-6, DOC-8,
+  DOC-9, REPO-1 to REPO-5), `software` (CODE-1 to CODE-11, GIT-2, GIT-3, DEP-2 to DEP-4),
+  `release` (REL-1 to REL-3, CI-1 to CI-3), `ops` (ENV-1 to ENV-4), `ui` (UI-1, UI-2), `brand`
+  (BRAND-1), `oss` (OSS-1, OSS-2), `data` (DATA-1, DATA-2) and the new packs `governance`
+  (GOV-1 to GOV-3) and `publishing` (PUB-1 to PUB-3). `MUST` rules: AGT-4, SEC-1, SEC-2. New
+  parameters: `agents_md_lines`, `skills_dir`, `prose_language` (a BCP 47
+  tag), `emoji_style` (decision 0020), `check_command`, `update_schedule`, `min_release_days`,
+  `ci_runs`, `staging`, `wcag_level`. The IDs of the seed catalogue keep their meaning.
+- The pack `reference`, without rules: the reference implementation as optional kit components
+  (`check-script`, `check-workflow`, `git-hooks`, `nix-flake`, `envrc`, `gitignore`,
+  `renovate-preset`, `renovate-config`, `claude-md`, `claude-settings`) and the checks that go with
+  them (`renovate-pin`, `hooks-path`, `workflow-pins`, `deny-rules`).
+- The check `no-secret-files` in `core`: no `.env` file, private key or key store is tracked or
+  waiting to be committed (SEC-1).
+- The delivery `fetched` of kit components: a file that stays in the handbook release for tools
+  that fetch it from the tagged release, such as the Renovate preset; `apply` and the audit leave it
+  out of repositories.
 
 ### Changed
 
+- Revision 2 of seed rules: SEC-2 keeps personal data, runtime state, backups and dumps (secrets
+  moved to SEC-1); SEC-4 allows `private_dir` inside the repository when it is ignored and kept out
+  of builds; DOC-5 describes the current state; DOC-7 allows other places for decisions when the
+  README or `AGENTS.md` names them; GIT-1 covers pull request titles, prose in `prose_language`
+  and breaking changes, and is extensible.
+- `settings.docs.emoji_style` follows the parameter `emoji_style` unless it is set itself, so one
+  value governs the pages people write and those the build writes.
+- The agents' core is short by default (`settings.core.form = "short"`): one line per rule; the
+  full core is an option. PRE-1 is a `SHOULD` rule now.
+- The built-in parameter `{{release_name}}`, the name of the handbook release from `[release]`.
 - The agents' core names the area file in the heading of each area (`### Title (Full text: …)`), so
   an area costs three lines besides its rules; a short core of 60 rules in 12 areas has about 105.
 - Emojis: one in a code span or code block is content and never a finding; under

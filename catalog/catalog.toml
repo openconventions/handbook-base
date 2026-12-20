@@ -40,6 +40,18 @@ families = ["OSS"]
 description = "Research data and datasets."
 families = ["DATA"]
 
+[packs.governance]
+description = "Every field: decisions and minutes, roles instead of names, hand-overs."
+families = ["GOV"]
+
+[packs.reference]
+description = "Optional files of the reference implementation: Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code."
+families = []
+
+[packs.publishing]
+description = "Every field: publications, consent for photos and names, legal notices."
+families = ["PUB"]
+
 # Areas: one agents/<key>.md and one docs/<key>.md per area, English keys in every language.
 [areas.agents]
 families = ["PRE", "AGT"]
@@ -96,3 +108,11 @@ title = { en = "Open source", de = "Open Source" }
 [areas.data]
 families = ["DATA"]
 title = { en = "Research data", de = "Forschungsdaten" }
+
+[areas.governance]
+families = ["GOV"]
+title = { en = "Governance and roles", de = "Gremien und Ämter" }
+
+[areas.publishing]
+families = ["PUB"]
+title = { en = "Publishing", de = "Veröffentlichen" }

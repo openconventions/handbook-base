@@ -127,8 +127,8 @@
                 "full",
                 "short"
               ],
-              "default": "full",
-              "description": "full: the core rules in full; short: one line for every rule, also the core rules."
+              "default": "short",
+              "description": "short (the default): one line for every rule; full: the core rules in full and one line for every other rule."
             },
             "examples": {
               "type": "boolean",
@@ -172,8 +172,7 @@
                 "none",
                 "guided"
               ],
-              "default": "none",
-              "description": "guided: the build puts the emoji of the legend in the title and in every second-level heading of the pages for people; the files for agents never carry emojis."
+              "description": "guided: the build puts the emoji of the legend in the title and in every second-level heading of the pages for people; the files for agents never carry emojis. Without a value here, the parameter emoji_style of rule DOC-3 applies, by default none."
             },
             "emoji": {
               "type": "object",

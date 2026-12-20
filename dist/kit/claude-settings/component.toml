@@ -1,0 +1,13 @@
+# Claude Code settings that deny reading and editing .env files and keys (rule SEC-1), copied once.
+id = "claude-settings"
+kind = "config"
+pack = "reference"
+description = "Claude Code settings that deny its file tools reading and editing .env files and private keys; .env.example stays readable. The denial covers Claude Code's own tools, not other programs."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["SEC-1"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+
+[[targets]]
+source = "settings.json"
+path = ".claude/settings.json"

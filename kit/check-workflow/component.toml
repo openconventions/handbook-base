@@ -1,0 +1,19 @@
+# A GitHub Actions workflow that runs the whole check gate as one step (rules CI-1 to CI-3), copied
+# once. The option check_on sets its triggers.
+id = "check-workflow"
+kind = "workflow"
+pack = "reference"
+description = "A GitHub Actions workflow that runs the whole check gate in the Nix dev shell, read-only and pinned by commit."
+applies_to = { kind = ["code"], visibility = ["all"] }
+implements = ["CI-1", "CI-2", "CI-3"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+templated = ["check.yml"]
+
+[options.check_on]
+description = "The triggers of the check workflow as one line of YAML. For ci_runs = \"releases-and-updates\": { push: { branches: [\"renovate/**\"], tags: [\"v*\"] }, workflow_dispatch: {} }"
+default = "{ pull_request: {}, push: { branches: [main], tags: [\"v*\"] }, workflow_dispatch: {} }"
+
+[[targets]]
+source = "check.yml"
+path = ".github/workflows/check.yml"

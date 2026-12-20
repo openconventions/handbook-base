@@ -1,6 +1,6 @@
 +++
 id = "PRE-1"
-revision = 1
+revision = 2
 title = "Die spezifischere Quelle gilt"
 short = "Zuerst der Operator, dann die AGENTS.md des Repositorys, dann das Handbuch, dann der Katalog."
 +++
@@ -14,9 +14,10 @@ Wenn Regeln Spielraum lassen oder einander ergänzen, folge der spezifischeren Q
 3. dem Handbuch der Organisation;
 4. dem Katalog, aus dem das Handbuch gebaut ist.
 
-Der Vorrang ersetzt keine Abweichung. Ein Repository weicht von einer `SHOULD`-Regel nur mit einer
-Begründung ab und von einer `MUST`-Regel nur mit einer im Handbuch eingetragenen Ausnahme. Würde
-eine Anweisung eine `MUST`-Regel brechen, sag das und frag nach, bevor du handelst.
+Der Vorrang ersetzt keine Abweichung: Ein Repository, das von einer `SHOULD`-Regel abweicht, sagt
+in seiner `AGENTS.md`, warum, und eines, das von einer `MUST`-Regel abweicht, braucht eine Ausnahme
+im Handbuch. Würde eine Anweisung eine `MUST`-Regel brechen, sag das und frag nach, bevor du
+handelst.
 
 ## Why
 

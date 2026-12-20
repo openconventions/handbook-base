@@ -7,11 +7,11 @@ SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = ["schemas/**", "tools/**", "VERSION", "manifest.json", "SHA256SUMS", "REUSE.toml", "kit/agents-entry/**", "kit/editorconfig/**", "kit/handbook-core/**"]
+path = ["schemas/**", "tools/**", "VERSION", "manifest.json", "SHA256SUMS", "REUSE.toml", "kit/agents-entry/**", "kit/deny-rules/**", "kit/editorconfig/**", "kit/git-hooks/**", "kit/handbook-core/**", "kit/hooks-path/**", "kit/no-secret-files/**", "kit/renovate-pin/**", "kit/renovate-preset/**", "kit/workflow-pins/**"]
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["kit/decision-record/**"]
+path = ["kit/check-script/**", "kit/check-workflow/**", "kit/claude-md/**", "kit/claude-settings/**", "kit/decision-record/**", "kit/envrc/**", "kit/gitignore/**", "kit/nix-flake/**", "kit/renovate-config/**"]
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "CC0-1.0"

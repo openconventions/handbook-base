@@ -1,0 +1,20 @@
+# Git hooks that check the commit message (rule GIT-1) and, where a repository asks for it, refuse
+# commits directly on the main branch (rule GIT-2). Linked from the release; the repository points
+# core.hooksPath at .githooks (the nix-flake component does that in its dev shell).
+id = "git-hooks"
+kind = "hook"
+pack = "reference"
+description = "Git hooks: the first line of a commit message follows Conventional Commits; main refuses direct commits where a repository asks for it."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["GIT-1", "GIT-2"]
+licence = "Apache-2.0"
+delivery = "reference"
+executable = ["commit-msg", "pre-commit"]
+
+[[targets]]
+source = "commit-msg"
+path = ".githooks/commit-msg"
+
+[[targets]]
+source = "pre-commit"
+path = ".githooks/pre-commit"

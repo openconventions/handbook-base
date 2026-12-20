@@ -1,0 +1,13 @@
+# A check that the audit runs (rule DEP-1); pack reference.
+id = "renovate-pin"
+kind = "check"
+pack = "reference"
+description = "Checks that renovate.json extends the Renovate preset of the vendored handbook release at that release's version."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["DEP-1"]
+licence = "Apache-2.0"
+run = "check.py"
+
+[options.handbook_dir]
+description = "Folder of a repository that holds the vendored handbook release."
+default = "external/handbook/"

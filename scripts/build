@@ -18,6 +18,8 @@ fi
 rm -rf "$out"
 mkdir -p "$out/tools" "$out/LICENSES" "$out/schemas/common/v1"
 cp -R catalog locales kit schemas skills spec CHANGELOG.md VERSION "$out/"
+# Byte code and caches that a local run left in the sources are no part of the release.
+find "$out" \( -name __pycache__ -o -name '*.pyc' \) -prune -exec rm -rf {} +
 cp tools/handbook.py external/common/tools/oc_release.py "$out/tools/"
 cp external/common/schemas/v1/*.schema.json "$out/schemas/common/v1/"
 # The specification of common, in the version of the shipped oc_release.py and schemas, so that hints

@@ -74,9 +74,10 @@
     "delivery": {
       "enum": [
         "reference",
-        "scaffold"
+        "scaffold",
+        "fetched"
       ],
-      "description": "reference: the repository links to the vendored file; scaffold: copied once, then owned by the repository. A check stays in the vendored release and is always reference, the default for it."
+      "description": "reference: the repository links to the vendored file; scaffold: copied once, then owned by the repository; fetched: the file stays only in the handbook release, for tools that fetch it from the tagged release, such as an update-service preset, and its targets have no path. A check stays in the vendored release and is always reference, the default for it."
     },
     "replaces": {
       "type": "string",
@@ -91,9 +92,6 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": [
-          "path"
-        ],
         "additionalProperties": false,
         "oneOf": [
           {
@@ -122,7 +120,7 @@
           }
         }
       },
-      "description": "Files to deliver into a repository; a check may have none."
+      "description": "Files to deliver into a repository; a check may have none. With delivery fetched, each target names only its source."
     },
     "run": {
       "$ref": "#/$defs/relative",
@@ -223,6 +221,45 @@
             }
           }
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "delivery": {
+            "const": "fetched"
+          }
+        },
+        "required": [
+          "delivery"
+        ]
+      },
+      "then": {
+        "properties": {
+          "targets": {
+            "items": {
+              "required": [
+                "source"
+              ],
+              "not": {
+                "required": [
+                  "release"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "targets": {
+            "items": {
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
       }
     }
   ]

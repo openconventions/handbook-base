@@ -109,7 +109,8 @@
           "delivery": {
             "enum": [
               "reference",
-              "scaffold"
+              "scaffold",
+              "fetched"
             ]
           },
           "replaces": {

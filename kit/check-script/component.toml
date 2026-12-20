@@ -1,0 +1,16 @@
+# A scripts/check gate that verifies the vendored releases and fails until the real gate is added
+# (rules CODE-1, CODE-8), copied once.
+id = "check-script"
+kind = "script"
+pack = "reference"
+description = "A scripts/check gate that verifies the vendored releases and fails until the repository's real gate is added."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["CODE-1", "CODE-8"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+templated = ["check"]
+executable = ["check"]
+
+[[targets]]
+source = "check"
+path = "scripts/check"

@@ -80,6 +80,26 @@ find them when the repository links that folder to it (`ln -s ../.agents/skills
 .claude/skills`), or when the organisation sets `skills_dir = ".claude/skills/"` for all
 repositories. Commit the link; on Windows it needs symbolic links (below).
 
+### The reference kit
+
+The pack `reference` adds the reference implementation as kit components (kit, "Catalogue
+components"): `scripts/check`, a check workflow for GitHub Actions, Git hooks in `.githooks/`, a
+Nix flake with `.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, and a Renovate
+preset with the `renovate.json` that extends it. Adopt it only where the organisation uses these
+tools; leave out single components with `[kit] deselect`, and with a component also its check
+(`hooks-path` with `nix-flake` or `git-hooks`, `renovate-pin` with `renovate-config`, `deny-rules`
+with `claude-settings`).
+
+- The `renovate.json` it writes extends the preset of the handbook release on GitHub,
+  `github>` plus the `[release]` name, at the tag `v<VERSION>`; so the handbook repository commits
+  its `dist/` and tags each release `v<VERSION>`. On another platform, replace the component
+  `renovate-config` with an own one, because Renovate raises the tag only of a `github>` preset.
+- With `ci_runs = "releases-and-updates"`, set `check_on` to
+  `{ push: { branches: ["renovate/**"], tags: ["v*"] }, workflow_dispatch: {} }` so the check
+  workflow runs only for the update service's branches, version tags and on demand.
+- After `apply`, run `nix flake lock` and commit `flake.lock`; replace the last two lines of
+  `scripts/check` with the repository's real gate.
+
 ## The handbook repository follows its own release
 
 After the first green build, remove the `#` of the `handbook` entry at the end of `vendir.yml`,

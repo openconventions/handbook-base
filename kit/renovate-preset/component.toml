@@ -1,0 +1,16 @@
+# The update service's rules as a Renovate preset (rules DEP-1, DEP-2). It ships only in the
+# handbook release, and Renovate fetches it from there: every repository's renovate.json extends it
+# at the tag of that release (the component renovate-config), so the rules change only with a new
+# handbook release. Deselect renovate-config together with it.
+id = "renovate-preset"
+kind = "config"
+pack = "reference"
+description = "A Renovate preset in the handbook release: routine updates grouped on a schedule and merged after green checks, majors and own releases by hand."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["DEP-1", "DEP-2", "GIT-3"]
+licence = "Apache-2.0"
+delivery = "fetched"
+templated = ["default.json"]
+
+[[targets]]
+source = "default.json"

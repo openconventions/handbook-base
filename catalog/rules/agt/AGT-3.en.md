@@ -15,8 +15,8 @@ default = "external/handbook/"
 
 ## Rule
 
-Keep a copy of a release of the organisation's handbook in `{{handbook_dir}}` (vendoring), check
-it against its manifest, and update it on purpose, like any other dependency. Link or copy its
+Vendor a release of the organisation's handbook into `{{handbook_dir}}`: a committed copy, checked
+against its manifest and updated on purpose, as CODE-8 describes for shared parts. Link or copy its
 agents' core to `.agents/handbook.md`, and start `AGENTS.md` with an instruction to read it.
 
 List the repository's deviations in `AGENTS.md` under the heading "Deviations from the handbook",
@@ -33,5 +33,6 @@ place for deviations keeps them visible to people, agents and the audit.
 ```markdown
 ## Deviations from the handbook
 
-- DOC-7: The club records its decisions in the minutes of the general meeting, kept by the board.
+- DOC-8: The scanned minutes keep the file names the archive's scanner gives them, because the
+  archive index refers to them.
 ```

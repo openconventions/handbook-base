@@ -1,0 +1,14 @@
+# A Nix flake with the repository's dev shell (rule CODE-9), copied once; run nix flake lock after
+# apply and commit flake.lock.
+id = "nix-flake"
+kind = "config"
+pack = "reference"
+description = "A Nix flake with a dev shell for x86_64-linux and aarch64-darwin that has Git, vendir and Python and activates the hooks in .githooks."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["CODE-9", "CODE-2"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+
+[[targets]]
+source = "flake.nix"
+path = "flake.nix"

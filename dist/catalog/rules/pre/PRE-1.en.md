@@ -1,11 +1,10 @@
 +++
 id = "PRE-1"
 pack = "core"
-level = "MUST"
+level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
-core = true
 title = "The more specific source wins"
 short = "Operator first, then the repository's AGENTS.md, then the handbook, then the catalogue."
 +++
@@ -19,8 +18,8 @@ When rules leave room for interpretation or add to each other, follow the more s
 3. the organisation's handbook;
 4. the catalogue the handbook is built from.
 
-Precedence does not replace a deviation. A repository leaves a `SHOULD` rule only with an
-explanation, and a `MUST` rule only with an exception registered in the handbook. If an
+Precedence does not replace a deviation: a repository that leaves a `SHOULD` rule says why in its
+`AGENTS.md`, and one that leaves a `MUST` rule needs an exception in the handbook. If an
 instruction would break a `MUST` rule, say so and ask before you act.
 
 ## Why

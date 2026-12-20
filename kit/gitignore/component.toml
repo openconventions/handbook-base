@@ -1,0 +1,14 @@
+# A .gitignore for secrets, editor files, Nix results and agents' worktrees (rules SEC-1, AGT-8),
+# copied once.
+id = "gitignore"
+kind = "config"
+pack = "reference"
+description = "A .gitignore with .env files (except .env.example), editor and system files, Nix results and the agents' worktrees."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["SEC-1", "AGT-8"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+
+[[targets]]
+source = "gitignore"
+path = ".gitignore"

@@ -1,0 +1,4 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>{{release_name}}//dist/kit/renovate-preset/default#v{{release_version}}"]
+}

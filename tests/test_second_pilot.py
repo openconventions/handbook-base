@@ -47,22 +47,22 @@ class FindingsInTheHandbookLanguageTest(Case):
     def test_the_report_shows_findings_and_hints_in_german_and_the_json_stays_english(self):
         self.pin()
         agents = self.org.repos / "deploy-bot/AGENTS.md"
-        agents.write_text(agents.read_text() + "- DOC-9 (old key): This rule does not exist anymore.\n")
+        agents.write_text(agents.read_text() + "- DOC-99 (old key): This rule does not exist anymore.\n")
         report = self.org.root / "report.json"
         code, markdown, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
                                 "--report", report)
         self.assertEqual(code, 1, markdown)
         self.assertIn("| Stufe | Ort | Befund | Behebung |", markdown)
         de = handbook.tomllib.loads((ROOT / "locales/de.toml").read_text())
-        values = {"rule": "DOC-9", "repository": "deploy-bot"}
+        values = {"rule": "DOC-99", "repository": "deploy-bot"}
         self.assertIn(de["audit_unknown_rule"].format(**values) + " | " + de["audit_unknown_rule_hint"].format(**values),
                       markdown)
         findings = json.loads(report.read_text())["findings"]
-        self.assertIn({"level": "error", "where": "deploy-bot/AGENTS.md:9", "message": "DOC-9 is not a rule of the "
-                       "handbook", "hint": "Correct the rule ID DOC-9 in deploy-bot/AGENTS.md, or remove the line."},
+        self.assertIn({"level": "error", "where": "deploy-bot/AGENTS.md:9", "message": "DOC-99 is not a rule of the "
+                       "handbook", "hint": "Correct the rule ID DOC-99 in deploy-bot/AGENTS.md, or remove the line."},
                       findings)
         code, data = run_json(self, "audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15")
-        self.assertIn(("note", "deploy-bot/AGENTS.md:9", "ignored (old key) after DOC-9: the item names the rule by "
+        self.assertIn(("note", "deploy-bot/AGENTS.md:9", "ignored (old key) after DOC-99: the item names the rule by "
                        "its ID"), [(f["level"], f["where"], f["message"]) for f in data["findings"]])
 
     def test_every_audit_label_has_a_german_translation_with_the_same_placeholders(self):
@@ -213,7 +213,7 @@ class CompactCoreTest(unittest.TestCase):
         areas = "\n".join(f'{family} = "area-{family[-1].lower()}"' for family in families)
         org.edit("handbook.toml", r"^X-HW = .*$", f'X-HW = {{ key = "hardware", title = {{ de = "Geräte" }} }}\n{areas}')
         org.append("handbook.toml", '\n[settings.core]\nform = "short"\nmax_lines = 120\n')
-        for index in range(50):
+        for index in range(9):  # with the 51 rules of the fixture's packs, 60 rules
             family = families[index % 6]
             rule = f"{family}-{index // 6 + 1}"
             org.write(f"rules/{family[2:].lower()}/{rule}.de.md",
@@ -226,7 +226,7 @@ class CompactCoreTest(unittest.TestCase):
         core = (dist / "agents/handbook.md").read_text()
         self.assertEqual(len(json.loads((dist / "rules.json").read_text())["rules"]), 60)
         self.assertLessEqual(core.count("\n"), 120)
-        self.assertIn("### Sicherheit und Daten (Volltext: `external/handbook/agents/security.md`)\n\n- **SEC-2**",
+        self.assertIn("### Sicherheit und Daten (Volltext: `external/handbook/agents/security.md`)\n\n- **SEC-1**",
                       core)
 
 
@@ -275,7 +275,7 @@ class EmojiTest(unittest.TestCase):
         self.assertEqual(code, 0, err + out)
         overview = (dist / "docs/handbook.md").read_text()
         self.assertIn("# 📘 Handbuch von Example Co", overview)
-        self.assertIn("- [Sicherheit und Daten](security.md): 2 Regel(n)", overview)
+        self.assertIn("- [Sicherheit und Daten](security.md): 5 Regel(n)", overview)
         self.assertIn("- [Abweichungen von Example Co vom Katalog](deviations.md)", overview)
         self.assertIn("| 🔒 | Sicherheit und Daten |", overview)
         self.assertIn("| ❗ | MUST |", overview)

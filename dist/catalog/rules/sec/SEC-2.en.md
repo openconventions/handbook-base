@@ -3,31 +3,35 @@ id = "SEC-2"
 pack = "core"
 level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
-title = "No secrets or real personal data in repositories"
-short = "Secrets and real personal data never enter a repository, its history or its build outputs."
+core = true
+title = "No non-public personal data or runtime state in repositories"
+short = "Personal data not meant for publication, runtime state, backups and dumps stay out of repositories and their history."
 +++
 
 ## Rule
 
-Do not commit secrets, such as passwords, tokens or private keys, or real personal data, such as
-lists of members or customers, contact details or photos of people, and do not write them into
-build outputs or kept logs. Refer to secrets through the environment or a secret store, and use
-invented or generated data for tests, templates and examples.
+Do not commit personal data that is not meant for publication, such as lists of members or
+customers, exports, filled-in forms or contact details taken from records, nor runtime state,
+backups or database dumps. Do not write them into build outputs, stores that other users of a
+machine can read, or kept logs either. Use invented or generated data for tests, seeds, templates
+and examples, with reserved domains such as `example.com`. Secrets are covered by SEC-1.
 
-A repository made to hold real data, such as a research data set, keeps secrets out like every
-other one; for the data itself, the organisation's own rules for that repository apply instead.
-
-If a secret was committed anyway, treat it as leaked: revoke or rotate it first, then clean up.
+What the organisation publishes on a legal basis stays allowed: the imprint, the names of authors
+and copyright holders, credits, and photos and names with consent (see PUB-2). A data repository
+may hold pseudonymised data as DATA-2 describes; identifiable raw data stays outside it.
 
 ## Why
 
-Every clone copies the whole history, and a removed file stays in every copy made before. A leaked
-secret or a person's data cannot be called back.
+Every clone copies the whole history, and a removed file stays in every copy made before. Build
+stores are often readable by every user of a machine. A person's data cannot be called back once
+it has spread.
 
 ## Example
 
-The application reads `DATABASE_URL` from the environment, and the repository ships `.env.example`
-with placeholder values. The template for the membership form is filled in with
-`jane.doe@example.com`; the real forms stay in the club's member records.
+The application keeps its database in `data/`, which `.gitignore` lists, and its tests create a
+fresh one from generated fixtures. The template for the membership form is filled in with
+`jane.doe@example.com`; the real forms stay in the club's member records, while the imprint on the
+website names the board as the law requires. In the reference setup, the build passes no member
+export into the Nix store, which every user of the machine can read.

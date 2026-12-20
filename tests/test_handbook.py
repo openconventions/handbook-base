@@ -87,7 +87,10 @@ class Org:
 
     def bump(self, rule="AGT-4", folder="agt", languages=("en", "de")):
         for lang in languages:
-            self.edit(f"base/catalog/rules/{folder}/{rule}.{lang}.md", r"^revision = 1$", "revision = 2")
+            path = self.root / f"base/catalog/rules/{folder}/{rule}.{lang}.md"
+            current = int(re.search(r"^revision = (\d+)$", path.read_text(), re.M).group(1))
+            self.edit(f"base/catalog/rules/{folder}/{rule}.{lang}.md", rf"^revision = {current}$",
+                      f"revision = {current + 1}")
 
     def cleanup(self):
         self.tmp.cleanup()
@@ -104,14 +107,14 @@ class CheckTest(unittest.TestCase):
     def test_fixture_passes(self):
         code, out, _ = run("check", PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s), 10 rules and 6 kit components", out)
+        self.assertIn("0 error(s), 0 warning(s), 51 rules and 7 kit components", out)
 
     def test_errors(self):
         explanation = '\n[[explanation]]\nrule = "{}"\nscope = "*"\nreason = "We follow our own practice here."\n'
         cases = {
             "explanations are for SHOULD rules": [
                 lambda o: o.append("exceptions.toml", explanation.format("SEC-2"))],
-            "DOC-9 is not a rule": [lambda o: o.append("exceptions.toml", explanation.format("DOC-9"))],
+            "DOC-99 is not a rule": [lambda o: o.append("exceptions.toml", explanation.format("DOC-99"))],
             "exceptions are for MUST rules": [
                 lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"$', 'rule = "GIT-1"')],
             "later than granted plus 12 months": [
@@ -120,7 +123,7 @@ class CheckTest(unittest.TestCase):
                 lambda o: o.append("exceptions.toml", '\n[[explanation]]\nrule = "GIT-1"\nscope = "*"\n'
                                    'reason = "historic reasons"\n')],
             "the rule is not extensible": [
-                lambda o: o.append("handbook.toml", '\n[[amend]]\nrule = "GIT-1"\ntext = "Also emoji."\n')],
+                lambda o: o.append("handbook.toml", '\n[[amend]]\nrule = "DOC-5"\ntext = "Also emoji."\n')],
             "own rules start with X-": [
                 lambda o: o.append("rules/hw/HW-2.de.md", (PROFILE / "rules/hw/X-HW-1.de.md")
                                    .read_text().replace('"X-HW-1"', '"HW-2"'))],
@@ -201,13 +204,14 @@ class BuildTest(unittest.TestCase):
 
     def test_release_files(self):
         self.assertEqual(self.code, 0, self.err)
-        areas = ["agents", "dependencies", "documentation", "git", "hardware", "security"]
+        areas = ["agents", "code", "dependencies", "documentation", "git", "hardware", "repositories", "security",
+                 "working"]
         expected = {"SHA256SUMS", "manifest.json", "rules.json", "agents/handbook.md", "docs/deviations.md",
                     "docs/handbook.md"}
         expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in areas}
         expected |= {"kit.json", "REUSE.toml", "kit/agents-entry/check.py", "kit/decision-record/template.md",
                      "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
-                     "kit/x-device-register/devices.md"}
+                     "kit/x-device-register/devices.md", "kit/no-secret-files/check.py"}
         expected |= {f"LICENSES/{name}.txt" for name in ("CC-BY-4.0", "LicenseRef-Example-Co", "CC0-1.0",
                                                           "Apache-2.0")}
         # The tool, its schemas and the resolved labels, so that repositories can apply and audit
@@ -233,13 +237,12 @@ class BuildTest(unittest.TestCase):
             first = path.read_text(encoding="utf-8").split("\n")[0]
             self.assertRegex(first, r"^<!-- Verwaltet vom Handbuch-Build von Example Co .* -->$", path)
 
-    def test_core_rules_in_full_and_one_line_for_the_others(self):
+    def test_the_core_has_one_line_for_every_rule_by_default(self):
         core = self.read("agents/handbook.md")
-        self.assertIn("### AGT-4 (MUST): Was KI-Agenten dürfen", core)
-        self.assertIn("#### Regel", core)
-        self.assertNotIn("#### Warum", core)
-        self.assertIn("- **SEC-2** (MUST): Geheimnisse", core)
-        self.assertNotIn("SEC-2 (MUST)", core)
+        self.assertIn("- **AGT-4** (MUST): ", core)
+        self.assertNotIn("### AGT-4", core)
+        self.assertNotIn("#### Regel", core)
+        self.assertIn("- **REPO-3** (SHOULD): Öffentlich", core)
         self.assertIn("`external/handbook/agents/security.md`", core)
 
     def test_agents_files_leave_out_why_and_docs_keep_it(self):
@@ -278,7 +281,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(rules["DOC-7"]["deviations"][0]["type"], "explanation")
         self.assertEqual(rules["DEP-1"]["amendments"], [
             "Example Co groups all updates of the content management system in one pull request."])
-        self.assertEqual(list(rules)[:3], ["PRE-1", "AGT-3", "AGT-4"])
+        self.assertEqual(list(rules)[:3], ["PRE-1", "AGT-1", "AGT-2"])
 
     def test_deviations_file(self):
         text = self.read("docs/deviations.md")
@@ -458,7 +461,7 @@ class AuditTest(unittest.TestCase):
         self.assertFinding(findings, "warning", "exceptions.toml: exception SEC-2", "matches none")
         self.assertFinding(findings, "error", "website/AGENTS.md:8", "at least one full sentence")
         self.assertFinding(findings, "error", "website/AGENTS.md:9", "SEC-2 is a MUST rule")
-        self.assertFinding(findings, "error", "website/AGENTS.md:10", "DOC-9 is not a rule")
+        self.assertFinding(findings, "error", "website/AGENTS.md:10", "DOC-99 is not a rule")
         self.assertFinding(findings, "error", "website", "pins no handbook release")
         self.assertFinding(findings, "warning", "website/.agents/handbook.md", "check agents-entry: does not resolve")
         self.assertEqual([f for f in findings if f[1].startswith("deploy-bot")], [])
@@ -471,7 +474,7 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(repos["website"]["explanations"], ["DOC-7"])
         # The Markdown report follows the handbook's language; the JSON report keeps English values.
         self.assertIn("# Konformitätsbericht: Example Co", out)
-        self.assertIn("| SEC-2 | 1 | legacy-* | 2025-03-01 | 2026-03-01 | abgelaufen |", out)
+        self.assertIn("| SEC-2 | 2 | legacy-* | 2025-03-01 | 2026-03-01 | abgelaufen |", out)
         self.assertEqual([e["status"] for e in data["exceptions"]], ["valid", "expired"])
 
     def test_clean_repository_passes(self):
@@ -519,15 +522,15 @@ class AuditTest(unittest.TestCase):
         checkout = self.org.repos / "deploy-bot-checkout"
         (self.org.repos / "deploy-bot").rename(checkout)
         agents = checkout / "AGENTS.md"
-        agents.write_text(agents.read_text() + "- DEP-1: The repository holds no dependencies at all.\n")
+        agents.write_text(agents.read_text() + "- CODE-4: The repository holds no code of its own at all.\n")
         code, _, data, findings = self.audit("deploy-bot-checkout", today="2026-02-15")
         self.assertEqual(code, 0, findings)
         [repo] = data["repositories"]
         self.assertEqual((repo["name"], repo["kind"], repo["visibility"]), ("deploy-bot", ["infra"], "private"))
-        self.assertEqual(repo["rules_not_applying"], ["DEP-1"])
+        self.assertEqual(repo["rules_not_applying"], ["CODE-4", "CODE-5", "CODE-7", "CODE-10", "CODE-11"])
         self.assertEqual(repo["deviations"][0]["status"], "exception until 2027-02-01")
         self.assertEqual(repo["deviations"][2]["status"], "does not apply")
-        self.assertFinding(findings, "warning", "deploy-bot/AGENTS.md:9", "DEP-1 does not apply")
+        self.assertFinding(findings, "warning", "deploy-bot/AGENTS.md:9", "CODE-4 does not apply")
 
     def test_missing_and_invalid_declaration(self):
         self.pin()
@@ -686,8 +689,8 @@ class VersionAndLanguageTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         documentation = (dist / "docs/documentation.md").read_text()
         self.assertIn("## DOC-7 (SHOULD): Les décisions sont consignées", documentation)
-        self.assertIn("**En bref:** Les décisions difficiles à défaire sont consignées, une par fichier, "
-                      "dans `docs/decisions/`.", documentation)
+        self.assertIn("**En bref:** Les décisions difficiles à défaire ont une trace qui fait foi, par défaut "
+                      "un fichier chacune dans `docs/decisions/`.", documentation)
         self.assertIn("### Règle", documentation)
         self.assertIn("## DOC-5 (SHOULD): One authoritative place per statement", documentation)
         self.assertIn("\n# Matériel\n", (dist / "agents/hardware.md").read_text())
@@ -710,7 +713,7 @@ class VersionAndLanguageTest(unittest.TestCase):
         self.org.edit("handbook.toml", r'^language = "de"$', 'language = "fr"')
         code, _, err, dist = self.build()
         self.assertEqual(code, 0, err)
-        self.assertIn("DOC-7.fr.md: revision 1 is older than revision 2", err)
+        self.assertIn("DOC-7.fr.md: revision 2 is older than revision 3", err)
         self.assertIn("## DOC-7 (SHOULD): Decisions are recorded", (dist / "docs/documentation.md").read_text())
 
     def test_errors(self):
@@ -722,8 +725,8 @@ class VersionAndLanguageTest(unittest.TestCase):
                 lambda o: o.write("translations/fr/sec/DOC-7.fr.md", translation)],
             "translations are named translations/<lang>/<family>/<ID>.<lang>.md": [
                 lambda o: o.write("translations/de/doc/DOC-7.fr.md", translation)],
-            "revision 3 differs from revision 1": [
-                lambda o: o.edit("translations/fr/doc/DOC-7.fr.md", r"^revision = 1$", "revision = 3")],
+            "revision 3 differs from revision 2": [
+                lambda o: o.edit("translations/fr/doc/DOC-7.fr.md", r"^revision = 2$", "revision = 3")],
             "handbook: unknown placeholder name": [
                 lambda o: o.edit("locales/fr.toml", r"^handbook = .*$", 'handbook = "Manuel de {name}"')],
         }
@@ -779,10 +782,10 @@ class KitTest(unittest.TestCase):
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\ndevice_prefix = "LAB-"\nskills_dir = ".claude/skills"')
         code, out, err, dist = self.build()
         self.assertEqual(code, 0, err)
-        self.assertIn("6 kit components", out)
+        self.assertIn("7 kit components", out)
         kit = self.kit(dist)
-        self.assertEqual(list(kit), ["agents-entry", "decision-record", "editorconfig", "handbook-core", "review-deviations",
-                                     "x-device-register"])
+        self.assertEqual(list(kit), ["agents-entry", "decision-record", "editorconfig", "handbook-core", "no-secret-files",
+                                     "review-deviations", "x-device-register"])
         self.assertEqual(kit["review-deviations"]["targets"], [{
             "source": "kit/review-deviations/SKILL.md", "path": ".claude/skills/review-deviations/SKILL.md"}])
         self.assertEqual(kit["handbook-core"]["targets"], [{"source": "agents/handbook.md",
@@ -859,8 +862,9 @@ class KitTest(unittest.TestCase):
         self.check_fails("unknown parameter {{runner}}")
 
     def test_templated_files_use_no_options_of_other_components(self):
-        self.org.append("kit/x-device-register/devices.md", "\nSkills live in `{{skills_dir}}`.\n")
-        self.check_fails("{{skills_dir}} is an option of another component")
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.append("kit/x-device-register/devices.md", "\nChecks run `{{check_on}}`.\n")
+        self.check_fails("{{check_on}} is an option of another component")
 
     def test_executable_sources(self):
         self.org.write("kit/x-hook/component.toml", component(
@@ -950,7 +954,8 @@ class KitTest(unittest.TestCase):
         annotations = tomllib.loads((dist / "REUSE.toml").read_text())["annotations"]
         self.assertEqual([(a["path"], a["SPDX-License-Identifier"]) for a in annotations], [
             ("**", "CC-BY-4.0 AND LicenseRef-Example-Co"),
-            (["tools/**", "schemas/**", "kit/agents-entry/**", "kit/editorconfig/**"], "Apache-2.0"),
+            (["tools/**", "schemas/**", "kit/agents-entry/**", "kit/editorconfig/**", "kit/no-secret-files/**"],
+             "Apache-2.0"),
             (["kit/decision-record/**"], "CC0-1.0"),
             (["kit/review-deviations/**"], "CC-BY-4.0"),
             (["kit/x-device-register/**"], "CC0-1.0"),
@@ -1256,7 +1261,7 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
                 self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
-                self.assertIn("9 rules and 5 kit components", out)
+                self.assertIn("50 rules and 6 kit components", out)
                 code, _, err = run("build", folder)
                 self.assertEqual(code, 0, err)
                 self.assertEqual(oc_release.verify(folder / "dist"), [])
@@ -1656,15 +1661,15 @@ class CatalogueEvolutionTest(unittest.TestCase):
                       run("check", self.org.profile)[1])
 
     def test_explanations_may_record_the_revision(self):
-        self.org.edit("exceptions.toml", r'^rule = "DOC-7"$', 'rule = "DOC-7"\nrevision = 1')
+        self.org.edit("exceptions.toml", r'^rule = "DOC-7"$', 'rule = "DOC-7"\nrevision = 2')
         self.assertEqual(run("check", self.org.profile)[0], 0)
         self.org.bump("DOC-7", "doc")
         code, out, _ = run("check", self.org.profile)
         self.assertEqual(code, 0, out)
-        self.assertIn("warning: exceptions.toml: explanation DOC-7: given for revision 1, the rule is at revision 2",
+        self.assertIn("warning: exceptions.toml: explanation DOC-7: given for revision 2, the rule is at revision 3",
                       out)
-        self.org.edit("exceptions.toml", r"^revision = 1\n(scope = \[\"website\"\])", r"revision = 3\n\1")
-        self.assertIn("revision 3 does not exist; the rule is at revision 2", run("check", self.org.profile)[1])
+        self.org.edit("exceptions.toml", r"^revision = 2\n(scope = \[\"website\"\])", r"revision = 4\n\1")
+        self.assertIn("revision 4 does not exist; the rule is at revision 3", run("check", self.org.profile)[1])
 
     def test_a_vendored_catalogue_needs_its_manifest(self):
         shutil.copytree(self.org.root / "base", self.org.profile / "external/handbook-base")
@@ -1698,8 +1703,10 @@ class CatalogueEvolutionTest(unittest.TestCase):
         code, data = run_json(self, "check", self.org.profile, "--since", previous)
         self.assertEqual(code, 1, data)
         gone = sorted(f["message"].split(" of 1.0.0")[0] for f in data["findings"] if f["level"] == "error")
-        self.assertEqual(gone, ["area dependencies", "area git", "kit component editorconfig", "rule DEP-1",
-                                "rule GIT-1"])
+        software = [f"rule {path.name.split('.')[0]}" for family in ("code", "dep", "git")
+                    for path in (ROOT / "catalog/rules" / family).glob("*.en.md")]
+        self.assertEqual(gone, sorted(["area code", "area dependencies", "area git", "kit component editorconfig",
+                                       *software]))
         self.assertIn("Raise VERSION to 2.0.0", " ".join(f.get("hint", "") for f in data["findings"]))
         self.assertTrue(any(f["message"].startswith("new rule X-HW-2 (SHOULD) since 1.0.0: Testgeräte")
                             for f in data["findings"] if f["level"] == "note"), data)

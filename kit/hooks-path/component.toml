@@ -1,0 +1,9 @@
+# A check that the audit runs (rule GIT-1); pack reference.
+id = "hooks-path"
+kind = "check"
+pack = "reference"
+description = "Checks that the dev shell of flake.nix points Git at .githooks and that the commit-msg hook is there."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["GIT-1"]
+licence = "Apache-2.0"
+run = "check.py"

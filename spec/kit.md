@@ -42,10 +42,10 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | `licence` | for own files | The SPDX identifier of the licence of the component's own files, see [licences](#licences). A component whose targets are all `release` files leaves it out: those files carry the release's licence. |
 | `applies_to` | yes | Repository kinds and visibility, as for [rules](rules.md#fields). |
 | `implements` | no | IDs of the rules the component helps to follow. A component never replaces a rule: a repository that deselects it still follows the rule some other way. |
-| `delivery` | yes, except for a check | `reference` or `scaffold`, see below; a check is always `reference`. |
+| `delivery` | yes, except for a check | `reference`, `scaffold` or `fetched`, see below; a check is always `reference`. |
 | `replaces` | no | Own components only: the catalogue component this one takes the place of. |
 | `options` | no | Parameters of the component, declared like [rule parameters](rules.md#parameters). |
-| `targets` | yes, except for a check | Files to deliver: `source`, a file of the component, or `release`, a file the build writes for the rules (such as `agents/handbook.md`); and `path`, relative to the repository. |
+| `targets` | yes, except for a check | Files to deliver: `source`, a file of the component, or `release`, a file the build writes for the rules (such as `agents/handbook.md`); and `path`, relative to the repository. With delivery `fetched`, a target names only its `source`. |
 | `run` | for a check | The file of the component that the audit runs for each repository. |
 | `templated` | no | Sources whose `{{parameters}}` the build fills in. Other files are copied byte for byte. |
 | `executable` | no | Sources that are executable, such as hooks and scripts. |
@@ -60,9 +60,9 @@ parameter MUST declare the same `default` and `enum`, and an organisation sets b
 of `handbook.toml`. A target path or a templated file MAY use the parameters of rules and the
 component's own options, not the options of other components.
 
-The build also fills in the built-in parameter `{{release_version}}`, the version of the handbook
-release from `VERSION`, in templated files and target paths as in rule texts; nothing declares it
-and `[params]` cannot set it.
+The build also fills in the built-in parameters `{{release_version}}`, the version of the handbook
+release from `VERSION`, and `{{release_name}}`, its name from `[release]`, in templated files and
+target paths as in rule texts; nothing declares them and `[params]` cannot set them.
 
 Only a name of lower-case letters, digits and underscores in double braces, such as
 `{{decisions_dir}}` or `{{ ci_image }}`, and not preceded by `$`, is a parameter; an undeclared
@@ -190,6 +190,12 @@ built.
   A repository that needs a different file deselects the component.
 - **`scaffold`**: the file is copied into the repository once, if the target path does not exist,
   and from then on belongs to the repository. A later release never changes it.
+- **`fetched`**: the file stays only in the handbook release, at `kit/<id>/<source>`, for tools
+  that fetch it from the organisation's tagged handbook release, such as the preset of an update
+  service that every repository extends at the release's tag. Its targets name only their
+  `source`; `apply` and the audit leave it out of repositories. Such a component cannot be
+  replaced, because tools find its file under the catalogue component's ID; an organisation that
+  needs another file deselects it with the components that point to it.
 
 On a system without symbolic links, a link becomes a small text file that holds the link's
 target. Git on Windows does this unless symbolic links are turned on: Developer Mode (or the right
@@ -261,7 +267,11 @@ decision 0023 of the project:
 An organisation names the licence of its own components the same way; for scaffolds, a licence
 that lets the copy belong to the repository is the practical choice.
 
-## Seed components
+## Catalogue components
+
+The components of the packs `core` and `software` apply wherever their scope covers a repository;
+the pack `reference` holds the reference implementation and applies only when an organisation adopts
+it. No rule requires a component (decision 0005 of the project).
 
 | Component | Kind | Delivery | Licence | Implements |
 | --- | --- | --- | --- | --- |
@@ -270,6 +280,33 @@ that lets the copy belong to the repository is the practical choice.
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC-BY-4.0 | `PRE-1` |
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code` | reference, to `.editorconfig` | Apache-2.0 | – |
 | [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | Apache-2.0 | `AGT-3` |
+| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but `.env.example`), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; Git runs with `core.fsmonitor` off, and a working tree Git cannot read makes the check fail to run | runs in every repository | Apache-2.0 | `SEC-1` |
+
+The pack `reference`:
+
+| Component | Kind | Delivery | Licence | Implements |
+| --- | --- | --- | --- | --- |
+| [`check-script`](../kit/check-script/) | script `scripts/check`: verifies the vendored releases and fails until the real gate is added | scaffold | CC0-1.0 | `CODE-1`, `CODE-8` |
+| [`check-workflow`](../kit/check-workflow/) | workflow for GitHub Actions: the whole gate as one step in the Nix dev shell; option `check_on` for its triggers | scaffold, kind `code` | CC0-1.0 | `CI-1` to `CI-3` |
+| [`git-hooks`](../kit/git-hooks/) | hooks `commit-msg` (Conventional Commits, own types from `git config handbook.commitTypes`) and `pre-commit` (no commits on `main` with `git config handbook.protectMain true`) | reference, to `.githooks/` | Apache-2.0 | `GIT-1`, `GIT-2` |
+| [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir and Python and sets `core.hooksPath` to `.githooks` | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
+| [`envrc`](../kit/envrc/) | config for direnv: `use flake` | scaffold | CC0-1.0 | `CODE-9` |
+| [`gitignore`](../kit/gitignore/) | config: `.env` files except `.env.example`, editor files, Nix results, agents' worktrees | scaffold | CC0-1.0 | `SEC-1`, `AGT-8` |
+| [`renovate-preset`](../kit/renovate-preset/) | config: the Renovate preset of the handbook release, filled with `update_schedule` and `min_release_days` | fetched, from `kit/renovate-preset/default.json` | Apache-2.0 | `DEP-1`, `DEP-2`, `GIT-3` |
+| [`renovate-config`](../kit/renovate-config/) | config: `renovate.json` that extends that preset on GitHub at the release's tag, `github>{{release_name}}//dist/kit/renovate-preset/default#v{{release_version}}` | scaffold | CC0-1.0 | `DEP-1` |
+| [`claude-md`](../kit/claude-md/) | config: `CLAUDE.md` with `@AGENTS.md` | scaffold | CC0-1.0 | `AGT-1` |
+| [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys | scaffold | CC0-1.0 | `SEC-1` |
+| [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release | runs in every repository | Apache-2.0 | `DEP-1` |
+| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | Apache-2.0 | `GIT-1` |
+| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and pins actions by full commit SHA | runs in every repository | Apache-2.0 | `CI-2` |
+| [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys; warnings only | runs in every repository | Apache-2.0 | `SEC-1` |
+
+The preset stays in the organisation's handbook release, which its handbook repository commits and
+tags; every repository's `renovate.json` extends it at that tag, for example
+`github>example-co/handbook//dist/kit/renovate-preset/default#v1.4.0`, and Renovate raises the tag
+together with the vendored handbook (its managers `renovate-config` and `vendir`). Renovate raises
+the tag of a `github>` preset only, not of a `local>` one; an organisation on another platform
+replaces `renovate-config` with a `renovate.json` of its own.
 
 [common-releases]: ../external/common/spec/releases.md
 [common-releases-licences]: ../external/common/spec/releases.md#licences

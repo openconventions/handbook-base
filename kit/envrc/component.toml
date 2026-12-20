@@ -1,0 +1,13 @@
+# A direnv file that loads the repository's Nix dev shell on entering the folder (rule CODE-9).
+id = "envrc"
+kind = "config"
+pack = "reference"
+description = "A direnv file that loads the repository's Nix dev shell."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["CODE-9"]
+licence = "CC0-1.0"
+delivery = "scaffold"
+
+[[targets]]
+source = "envrc"
+path = ".envrc"

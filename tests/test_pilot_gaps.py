@@ -77,7 +77,8 @@ class CheckComponentTest(Case):
         self.pin()
         code, data, findings, out = self.audit("deploy-bot")
         self.assertEqual(code, 0, findings)
-        self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"}])
+        self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"},
+                                                              {"component": "no-secret-files", "status": "passed"}])
         self.assertIn("- Prüfungen: `agents-entry` bestanden", out)
         kit = {c["id"]: c for c in json.loads((self.org.repos / "deploy-bot/external/handbook/kit.json")
                                               .read_text())["components"]}
@@ -108,7 +109,7 @@ class CheckComponentTest(Case):
         self.assertIn(("error", "deploy-bot/docs/devices.md", "check x-inventory: prefix EX-"), findings)
         self.assertIn(("warning", "deploy-bot", "check x-inventory: cwd True"), findings)
         checks = {c["component"]: c["status"] for c in data["repositories"][0]["checks"]}
-        self.assertEqual(checks, {"agents-entry": "passed", "x-inventory": "failed"})
+        self.assertEqual(checks, {"agents-entry": "passed", "no-secret-files": "passed", "x-inventory": "failed"})
 
     def test_a_misbehaving_check_is_one_finding_and_never_a_crash(self):
         cases = {
@@ -185,8 +186,9 @@ class CheckComponentTest(Case):
             "--report", report)
         self.assertFalse(marker.exists())
         for repository in json.loads(report.read_text())["repositories"]:
-            self.assertEqual(repository["checks"], [{"component": "agents-entry", "status": "skipped",
-                                                     "reason": "the release lies in an audited repository"}])
+            self.assertEqual(repository["checks"], [
+                {"component": name, "status": "skipped", "reason": "the release lies in an audited repository"}
+                for name in ("agents-entry", "no-secret-files")])
         # The same release outside every audited repository is the auditor's own and runs.
         outside = self.org.root / "own-release"
         shutil.copytree(release, outside)
@@ -247,7 +249,8 @@ class CheckComponentTest(Case):
         self.assertEqual(handbook.oc_release.verify(release), [])
         code, data, findings, _ = self.audit("deploy-bot")
         self.assertFalse(marker.exists())
-        self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"}])
+        self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"},
+                                                              {"component": "no-secret-files", "status": "passed"}])
         self.assertEqual(code, 0, findings)
 
     def test_a_release_with_a_link_runs_no_check(self):
@@ -298,7 +301,8 @@ class CheckComponentTest(Case):
         self.assertEqual(code, 0, out)
         checks = json.loads(report.read_text())["repositories"][0]["checks"]
         self.assertEqual({(c["component"], c["status"], c["reason"]) for c in checks},
-                         {("agents-entry", "skipped", "--no-checks"), ("x-always-fails", "skipped", "--no-checks")})
+                         {("agents-entry", "skipped", "--no-checks"), ("no-secret-files", "skipped", "--no-checks"),
+                          ("x-always-fails", "skipped", "--no-checks")})
         self.assertIn("`x-always-fails` übersprungen", out)
 
     def test_check_validates_check_components(self):
@@ -407,10 +411,15 @@ class CoreTest(Case):
         return (self.build() / "agents/handbook.md").read_text()
 
     def test_full_form_with_and_without_examples(self):
-        full = (self.build() / "agents/handbook.md").read_text()
+        short = (self.build() / "agents/handbook.md").read_text()  # the default: one line for every rule
+        self.assertNotIn("#### Beispiel", short)
+        self.assertIn("- **AGT-4** (MUST): ", short)
+        shutil.rmtree(self.org.root / "dist")
+        full = self.core('[settings.core]\nform = "full"')
         self.assertIn("#### Beispiel", full)
         shutil.rmtree(self.org.root / "dist")
-        without = self.core("[settings.core]\nexamples = false")
+        self.org.edit("handbook.toml", r'^form = "full"$', 'form = "full"\nexamples = false')
+        without = (self.build() / "agents/handbook.md").read_text()
         self.assertNotIn("#### Beispiel", without)
         self.assertIn("### AGT-4 (MUST)", without)
         self.assertIn("## Weitere Regeln", without)
@@ -443,6 +452,7 @@ class CoreTest(Case):
 
 class AudienceTest(Case):
     LEGEND = ('[settings.docs]\nemoji_style = "guided"\n[settings.docs.emoji]\nagents = "🤖"\nsecurity = "🔒"\n'
+              'working = "🔁"\nrepositories = "🗂️"\ncode = "🧹"\n'
               'documentation = "📝"\ndependencies = "📦"\ngit = "🌿"\nhardware = "🖥️"\ndeviations = "🧭"\n'
               'exceptions = "⏳"\nexplanations = "💬"\nMUST = "❗"\nSHOULD = "👉"\nX-HW-1 = "🏷️"\n')
 
@@ -462,8 +472,8 @@ class AudienceTest(Case):
         deviations = (dist / "docs/deviations.md").read_text()
         self.assertIn("# 🧭 ", deviations)
         self.assertIn("## ⏳ Ausnahmen", deviations)
-        for path in (dist / "agents").glob("*.md"):
-            self.assertIsNone(handbook.EMOJI.search(path.read_text()), path)
+        for path in (dist / "agents").glob("*.md"):  # an emoji in a code span, as in DOC-3, is content
+            self.assertEqual(handbook.emoji_lines(path.read_text()), [], path)
             self.assertNotIn("<a id=", path.read_text())
 
     def test_legend_problems(self):
@@ -472,7 +482,7 @@ class AudienceTest(Case):
         self.assertEqual(code, 1, out)
         self.assertIn("settings.docs.emoji.weather: not an area with rules", out)
         self.assertIn("settings.docs.emoji.agents: 'AI' is not one emoji", out)
-        self.assertIn("emoji_style is guided, but the legend has no emoji for security,", out)
+        self.assertRegex(out, r"emoji_style is guided, but the legend has no emoji for [^\n]*\bsecurity\b")
 
     def test_one_emoji_is_one_grapheme(self):
         for value in ("🔒", "1️⃣", "🏷️", "👨\u200d👩\u200d👧", "🇩🇪", "👍🏽", "⏳"):
@@ -490,7 +500,7 @@ class AudienceTest(Case):
         self.org.edit("rules/hw/X-HW-1.de.md", r"^## Why$", "## Why\n\n🔧 Werkzeug.")
         code, out = self.check()
         self.assertEqual(code, 0, out)
-        self.assertIn("settings.docs.emoji is not used, because settings.docs.emoji_style is none", out)
+        self.assertIn("settings.docs.emoji is not used, because params.emoji_style is none", out)
         self.assertIn("warning: rules/hw/X-HW-1.de.md: holds an emoji in its Why section", out)
 
     def test_emojis_that_would_reach_the_files_for_agents_are_errors(self):
@@ -552,11 +562,12 @@ class FrictionTest(Case):
                           "each team.*", (dist / f"{folder}/git.md").read_text())
 
     def test_amend_widens_applies_to(self):
-        self.org.append("handbook.toml", '\n[[amend]]\nrule = "DEP-1"\napplies_to = { kind = ["code", "infra"], '
+        self.org.append("handbook.toml", '\n[[amend]]\nrule = "CODE-4"\napplies_to = { kind = ["code", "infra"], '
                         'visibility = ["all"] }\n')
         rule = json.loads((self.build() / "rules.json").read_text())
+        code4 = next(r for r in rule["rules"] if r["id"] == "CODE-4")
+        self.assertEqual(code4["applies_to"], {"kind": ["code", "infra"], "visibility": ["all"]})
         dep1 = next(r for r in rule["rules"] if r["id"] == "DEP-1")
-        self.assertEqual(dep1["applies_to"], {"kind": ["code", "infra"], "visibility": ["all"]})
         self.assertEqual(len(dep1["amendments"]), 1)  # the text amendment of the fixture stays
         self.org.edit("handbook.toml", r'kind = \["code", "infra"\], visibility = \["all"\]',
                       'kind = ["infra"], visibility = ["public"]')

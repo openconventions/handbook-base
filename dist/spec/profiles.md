@@ -35,7 +35,7 @@ name = "example-co/handbook"         # name of the built release; its version is
 exception_max_months = 12
 
 [settings.core]
-form = "full"                        # or "short": one line for every rule
+form = "full"                        # the default "short" writes one line for every rule
 examples = false                     # the Example sections stay in the area files
 max_lines = 250                      # optional budget that check enforces; also max_words
 
@@ -102,6 +102,10 @@ applies_to = { kind = ["code", "infra"], visibility = ["all"] }
   other pack applies only when listed.
 - Within a chosen pack, every rule of the pinned catalogue version applies, including rules added
   in later versions once the organisation updates. Not following one is a deviation.
+- The packs of the catalogue and their families are listed in
+  [`catalog/catalog.toml`](../catalog/catalog.toml). The pack `reference` has no rules: it holds
+  the [kit components](kit.md#catalogue-components) of the reference implementation, which an
+  organisation adopts on purpose (decision 0029 of the project).
 
 ## Own rules
 
@@ -188,8 +192,12 @@ same in every organisation. Only areas with at least one rule get files.
 Files for agents (`agents/`) and pages for people (`docs/`) come from one text; the profile says
 where they differ:
 
-- **The agents' core** (`[settings.core]`): `form = "full"` (the default) writes the core rules in
-  full and one line for every other rule, `"short"` one line for every rule. `examples = false`
+- **The agents' core** (`[settings.core]`): `form = "short"` (the default) writes one line for
+  every rule, and agents read an area file when their work touches it; `"full"` writes the rules
+  marked `core` in full and one line for every other rule. The core and the repository's
+  `AGENTS.md` load in every session, so together they stay short: agents follow short files more
+  reliably, and what must hold without exception is secured by a technical block, not by more
+  text. `examples = false`
   leaves the Example sections out of the core. Each area of one-line entries costs three lines
   besides its rules: a heading that names the area file, such as `### Security and data (Full
   text: external/handbook/agents/security.md)`, and two blank lines, so a short core of 60 rules in
@@ -208,7 +216,9 @@ where they differ:
   `docs/`, and nowhere else: an area page takes the emoji of its area key, a rule heading that of
   its rule ID or else of its level (`MUST`, `SHOULD`, `MAY`), `docs/deviations.md` those of
   `deviations`, `exceptions` and `explanations`, and the overview `docs/handbook.md` that of
-  `handbook`, which also shows the legend for people. With the default `none` the pages carry none.
+  `handbook`, which also shows the legend for people. Without `emoji_style` here, the pages follow
+  the parameter `emoji_style` of rule DOC-3, so one value governs the pages people write and those
+  the build writes; with `none` the pages carry none.
   Files for agents never carry emojis, so `check` reports an emoji in running text of an own text
   that reaches `agents/` as an error: in the title, short text, Rule or Example of an own rule or of
   an own translation, in an amendment, in an explanation of `exceptions.toml`, in the title of an

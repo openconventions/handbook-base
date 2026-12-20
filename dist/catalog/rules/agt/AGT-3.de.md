@@ -7,8 +7,9 @@ short = "Ein Repository legt ein Handbuch-Release in `{{handbook_dir}}` fest und
 
 ## Rule
 
-Lege eine Kopie eines Releases des Handbuchs der Organisation in `{{handbook_dir}}` ab (Vendoring),
-prüfe sie gegen ihr Manifest und aktualisiere sie bewusst, wie jede andere Abhängigkeit. Verlinke
+Vendore ein Release des Handbuchs der Organisation nach `{{handbook_dir}}`: eine committete Kopie,
+gegen ihr Manifest geprüft und bewusst aktualisiert, wie CODE-8 es für geteilte Bausteine
+beschreibt. Verlinke
 oder kopiere ihren Kern für KI-Agenten nach `.agents/handbook.md` und beginne die `AGENTS.md` mit
 der Anweisung, ihn zu lesen.
 
@@ -27,5 +28,6 @@ sichtbar.
 ```markdown
 ## Abweichungen vom Handbuch
 
-- DOC-7: Der Verein hält seine Entscheidungen im Protokoll der Mitgliederversammlung fest, das der Vorstand führt.
+- DOC-8: Die eingescannten Protokolle behalten die Dateinamen, die der Scanner des Archivs
+  vergibt, weil das Verzeichnis des Archivs auf sie verweist.
 ```

@@ -118,7 +118,7 @@ TOOLS_LICENCE = "Apache-2.0"  # the tools and schemas that a handbook release sh
 
 RULE_ID = re.compile(r"^(?P<own>X-)?(?P<family>[A-Z]{2,6})-(?P<n>[1-9][0-9]*)$")
 RULE_FILE = re.compile(r"^(?P<id>[^.]+)\.(?P<lang>[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)\.md$")
-BUILTIN_PARAMS = ("release_version",)  # filled in by the build; nothing declares them
+BUILTIN_PARAMS = ("release_version", "release_name")  # filled in by the build; nothing declares them
 PARAM = re.compile(r"(?<!\$)\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}")  # other {{…}} and ${{…}} stay text
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$")  # SemVer
 LANG = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")
@@ -791,8 +791,9 @@ class Handbook:
         return PARAM.sub(value, text)
 
     def builtin(self, name):
-        """The value of a built-in parameter, such as release_version."""
-        return {"release_version": self.version}[name]
+        """The value of a built-in parameter: release_version from VERSION, release_name from [release]."""
+        return {"release_version": self.version,
+                "release_name": self.profile.get("release", {}).get("name", "")}[name]
 
     def handbook_dir(self):
         value = str(self.param("handbook_dir", DEFAULT_HANDBOOK_DIR))
@@ -835,7 +836,7 @@ class Handbook:
         return [
             (f"kit/{component.id}/{target['source']}" if "source" in target else target["release"],
              safe_path(self.fill(target["path"])))
-            for target in component.meta.get("targets", [])
+            for target in component.meta.get("targets", []) if "path" in target  # fetched: no path
         ]
 
     def generated_paths(self):
@@ -1325,7 +1326,8 @@ class Handbook:
         for name, value in self.profile.get("params", {}).items():
             if name in BUILTIN_PARAMS:
                 f.error("handbook.toml", f"params.{name}: a built-in parameter, which the build fills in",
-                        f"Remove params.{name} from handbook.toml; {{{{{name}}}}} takes its value from VERSION.")
+                        f"Remove params.{name} from handbook.toml; {{{{{name}}}}} takes its value from "
+                        + ("VERSION." if name == "release_version" else "[release] name."))
             elif name not in declared:
                 f.error("handbook.toml", f"params.{name}: no rule or kit component declares this parameter",
                         f"Remove params.{name} from handbook.toml or correct its spelling; declared are "
@@ -1394,7 +1396,7 @@ class Handbook:
         for component in self.components.values():
             where = self.rel(component.folder / "component.toml")
             allowed = self.rule_params | set(component.meta.get("options", {})) | set(BUILTIN_PARAMS)
-            texts = [target["path"] for target in component.meta.get("targets", [])]
+            texts = [target["path"] for target in component.meta.get("targets", []) if "path" in target]
             for source in component.meta.get("templated", []):
                 for path in [component.folder / source, *component.variants(source).values()]:
                     try:
@@ -1416,10 +1418,23 @@ class Handbook:
                 if rule_id not in self.rules:
                     f.error(where, f"implements {rule_id}, which is not a rule of the catalogue or of the profile",
                             f"Correct or remove {rule_id} in implements of {where}.")
+            if component.delivery == "fetched" and any("path" in t for t in component.meta.get("targets", [])):
+                f.error(where, "delivery fetched: a target names only its source, because the file stays in the "
+                        "release for tools that fetch it from there",
+                        f"Remove path from the targets in {where}, or choose the delivery reference or scaffold.")
             replaced = component.meta.get("replaces")
             if replaced and component.origin == "own":
                 other = self.components.get(replaced)
-                if other is None or other.origin != "catalogue":
+                if other is not None and other.delivery == "fetched":
+                    f.error(where, f"replaces {replaced}, whose delivery is fetched: tools find its file under the "
+                            "catalogue component's ID in the release, so it cannot be replaced",
+                            f"Remove replaces from {where}; to use an own file, deselect {replaced} in [kit] of "
+                            "handbook.toml together with the components that point to it, and ship your own.")
+                elif other is not None and component.delivery == "fetched":
+                    f.error(where, f"replaces {replaced}, but its own delivery is fetched, which delivers nothing into "
+                            "repositories, so it cannot take the place of another component",
+                            f"Give {where} the delivery of {replaced} ({other.delivery}), or remove replaces.")
+                elif other is None or other.origin != "catalogue":
                     f.error(where, f"replaces {replaced}, which is not a component of the catalogue",
                             f"Set replaces in {where} to the ID of a catalogue component, or remove it.")
                 elif other.meta["pack"] not in self.packs:
@@ -1447,7 +1462,8 @@ class Handbook:
         for component in self.kit_components():
             where = self.rel(component.folder / "component.toml")
             allowed = self.rule_params | set(component.meta.get("options", {})) | set(BUILTIN_PARAMS)
-            for (_, path), target in zip(self.targets(component), component.meta.get("targets", [])):
+            for (_, path), target in zip(self.targets(component),
+                                         [t for t in component.meta.get("targets", []) if "path" in t]):
                 if set(PARAM.findall(target["path"])) - allowed:
                     continue  # reported above
                 if "release" in target and target["release"] not in generated:
@@ -1612,24 +1628,27 @@ class Handbook:
             elif not ONE_EMOJI.match(value):
                 f.error("handbook.toml", f"settings.docs.emoji.{key}: '{value}' is not one emoji",
                         f'Write one emoji as settings.docs.emoji.{key} in handbook.toml, such as "🔒".')
-        if self.setting("docs", "emoji_style", "none") == "guided":
+        source = ("settings.docs.emoji_style" if "emoji_style" in self.profile.get("settings", {}).get("docs", {})
+                  else "params.emoji_style")
+        if self.docs_emoji_style() == "guided":
             places = [key for key in [*areas, *LEGEND_PLACES] if key not in legend]
             places += sorted({rule.level for rule in rules if rule.id not in legend and rule.level not in legend})
             if places:
-                f.warning("handbook.toml", "settings.docs.emoji_style is guided, but the legend has no emoji for "
+                f.warning("handbook.toml", f"{source} is guided, but the legend has no emoji for "
                           + ", ".join(places),
                           "Add an emoji for each of them to settings.docs.emoji in handbook.toml (a rule takes "
                           "the emoji of its ID, else of its level).")
         elif legend:
-            f.warning("handbook.toml", "settings.docs.emoji is not used, because settings.docs.emoji_style is none",
-                      'Set emoji_style = "guided" under [settings.docs] in handbook.toml, or remove the legend.')
+            f.warning("handbook.toml", f"settings.docs.emoji is not used, because {source} is none",
+                      'Set emoji_style = "guided" in [params] of handbook.toml (rule DOC-3) or under '
+                      "[settings.docs] for the generated pages only, or remove the legend.")
         # Files for agents never carry emojis: every own text that reaches agents/ is free of them.
         # Why sections reach only the pages for people, which take emojis from the legend, not from
         # running text.
         hint = ("Remove the emoji from {where}: the files for agents carry none, and the pages for people take "
                 "theirs from settings.docs.emoji in handbook.toml; with emoji_style guided, an emoji may lead a "
                 "list item or stand in a table cell, and one in a code span is text.")
-        guided = self.setting("docs", "emoji_style", "none") == "guided"
+        guided = self.docs_emoji_style() == "guided"
 
         def running(text):
             """The lines with an emoji in running text: not in code, and under guided not the emoji that
@@ -1734,7 +1753,7 @@ class Handbook:
                     break
             if used != lang:
                 self.findings.note(self.rel(rule.path), f"no '{lang}' translation, using '{used}'")
-            values = {**self.param_values(rule), "release_version": self.version}
+            values = {**self.param_values(rule), **{name: self.builtin(name) for name in BUILTIN_PARAMS}}
 
             def fill(text):
                 return PARAM.sub(lambda m: str(values[m[1].strip()]), text)
@@ -1763,10 +1782,15 @@ class Handbook:
         """A value of [settings.<group>] in handbook.toml, such as settings.core.form."""
         return self.profile.get("settings", {}).get(group, {}).get(key, default)
 
+    def docs_emoji_style(self):
+        """settings.docs.emoji_style, by default the organisation's parameter emoji_style (rule DOC-3), so
+        that one value governs the pages people write and the pages the build writes."""
+        return self.setting("docs", "emoji_style", self.param("emoji_style", "none"))
+
     def emoji(self, *keys):
         """The emoji of the legend for the first of keys that has one, followed by a space, on a page
         for people with emoji_style guided; otherwise nothing."""
-        if self.setting("docs", "emoji_style", "none") != "guided":
+        if self.docs_emoji_style() != "guided":
             return ""
         legend = self.setting("docs", "emoji", {})
         return next((f"{legend[key]} " for key in keys if key in legend), "")
@@ -1824,7 +1848,7 @@ class Handbook:
         """The agents' core: the core rules in full (settings.core.form full) and one line for every
         other rule, or one line for every rule (form short)."""
         t, base = self.text, self.handbook_dir()
-        full = self.setting("core", "form", "full") == "full"
+        full = self.setting("core", "form", "short") == "full"
         blocks = [
             f"# {t('handbook', organisation=self.organisation)}",
             t("handbook_intro" if full else "handbook_intro_short", deviations=f"{base}docs/deviations.md"),
@@ -1910,7 +1934,7 @@ class Handbook:
             blocks += [f"## {t('overview_pages')}",
                        "\n".join(f"- [{title}]({key}.md)" for key, (title, _) in self.pages.items())]
         legend = self.setting("docs", "emoji", {})
-        if self.setting("docs", "emoji_style", "none") == "guided" and legend:
+        if self.docs_emoji_style() == "guided" and legend:
             titles = {rule.id: f"{rule.id}: {self.localised(rule)[1]}" for rule in rules}
             names = {"handbook": t("handbook", organisation=organisation),
                      "deviations": t("deviations", organisation=organisation), "exceptions": t("exceptions"),
@@ -2830,6 +2854,8 @@ def audit_kit(hb, repo, name, declaration, base, result):
     for component in components:
         if component.id in deselected or not applies(component.meta["applies_to"], declaration):
             continue
+        if component.delivery == "fetched":
+            continue  # it stays in the release, for tools that fetch it from there
         if component.delivery != "reference":
             audit_scaffold(f, repo, name, component, hb.targets(component), base, result)
             continue

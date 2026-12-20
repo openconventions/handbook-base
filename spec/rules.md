@@ -66,7 +66,7 @@ language; a build replaces them with localised labels.
 | `status` | yes | `active` applies; `draft` is published for comment and does not apply; `deprecated` still applies and names its successor; `retired` no longer applies. |
 | `title`, `short` | yes | A title and a one-line summary (at most 120 characters) that is true on its own. |
 | `replaced_by` | no | IDs that replace a deprecated or retired rule. |
-| `core` | no | `true` if the full text belongs in the agents' core file. |
+| `core` | no | `true` if the full text belongs in the agents' core when the organisation chooses the full core (`[settings.core] form = "full"`). |
 | `extensible` | no | `true` if an organisation may add text to the rule without it counting as a deviation. |
 | `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, and `order`, those values from the loosest to the strictest ([parameters](#parameters)). |
@@ -114,8 +114,10 @@ A rule MAY declare parameters and use them as `{{name}}` in `title`, `short` and
 canonical file and in translations. A parameter name consists of lower-case letters, digits and
 underscores and may have spaces inside the braces (`{{ name }}`); other text in double braces is not
 a parameter and stays as it is. Only declared parameters may be used, and an unknown one is an
-error; there is no other templating. One parameter is built in and declared by nobody:
-`{{release_version}}`, the version of the handbook release that the build writes. A `default` MUST
+error; there is no other templating. Two parameters are built in and declared by nobody:
+`{{release_version}}`, the version of the handbook release that the build writes, and
+`{{release_name}}`, its name from `[release]` of the profile, such as `example-co/handbook`. A
+`default` MUST
 be one of the `enum` values if the parameter has any. Parameters share one namespace across the
 catalogue and the own rules: two rules that use the same name mean the same value, so they MUST
 declare the same `default`, `enum` and `order`. Setting a parameter is configuration, not a
