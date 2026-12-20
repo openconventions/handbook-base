@@ -29,18 +29,14 @@
       "type": "object",
       "required": [
         "source",
-        "version",
         "language"
       ],
       "additionalProperties": false,
       "properties": {
         "source": {
           "type": "string",
-          "minLength": 1
-        },
-        "version": {
-          "type": "string",
-          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+          "minLength": 1,
+          "description": "The folder of the vendored catalogue release, relative to the profile; its VERSION is the version of the catalogue."
         },
         "language": {
           "type": "string",
@@ -111,30 +107,11 @@
       "additionalProperties": false,
       "description": "Settings of the standard itself.",
       "properties": {
-        "exception_max_months": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 60,
-          "default": 12
-        },
         "core": {
           "type": "object",
           "additionalProperties": false,
-          "description": "The agents' core, agents/handbook.md.",
+          "description": "The agents' core, agents/handbook.md: one line for every rule.",
           "properties": {
-            "form": {
-              "enum": [
-                "full",
-                "short"
-              ],
-              "default": "short",
-              "description": "short (the default): one line for every rule; full: the core rules in full and one line for every other rule."
-            },
-            "examples": {
-              "type": "boolean",
-              "default": true,
-              "description": "false leaves the Example sections out of the core."
-            },
             "max_lines": {
               "type": "integer",
               "minimum": 1,
@@ -144,21 +121,6 @@
               "type": "integer",
               "minimum": 1,
               "description": "Optional budget: check reports a core with more words."
-            }
-          }
-        },
-        "agents": {
-          "type": "object",
-          "additionalProperties": false,
-          "description": "The files for agents, agents/*.md.",
-          "properties": {
-            "local_links": {
-              "enum": [
-                "keep",
-                "text"
-              ],
-              "default": "keep",
-              "description": "text: a link to a local file becomes its link text in the files for agents; keep: links stay as written."
             }
           }
         },
@@ -239,43 +201,6 @@
         }
       }
     },
-    "amend": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "rule"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "rule": {
-            "type": "string",
-            "pattern": "^[A-Z]{2,6}-[1-9][0-9]*$"
-          },
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Text appended to the rule's Rule section; only for an extensible rule."
-          },
-          "applies_to": {
-            "$ref": "rule.schema.json#/properties/applies_to",
-            "description": "A wider applies_to for the whole organisation: every kind and visibility of the rule's own, and more."
-          }
-        },
-        "anyOf": [
-          {
-            "required": [
-              "text"
-            ]
-          },
-          {
-            "required": [
-              "applies_to"
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "type": "object",
       "additionalProperties": false,
@@ -289,6 +214,15 @@
             "pattern": "^[a-z][a-z0-9-]*$"
           },
           "description": "Catalogue kit components that the organisation leaves out of its handbook; deselecting one is not a deviation."
+        },
+        "strict": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": "Catalogue checks whose errors count like level = \"error\" of the component, also about SHOULD rules."
         }
       }
     },

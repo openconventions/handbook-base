@@ -5,7 +5,6 @@ level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-core = true
 title = "What agents may do"
 short = "Git autonomy `{{git_autonomy}}`; deploying, live systems and publishing only on the operator's explicit instruction."
 

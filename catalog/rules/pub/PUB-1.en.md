@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "A second person reads before anything is published"
 short = "Before anything goes out to the public or to many people, a second person or the named role reads it."
 +++

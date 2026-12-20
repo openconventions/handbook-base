@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Tools and dependencies are pinned"
 short = "Tools and dependencies are pinned exactly and committed; every update is a change of its own."
 +++

@@ -175,15 +175,23 @@ class MigrationAndPagesTest(unittest.TestCase):
 
 
 class CatalogueTest(unittest.TestCase):
-    def test_every_rule_is_extensible_but_precedence_and_the_must_rules(self):
-        closed = []
+    def test_no_rule_carries_the_removed_fields(self):
+        """Every catalogue rule can be amended (decision 0031), and the core is one line per rule, so
+        neither extensible nor core is a field of a rule any more."""
         for path in sorted((ROOT / "catalog/rules").glob("*/*.en.md")):
             meta = test_handbook.handbook.tomllib.loads(path.read_text().split("+++")[1])
-            if not meta.get("extensible"):
-                closed.append(meta["id"])
-            else:
-                self.assertNotEqual(meta["level"], "MUST", meta["id"])
-        self.assertEqual(sorted(closed), ["AGT-4", "PRE-1", "SEC-1", "SEC-2"])
+            self.assertFalse({"extensible", "core"} & set(meta), path.name)
+        schema = json.loads((ROOT / "schemas/v1/rule.schema.json").read_text())
+        self.assertFalse({"extensible", "core"} & set(schema["properties"]))
+
+    def test_every_catalogue_rule_can_be_amended(self):
+        org = test_handbook.Org()
+        self.addCleanup(org.cleanup)
+        for rule in ("PRE-1", "AGT-4", "SEC-1", "SEC-2"):  # once closed to amendments
+            org.write(f"amend/{rule}.de.md", f'+++\nrule = "{rule}"\n+++\n\nExample Co ergänzt {rule}.\n')
+        code, out, _ = run("check", org.profile)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("is a MUST rule: its amendment may only add obligations"), 3, out)
 
 
 class GitHooksTest(unittest.TestCase):
@@ -283,6 +291,21 @@ class ChecksTest(unittest.TestCase):
         self.check("no-secret-files")
         self.assertFalse(marker.exists())
 
+    def test_no_secret_files_cannot_run_where_git_distrusts_the_owner(self):
+        """git refuses a working tree of another owner ("dubious ownership", exit 128, nothing on stdout);
+        that is no answer, so the check could not run instead of passing as "no working tree"."""
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        self.write(".env", "TOKEN=secret\n")
+        bin_dir = Path(self.tmp.name) / "bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "git"
+        fake.write_text("#!/bin/sh\necho \"fatal: detected dubious ownership in repository at '$PWD'\" >&2\nexit 128\n")
+        fake.chmod(0o755)
+        done = subprocess.run([sys.executable, "-I", "-B", ROOT / "kit/no-secret-files/check.py", self.repo],
+                              capture_output=True, text=True, env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"})
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertIn("dubious ownership", json.loads(done.stdout)["findings"][0]["message"])
+
     def test_no_secret_files_outside_git_is_a_note(self):
         self.assertEqual([level for level, _, _ in self.check("no-secret-files")], ["note"])
 
@@ -342,7 +365,9 @@ class ChecksTest(unittest.TestCase):
             "      - run: nix develop --command scripts/check", "      - if: false\n        run: scripts/check"))
         found = self.check("update-gate", {"check_command": "scripts/check"})
         self.assertEqual([(level, message) for level, _, message in found],
-                         [("warning", "has no unconditional step that runs the whole gate")])
+                         [("error", "has no unconditional step that runs the whole gate")])  # a real defect
+        self.write(".github/workflows/check.yml", "jobs: [unclosed\n")
+        self.assertEqual([level for level, _, _ in self.check("update-gate")], ["warning"])  # unreadable
         self.write(".github/workflows/check.yml", workflow.replace("contents: read", "contents: write"))
         self.assertIn("does not limit its token to read rights", self.check("update-gate")[0][2])
         default = template.replace("{{check_on}}", '{ pull_request: {}, push: { branches: [main], tags: ["v*"] }, '

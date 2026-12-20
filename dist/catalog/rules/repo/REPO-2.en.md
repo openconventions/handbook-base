@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "A short repository description"
 short = "A repository's description says in at most 60 characters what it holds, without a full stop or the organisation's name."
 

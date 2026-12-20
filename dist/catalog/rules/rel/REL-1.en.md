@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Versions follow SemVer and never move"
 short = "Releases get SemVer and an annotated tag `vX.Y.Z`; a published version is never moved, overwritten or deleted."
 +++

@@ -126,22 +126,29 @@ default = ["Attendees", "Decisions", "Tasks"]
   of the repository and `--options` with the values of its options, prints exactly one findings
   object with `where` relative to the repository, exits with 0, 1 or 2 and writes nothing. A
   finding about one rule names it in `rule`, one of the rules in `implements`.
-- It reports an error where the rule it checks is a `MUST` rule and a warning where it is a
-  `SHOULD` rule, since a deviation from a `SHOULD` rule needs only an explanation. The audit holds
-  it to that: an error about a rule that is no `MUST` rule (the rule the finding names, else every
-  rule in `implements`) becomes a warning, unless the organisation says `level = "error"` in the
-  component; `level = "warning"` turns every error into a warning. A check that implements no rule
-  keeps its errors.
+- It reports an error where the rule it checks is a `MUST` rule and a warning where it is a `SHOULD`
+  rule, since a deviation from a `SHOULD` rule needs only an explanation. The audit holds it to
+  that: an error about a rule that is no `MUST` rule (the rule the finding names, else every rule in
+  `implements`) becomes a warning, unless the organisation says `level = "error"` in the component;
+  `level = "warning"` turns every error into a warning. The errors of a check that implements no
+  rule are warnings, and errors only with `audit --strict`. For a catalogue check, the organisation
+  says the same with `strict = ["<component id>", …]` under `[kit]` of its `handbook.toml`: the
+  build writes `"level": "error"` into the component's entry in `kit.json`, also over a `level` of
+  the component.
 - A Python check SHOULD need only the standard library. One that needs more lists the packages in
   `requirements`. The auditor installs them into the environment of the Python that runs the
   audit, such as a virtual environment or a Nix `python3.withPackages`, never through
   `PYTHONPATH`, which the isolated check ignores; nothing is ever installed from or taken out of an
   audited repository. Before it starts the check, the audit asks that interpreter, isolated like
-  the check, whether it has them; a check whose requirements are missing could not run, an error
+  the check, whether it has them; a check whose requirements are missing could not run, a finding
   that names them.
 - A check uses no network unless it says `network = true`; the audit runs such a check only with
   `audit --network` and skips it otherwise. It runs like every other check, with the same small
   environment, which passes no proxy settings.
+
+A check finds mistakes of people and agents who follow the handbook in good faith; it is no security
+boundary against someone who controls the repository and wants to deceive it, which review of
+changes and the permissions of the Git platform cover ([threat model](deviations.md#threat-model)).
 
 A check is code of the organisation, and the audit runs it on the auditor's machine, so it runs
 only checks of its own handbook release: when it audits from the profile, the release it builds
@@ -156,32 +163,34 @@ which checks apply to it, through its kinds, visibility and `kit.deselect`, and 
 from the handbook.
 
 The audit runs a check when it applies to the repository and the repository does not deselect it,
-and skips it when the repository deviates from every rule in `implements` (an explanation or
-exception, or rules that do not apply), or when it needs the network and `audit --network` is not
-given; `audit --no-checks` skips every check. A finding that names a rule from which the repository
-deviates becomes a note and does not count. It starts the check
-with the repository as working directory and a small environment: a search path of only the
-absolute folders outside the repository, the home and temporary folders, the language settings,
-`PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other
-variables, such as tokens. A Python check runs isolated in UTF-8 mode (`python3 -I -B -X utf8`),
-so neither the folder of the check nor `PYTHONPATH` or the user's modules come before the
-standard library. The audit reads at most 1 MiB of each output stream while it is written, stops a
-check after 60 seconds or once it prints more, and then ends it with every process it started: on
-POSIX the check leads a process group of its own, which the audit kills; on Windows it gets a
-process group of its own, but the standard library ends only the check itself, not processes it
-started. A check therefore never runs commands by a relative path: its working directory is
-untrusted input.
+and skips it when no rule in `implements` applies to the repository, or when it needs the network
+and `audit --network` is not given; `audit --no-checks` skips every check. A check also runs where
+the repository deviates from the rules it checks (an explanation or exception): only a finding about
+such a rule (the rule it names, else every rule in `implements`) becomes a note and does not count.
+It starts the check with the repository as working directory and a small environment: a search path
+of only the absolute folders outside the repository, the home and temporary folders, the language
+settings, `PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other
+variables, such as tokens. A Python check runs isolated in UTF-8 mode (`python3 -I -B -X utf8`), so
+neither the folder of the check nor `PYTHONPATH` or the user's modules come before the standard
+library. The audit reads at most 1 MiB of each output stream while it is written, stops a check
+after 60 seconds or once it prints more, and then ends it with every process it started: on POSIX
+the check leads a process group of its own, which the audit kills; on Windows it gets a process
+group of its own, but the standard library ends only the check itself, not processes it started. A
+check therefore never runs commands by a relative path: its working directory is untrusted input.
 
 Each finding of a check names the check and starts its `where` with the repository. A check that
-cannot be started, runs out of time, exits with 2, prints more than 1 MiB or anything but one
-valid findings object, names another `tool`, a `command` other than `check` or another `target`
-than the repository's absolute path, names a rule in `rule` that it does not implement, lacks its
-`requirements`, or whose exit code disagrees with `ok` becomes one error at the repository, and
-the audit goes on. The conformance report lists every check of the handbook
-per repository as passed, failed, could not run or skipped, with the reason of a skip: deselected,
-does not apply, the repository deviates from every rule it checks, it needs the network without
-`--network`, `--no-checks`, the release lies in an audited repository, or the release could not be
-built.
+cannot be started, runs out of time, exits with 2, prints more than 1 MiB or anything but one valid
+findings object, names another `tool`, a `command` other than `check` or another `target` than the
+repository's absolute path, names a rule in `rule` that it does not implement, lacks its
+`requirements`, or whose exit code disagrees with `ok` becomes one finding at the repository, which
+counts like an error the check would have reported: an error where it checks a `MUST` rule or says
+`level = "error"` (also through `[kit] strict`), a note where the repository explains every rule it
+checks, and otherwise a warning (an error with `audit --strict`); the audit goes on. So a check that
+guards a `MUST` rule cannot pass by flooding its output or running out of time. The conformance
+report lists every check of the handbook per repository as passed, failed, could not run or skipped,
+with the reason of a skip: deselected, does not apply, the rules it checks do not apply to the
+repository, it needs the network without `--network`, `--no-checks`, the release lies in an audited
+repository, or the release could not be built.
 
 ## Delivery
 
@@ -215,7 +224,10 @@ generated files name that folder.
 
 A repository chooses through its [declaration](profiles.md#repository-declaration): a component
 applies when its `applies_to` covers the repository's kind and visibility and its ID is not in
-`kit.deselect`. Deselecting a component is not a deviation.
+`kit.deselect`. Deselecting a component is not a deviation. Deselecting a check that implements a
+`MUST` rule which applies to the repository, in `repository.toml` or in `kit.deselect` of
+`handbook.toml`, is a warning of the audit or of `check`: the rule still holds, but nothing checks
+it then.
 
 The reference implementation:
 
@@ -247,11 +259,11 @@ nothing and fails when a link is missing or wrong. A deleted scaffold comes back
 
 The [audit](deviations.md#audit-and-conformance-report) lists the components with their licences,
 the rules they implement and what they replace. It reports missing and wrong links, links checked
-out as text files, links into the vendored handbook whose file the release no longer ships (such
-as those of a removed component) and missing licence texts as warnings, a broken link and a
-target outside the repository as errors. A scaffold copy that differs from the original in the
-release is a note: the copy belongs to the repository, and the note says where to compare it when
-the release changes.
+out as text files, links into the vendored handbook whose file the release no longer ships (such as
+those of a removed component), missing licence texts, a broken link and a target outside the
+repository as warnings, which `audit --strict` makes errors. A scaffold copy that differs from the
+original in the release is a note: the copy belongs to the repository, and the note says where to
+compare it when the release changes.
 
 ## Licences
 
@@ -300,7 +312,7 @@ The pack `reference`:
 | [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | Apache-2.0 | `GIT-1` |
 | [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and pins actions by full commit SHA | runs in every repository | Apache-2.0 | `CI-2` |
 | [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys; warnings only | runs in every repository | Apache-2.0 | `SEC-1` |
-| [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step, without path filter, secrets or write rights; needs PyYAML | runs in every repository | Apache-2.0 | `CI-3` |
+| [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step, without path filter, secrets or write rights; a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; needs PyYAML | runs in every repository | Apache-2.0 | `CI-3` |
 
 The preset stays in the organisation's handbook release, which its handbook repository commits and
 tags; every repository's `renovate.json` extends it at that tag, for example

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "The README says what, why and how to start"
 short = "The README says what the repository is and why, shows how to get started and links the documentation."
 +++

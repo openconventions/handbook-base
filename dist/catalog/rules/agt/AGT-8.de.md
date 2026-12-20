@@ -9,11 +9,12 @@ short = "Parallele Aufgaben bekommen eigene Arbeitskopie, Branch, Ports und Date
 
 Arbeiten mehrere KI-Agenten oder Menschen gleichzeitig in einem Repository, bekommt jede Aufgabe
 ihre eigene Arbeitskopie auf einem eigenen Branch und eigene Ports, Datenbanken und Container. Leg
-diese Kopien an die Orte, die das Repository nennt: die eines KI-Agenten in einen ignorierten
-Ordner, den sein Werkzeug aufräumt, die von Hand angelegten neben das Repository, ein Ordner je
-Branch; nie in einen frei benannten Ordner. Stoppe, verwirf oder überschreib nie Dienste, Branches
-oder Änderungen anderer. Lass schwere Befehle unter den Sperren oder Grenzen laufen, die das
-Repository dafür dokumentiert.
+diese Kopien an feste Orte: die eines KI-Agenten in einen ignorierten Ordner, den sein Werkzeug
+verwaltet und aufräumt, die von Hand angelegten nach `{{worktrees_dir}}`, relativ zum Repository,
+ein Ordner je Branch; ein `<repo>` darin steht für den Namen des Repositorys. Leg nie eine Kopie
+in einen frei benannten Ordner. Stoppe, verwirf oder überschreib nie Dienste, Branches oder
+Änderungen anderer. Lass schwere Befehle unter den Sperren oder Grenzen laufen, die das Repository
+dafür dokumentiert.
 
 ## Why
 

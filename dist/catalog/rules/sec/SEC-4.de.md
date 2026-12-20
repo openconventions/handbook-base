@@ -9,18 +9,18 @@ short = "Material aus Live-Systemen, von Kunden oder Mitgliedern liegt in `{{pri
 
 Bewahre Exporte, Datenbankabzüge, Logs, Bildschirmfotos und Dokumente aus Live-Systemen oder über
 echte Menschen, etwa Kunden oder Mitglieder, in `{{private_dir}}` auf, relativ zum Repository;
-`<repo>` steht für seinen Namen. Lies sie nur, wenn die Aufgabe es braucht, und übernimm sie oder
-Namen und Zahlen daraus nie ins Repository, auch nicht abgewandelt.
+ein `<repo>` darin steht für den Namen des Repositorys. Lies sie nur, wenn die Aufgabe es braucht,
+und übernimm sie oder Namen und Zahlen daraus nie ins Repository, auch nicht abgewandelt.
 
-Die Vorgabe `../_private/<repo>/` liegt außerhalb des Repositorys. Zeigt `{{private_dir}}` auf
-einen Ordner darin, etwa `.project-sources/`, lass Git diesen Ordner ignorieren und halte ihn aus
-Builds, Archiven und Build-Speichern heraus.
+Ein Ordner außerhalb des Repositorys ist der sicherere Ort. Liegt `{{private_dir}}` im
+Repository, lass Git diesen Ordner ignorieren und halte ihn aus Builds, Archiven und
+Build-Speichern heraus.
 
 ## Why
 
 Dateien im Arbeitsverzeichnis landen versehentlich in Commits, Archiven, Build-Eingaben und im
 Kontext von KI-Agenten. Außerhalb des Repositorys kann nichts davon passieren, deshalb ist das die
-sicherere Vorgabe; ein Ordner darin liegt näher, bleibt aber nur sicher, solange jeder dieser
+sicherere Wahl; ein Ordner darin liegt näher, bleibt aber nur sicher, solange jeder dieser
 Ausschlüsse hält.
 
 ## Example

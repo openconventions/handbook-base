@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "One declared environment for the tools"
 short = "A repository's tools come from one declared, pinned environment that local work and CI share."
 +++

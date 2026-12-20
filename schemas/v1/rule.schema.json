@@ -42,8 +42,6 @@
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^(X-)?[A-Z]{2,6}-[1-9][0-9]*$" }
     },
-    "core": { "type": "boolean" },
-    "extensible": { "type": "boolean" },
     "checks": {
       "type": "array",
       "uniqueItems": true,

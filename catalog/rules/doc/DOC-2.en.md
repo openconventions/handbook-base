@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Pages for people share one structure"
 short = "Every page for people has a title, a sentence on its purpose and second-level sections."
 +++

@@ -115,14 +115,17 @@ in [tooling][common-tooling], the only place that defines them.
 
 Updates arrive in steps: apply every minor version of a base before its next major version, and
 read the `CHANGELOG.md` of each in the vendored release (Changed, Deprecated, Removed and, for a
-major version, `### Migration`).
+major version, `### Migration`). A release of design-system-base supports exactly one minor version
+of brand-base ("Supported brand releases" in `external/design-system-base/spec/checks.md`), so
+update brand-base and design-system-base together, and the brand release before the design
+system that reads it.
 
 1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`. Dependabot does
    not update vendir sources: use Renovate's `vendir` manager, or a scheduled job that checks for
    new tags and opens the change.
-2. Record the new version where the organisation pins it: `standard.version` in `handbook.toml`
-   for handbook-base, `parent.version` in `identity.json` for a parent brand; `check` reports the
-   mismatch.
+2. For a parent brand, record the new version in `parent.version` of `identity.json`; `check`
+   reports the mismatch. handbook-base needs nothing more: its vendored `VERSION` is the
+   catalogue's version.
 3. Raise the organisation's own `VERSION` by the rules of
    [versioning][common-releases-versioning] before building, and add its section to
    `CHANGELOG.md`, with `### Migration` for a major version.
@@ -130,8 +133,8 @@ major version, `### Migration`).
    components (and in the design system, tokens) that are gone without a major version, and it
    lists the new rules. Review each new rule with the people, repository by repository: follow
    it, or record an explanation or exception.
-5. Exceptions and explanations for a rule with a new revision need a review: record the new
-   revision once the people confirm them.
+5. Exceptions and explanations for a rule with a new revision need a review (a warning; they still
+   count): record the new revision once the people confirm them.
 6. Run `apply` and the `audit`, fix the findings, and let the repositories update their vendored
    copy the same way.
 

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "One unit by squash, steps worth keeping by merge commit"
 short = "A change that is one unit is squashed; one whose steps are worth keeping gets a merge commit; no rebase merges."
 +++

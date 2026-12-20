@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Routine updates merge themselves, weighty ones by hand"
 short = "Routine updates come `{{update_schedule}}` and merge themselves when green; majors and own releases are merged by hand."
 

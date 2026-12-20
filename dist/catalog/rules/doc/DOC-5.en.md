@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
-extensible = true
 title = "One authoritative place per statement, the current state"
 short = "Every statement has one authoritative place that describes the current state; other places link to it."
 +++

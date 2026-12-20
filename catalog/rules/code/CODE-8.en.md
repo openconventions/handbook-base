@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Shared parts arrive as vendored releases"
 short = "Shared parts arrive as versioned releases, committed into the repository and verified against their manifest."
 +++

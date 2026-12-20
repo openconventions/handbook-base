@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "One check gate"
 short = "One command, `{{check_command}}`, runs every check that must pass; before a merge it runs in full on what lands."
 

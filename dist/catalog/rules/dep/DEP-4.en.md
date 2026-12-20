@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "New dependencies are a deliberate choice"
 short = "A new dependency comes with its purpose, why nothing existing does, its maintenance and a fitting licence."
 +++

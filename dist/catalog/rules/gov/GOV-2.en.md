@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Roles instead of names"
 short = "Rules and documents name roles, not people; a separate, private roster says who holds which role."
 +++

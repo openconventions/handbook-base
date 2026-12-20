@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
-extensible = true
 title = "Decisions are recorded"
 short = "Decisions that are costly to reverse have one authoritative record, by default one file each in `{{decisions_dir}}`."
 

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Linters, formatters and narrow exceptions"
 short = "Every language has one formatter and a strict linter in the gate; a lint exception is narrow and gives its reason."
 +++

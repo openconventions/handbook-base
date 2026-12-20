@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "One entry file for every agent"
 short = "Every repository has an AGENTS.md; files that one tool reads only import it and add that tool's notes."
 +++

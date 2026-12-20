@@ -5,7 +5,7 @@ follows the "comply or explain" principle of corporate governance codes and the 
 
 | Level | Deviation | Record |
 | --- | --- | --- |
-| `MUST` | Only through a registered **exception**. | Exception entry with expiry. |
+| `MUST` | Only through a registered **exception**. | Exception entry of the organisation. |
 | `SHOULD` | Allowed with an **explanation**. | One reason, visible in the audit. |
 | `MAY` | Free. | None. |
 
@@ -15,53 +15,63 @@ handbook's (decision 0027 of the project).
 
 ## Explanations
 
-An explanation MUST name the rule ID and give a reason of at least one full sentence: at least two
-words and twelve characters, ending with a full stop, question mark or exclamation mark. In a
-repository it is a list item `- ID: reason` under the heading "Deviations from the handbook" in
-`AGENTS.md`, or under that heading in the handbook's language (the label `repository_deviations`
-of `locales/`); case does not matter. A reason may continue on the next lines, indented or not, as
-in Markdown, and counts as one item; a line that is one HTML comment (`<!-- … -->`) is ignored, as
-is a line that only says the list is empty, such as `None.` (the label `none` in English or in the
-handbook's language), and other text gives one finding per paragraph. Two forms of older handbooks
-are read as well: one item for several rules with the same reason (`- DOC-7, GIT-1: reason`), and a
-key in parentheses after an ID (`- AGT-4 (git_autonomy): reason`), which the audit ignores with a
-note.
+An explanation MUST name the rule ID and give a reason that is not empty. In a repository it is an
+`[[explanation]]` entry in its [declaration](profiles.md#repository-declaration) `repository.toml`,
+with `rule`, `reason` and optionally the `revision` of the rule the reason was given for; once the
+rule has a newer revision, the audit asks for a review with a warning, and the explanation still
+counts. The repository's `AGENTS.md` says where its deviations are and carries no list of them.
 
-```markdown
-## Deviations from the handbook
+<!-- validate: repository.schema.json -->
+```toml
+name = "minutes"
+kind = ["docs"]
+visibility = "private"
 
-- DOC-7: Decisions live in the issue tracker of the client, who owns them.
+[[explanation]]
+rule = "DOC-8"
+reason = "The scanned minutes keep the names the archive's scanner gives them, which its index uses."
+revision = 1
 ```
 
-The same list names `MUST` rules the repository does not follow; each of them needs a valid
-exception in the organisation's handbook whose scope covers the repository.
+A deviation from a `MUST` rule needs only an exception in `exceptions.toml` of the organisation
+whose scope covers the repository; `repository.toml` does not repeat it. An explanation of a `MUST`
+rule there is a warning when such an exception covers the repository, and an error when none does,
+because the rule is then unmet.
 
 For the whole organisation it is an `[[explanation]]` entry with `rule`, `scope` and `reason` in
 `exceptions.toml` of the handbook repository. It MAY record the `revision` of the rule the reason
-was given for; `check` then warns once the rule has a newer revision, so the reason is reviewed.
+was given for; `check` then warns once the rule has a newer revision, so the reason is reviewed, and
+the explanation still counts.
 A rule announced to become `MUST` (`must_from`) makes `check` and the audit warn about every
 explanation of it: from that version on, only an exception allows the deviation.
 
 ## Exceptions
 
 An exception MUST be an entry in `exceptions.toml` of the organisation's handbook repository,
-valid against [`exceptions.schema.json`](../schemas/v1/exceptions.schema.json), with:
+valid against [`exceptions.schema.json`](../schemas/v1/exceptions.schema.json). Only `rule`, `scope`
+and `reason` are required; an organisation records as much more as its own governance asks for:
 
-| Field | Meaning |
-| --- | --- |
-| `rule` | The rule ID. |
-| `revision` | The revision of the rule the exception was granted for. |
-| `scope` | Repositories it covers, as names or globs; `"*"` for the whole organisation. |
-| `reason` | Why the rule cannot be followed. |
-| `risk` | What could go wrong because of the deviation. |
-| `mitigation` | What reduces that risk meanwhile. |
-| `approver` | The role that approved it. A one-person organisation names that person's role. |
-| `granted` | Date of approval. |
-| `expires` | Date after which the exception no longer counts. |
-| `target` | Optional date by which the rule will be followed. |
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `rule` | yes | The rule ID. |
+| `scope` | yes | Repositories it covers, as names or globs; `"*"` for the whole organisation. |
+| `reason` | yes | Why the rule is not followed; not empty. |
+| `revision` | no | The revision of the rule the exception was granted for. |
+| `risk` | no | What could go wrong because of the deviation. |
+| `mitigation` | no | What reduces that risk meanwhile. |
+| `approver` | no | The role that approved it. |
+| `granted` | no | Date of approval; the exception counts from then. |
+| `expires` | no | Date after which the exception no longer counts. |
+| `target` | no | Date by which the rule will be followed. |
 
 <!-- validate: exceptions.schema.json -->
 ```toml
+[[exception]]
+rule = "SEC-2"
+scope = ["shop-legacy"]
+reason = "The old shop's test data still holds customer e-mail addresses until its replacement ships."
+expires = 2027-06-30
+
 [[exception]]
 rule = "AGT-4"
 revision = 1
@@ -74,17 +84,19 @@ granted = 2027-01-10
 expires = 2028-01-10
 
 [[explanation]]
-rule = "DOC-7"
-scope = ["client-*"]
-reason = "Decisions for client projects live in the client's own tracker."
+rule = "GIT-1"
+scope = ["website"]
+reason = "Content edits come from the editor of the hosting, which writes its own commit messages."
 ```
 
-- An exception counts from `granted` to `expires`. `expires` MUST be later than `granted` and
-  MUST NOT be later than `granted` plus `settings.exception_max_months` of the profile (default 12).
-- `reason` MUST be at least one full sentence; `risk` and `mitigation` MUST NOT be empty.
-- An exception stops counting when the rule's `revision` is higher than the one recorded; it
-  counts again once someone has reviewed it and recorded the new revision. A recorded revision
-  higher than the rule's is an error.
+- An exception counts from `granted`, if it names one, to `expires`, if it names one; there is no
+  longest duration. `expires` MUST be later than `granted` when both are given. From 30 days before
+  `expires` the audit warns; once it has passed, the exception no longer counts, so the `MUST` rule
+  is unmet again for the repositories it covered.
+- `reason` MUST NOT be empty.
+- A rule whose `revision` is higher than the one an exception or explanation records asks for a
+  review: `check` and the audit warn, and the entry still counts until someone has reviewed it and
+  recorded the new revision. A recorded revision higher than the rule's is an error of `check`.
 - Explanations name `SHOULD` rules and exceptions name `MUST` rules of the handbook; any other
   entry is an error. Scopes are repository names or globs matched against them.
 
@@ -93,37 +105,79 @@ reason = "Decisions for client projects live in the client's own tracker."
 The audit:
 
 - MUST list every explanation and every exception, separately from passed checks.
-- MUST report expired exceptions, exceptions for an outdated revision, and entries that no longer
-  match any repository or rule.
+- MUST report expired exceptions, entries given for an older revision of their rule, and entries
+  that no longer match any rule.
 - SHOULD produce a conformance report with every release of the handbook: the catalogue version,
   the packs, every deviation with its reason, and the exceptions with their expiry.
 
-The reference implementation (`handbook.py audit`, see [profiles](profiles.md#reference-implementation))
-also audits the repositories it is given. It takes the profile folder, or a built handbook
-release such as the one vendored in a repository: a repository then audits itself with the tool
-its release ships, and only the exceptions whose scope covers it count. It takes each
-repository's name, repository kinds and visibility from its
-[declaration](profiles.md#repository-declaration), reads the deviations in its
-`AGENTS.md`, checks that it pins a handbook release that verifies against its manifest (rule
-`AGT-3`), checks the links of the [kit components](kit.md) that apply to it and runs the
-[checks](kit.md#checks) of its own handbook release that apply to it, never code of the
-repository, whose findings join its own. Rules whose
-`applies_to` does not cover a repository are neither required of it nor listed as its
-deviations. The report lists the kit components with the rules they implement.
+The reference implementation (`handbook.py audit`, see
+[profiles](profiles.md#reference-implementation)) also audits the repositories it is given. It takes
+the profile folder, or a built handbook release such as the one vendored in a repository: a
+repository then audits itself with the tool its release ships, and only the exceptions whose scope
+covers it count. It takes each repository's name, repository kinds and visibility from its
+[declaration](profiles.md#repository-declaration), reads the explanations in it, checks that it pins
+a handbook release that verifies against its manifest (rule `AGT-3`), checks the links of the [kit
+components](kit.md) that apply to it and runs the [checks](kit.md#checks) of its own handbook
+release that apply to it, never code of the repository, whose findings join its own. Rules whose
+`applies_to` does not cover a repository are neither required of it nor listed as its deviations.
+The report lists the kit components with the rules they implement.
 
-It reports as errors: expired exceptions, exceptions for an outdated revision, unknown rule IDs,
-reasons shorter than a sentence, `MUST` deviations without a valid exception, a missing, foreign
-or modified handbook release, an invalid `repository.toml`, a `handbook_dir` that differs from
-the handbook's, a parameter in `repository.toml` that no rule declares, outside its allowed values
-or looser than the handbook's without a deviation from the rules that use it, a broken link to a
-kit component, a kit target outside the repository, errors of a check and a check that could not
-run or misbehaved.
-It reports as warnings: entries that match none of the audited repositories, a pinned release
-whose version differs from the profile, a missing `repository.toml` (the folder name is used
-instead), a deviation from a rule that does not apply, a missing or wrong link to a kit component,
-a licence text of a vendored release, or one that the repository names and keeps in its sources,
-that the repository's `LICENSES/` lacks, and warnings of a check. It exits non-zero when there is
-an error.
+The audit advises; it is no gate of paperwork. By default it reports as errors, and exits non-zero,
+only where a rule that must hold is not met or the pinned rules cannot be trusted:
+
+- a `MUST` rule left without a valid exception: an explanation of a `MUST` rule in `repository.toml`
+  that no valid exception covers, and an expired exception whose scope covers an audited repository
+  (any expired exception with `audit --all`; otherwise a warning);
+- an error of a [check](kit.md#checks) about a `MUST` rule, or of a check with `level = "error"` or
+  named in `[kit] strict` of the profile, and such a check that could not run or misbehaved;
+- a vendored handbook release that cannot be trusted: one that does not verify against its
+  manifest, a folder at `handbook_dir` that holds files but no `manifest.json`, a folder at
+  `handbook_dir` that is a symbolic link or resolves outside the repository, a release of another
+  name than the organisation's, and a release with the name and version of the auditor's own
+  release whose files differ from it by the hashes of the two manifests;
+- a parameter in `repository.toml` looser than the handbook's, by the `order` its rules declare, or
+  outside the allowed values of a parameter with an `order`, without a deviation from the rules that
+  use it, and a `repository.toml` that does not parse, whose parameters the audit cannot see;
+- two audited repositories that declare the same `name`, since the scope of an exception could match
+  the wrong one;
+- the profile itself, when `check` would report an error in it, and a handbook release that could
+  not be built for the checks.
+
+Everything else it reports is advice, a warning: an unknown rule ID or an empty reason in
+`repository.toml`, an explanation of a rule that does not apply, of a `MAY` rule, of a rule
+announced to become `MUST`, or for another revision of its rule, an exception that is not yet
+granted or expires within 30 days, entries given for an older revision of their rule, a missing,
+handbook release of another version, a missing `repository.toml` or one that parses but is invalid
+(the audit goes on with its name, parameters and explanations, else the folder name), a `name` that
+differs from the one the Git remote or the folder gives, the deselection of a check that is the only
+check of a `MUST` rule, a `handbook_dir` that differs from the handbook's, a parameter that no rule
+declares, outside its allowed values or another value of a parameter without `order`, a missing,
+wrong or broken link to a kit component, a kit target outside the repository, a licence text that
+the repository's `LICENSES/` lacks, an explanation of a `MUST` rule that an exception already
+covers, a check about other rules that could not run or misbehaved (a note where the repository
+explains every rule it checks), the errors of a check that implements no rule, and the warnings of a
+check. An entry of `exceptions.toml` that matches none of the audited repositories is a note, since
+not every repository need be audited at once; with `audit --all`, which says the repositories given
+are all of the organisation's, it is a warning. `audit --strict` restores the errors of the audit
+before it became advisory, for an organisation that wants a hard gate in its continuous integration:
+the unknown rule ID, the empty reason, the missing, foreign or differing release, the invalid
+`repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter and the other value
+of one without `order`, the broken link, the kit target outside the repository, the check that could
+not run or misbehaved and the errors of a check that implements no rule; the other warnings stay
+warnings.
+
+### Threat model
+
+The audit and its checks find the mistakes of people and agents who follow the handbook in good
+faith. They are no security boundary against someone who controls a repository and wants to deceive
+them: a repository can rewrite its vendored release together with its manifest, claim another
+repository's name, deselect or remove a check, or keep files out of Git where a check cannot see
+them. Review of changes and the permissions of the Git platform (who may push, who must approve)
+cover that. What the audit does guarantee, for repositories that are not built to deceive it: a
+`MUST` rule left without a valid exception fails it; a check of a `MUST` rule that cannot run, runs
+out of time or floods its output fails it; a vendored release that differs from the auditor's own
+release of the same name and version fails it; a parameter looser than the handbook's fails it. The
+audit never runs code of an audited repository ([checks](kit.md#checks)).
 
 The findings object and the JSON report keep the English text of every finding; the Markdown
 conformance report shows the audit's findings and their hints in the handbook's language (labels

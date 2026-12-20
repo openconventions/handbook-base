@@ -56,20 +56,30 @@ Only with the people's answers, running `check . --json` after each change:
   kind `check` that the audit runs in every repository; labels and translations in `locales/` and
   `translations/` (profiles, kit). Catalogue components the organisation does not want go into
   `[kit] deselect` of `handbook.toml`.
-- How the build writes for agents and for people: `[settings.core]` (full or short core, examples,
-  a budget in lines or words), `[settings.agents]` (local links as text) and `[settings.docs]`
-  (the emoji style and its legend, which the overview page `docs/handbook.md` shows); see "Two
-  audiences" in profiles. Own titles of catalogue areas go into `[areas]` under the area key, and
-  text that is no rule into `pages/<key>.md` ("Own pages" in profiles).
+- The organisation's details on a catalogue rule, such as which preset or tracker it uses, go into
+  an amendment `amend/<ID>.<lang>.md` in the handbook's language, not into an own rule: a `+++`
+  front matter with `rule`, optionally `applies_to` (the repository kinds and visibility the text
+  is for) and `widen` (the rule applies to more repositories), then the text without first- or
+  second-level headings. Any catalogue rule can be amended; on a `MUST` rule an amendment only
+  adds obligations, and loosening one needs an exception. An own rule is changed in its own file
+  ("Amendments" in profiles).
+- How the build writes for agents and for people: `[settings.core]` (a budget of the core in
+  lines or words) and `[settings.docs]` (the emoji style and its legend, which the overview page
+  `docs/handbook.md` shows); see "Two audiences" in profiles. Own titles of catalogue areas go
+  into `[areas]` under the area key, and text that is no rule into `pages/<key>.md` ("Own pages"
+  in profiles).
 - Own checks of kind `check`: list the Python packages a check needs in `requirements` and install
   them into the Python that runs the audit (a virtual environment or `python3.withPackages`, not
   `PYTHONPATH`); a check that needs the network says `network = true` and runs only with `audit
   --network`; findings name their rule in `rule`, and an error about a `SHOULD` rule counts only
-  with `level = "error"` in the component (checks in kit).
+  with `level = "error"` in the component (checks in kit). A catalogue check whose errors the
+  organisation wants to count also about `SHOULD` rules, such as `update-gate`, goes into
+  `[kit] strict` of `handbook.toml`.
 - Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule,
-  an exception with approver and expiry for a `MUST` rule (deviations). The approver is a role
-  the people name. An explanation may record the rule's `revision`, so a later revision is
-  reported.
+  an exception for a `MUST` rule (deviations), each with `rule`, `scope` and a `reason` that is
+  not empty. An exception may add what the organisation's governance asks for: `approver` (a role
+  the people name), `risk`, `mitigation`, `granted`, `expires` (the audit warns 30 days before;
+  there is no longest duration) and the rule's `revision`, so a later revision asks for a review.
 - Every release has its section `## [<VERSION>]` in `CHANGELOG.md`; `check` reports a missing one.
 
 ### Skills for every agent
@@ -132,18 +142,19 @@ python3 external/handbook-base/tools/handbook.py apply ../website
   v1.0.0`.
 - `--licence` and `--copyright` name the licence of the repository's own files; `init-repository`
   then writes `REUSE.toml` and the licence text. It always writes `repository.toml`,
-  `.gitattributes` and an `AGENTS.md` with a section "Commands" and the section for deviations,
-  in the handbook's language.
+  `.gitattributes` and an `AGENTS.md` with a section "Commands" and a line that says where the
+  deviations are, in the handbook's language.
 - An existing `vendir.yml`, `REUSE.toml` or `AGENTS.md` is kept: add the `handbook` entry, the
   annotation or the instruction to read `.agents/handbook.md` by hand where the output says so.
 - `apply` copies the licence texts of every vendored release it finds (`external/*/`), so `reuse
   lint` passes.
-- Deviations of a single repository go under "Deviations from the handbook" (or that heading in
-  the handbook's language) in its `AGENTS.md`, one line `- ID: reason` each; a `MUST` rule also
-  needs an exception in `exceptions.toml`.
+- Deviations of a single repository from `SHOULD` rules are `[[explanation]]` entries in its
+  `repository.toml`, each with `rule`, a `reason` that is not empty and optionally the rule's
+  `revision`. A deviation from a `MUST` rule needs only an exception in the organisation's
+  `exceptions.toml` whose scope covers the repository; `repository.toml` does not repeat it.
 - A repository that needs a stricter value of a parameter than the organisation, such as
   `git_autonomy = "propose"`, sets it under `[params]` of its `repository.toml` and names it in its
-  `AGENTS.md`; that is no deviation. A looser value is one, listed like any other.
+  `AGENTS.md`; that is no deviation. A looser value is one, explained like any other.
 - The release ships `tools/handbook.py`, so the repository checks itself without the handbook
   repository: `python3 external/handbook/tools/handbook.py apply . --check` and
   `python3 external/handbook/tools/handbook.py audit external/handbook/ .`.
@@ -169,13 +180,17 @@ python3 external/handbook-base/tools/handbook.py audit . . ../website ../app \
 The findings object goes to stdout. The conformance report, in the handbook's language, goes next to
 the release it audits: commit `audits/conformance-<VERSION>.md` in the handbook repository with
 every release; the JSON form only where a tool reads it. The report names repositories and
-deviations, so it stays as private as the handbook repository. Expired exceptions, unknown rule IDs,
-`MUST` deviations without an exception and unpinned or modified releases are errors. The audit also
-runs the checks of its own handbook release (built from the profile, or the release it is given, if
-that lies outside the audited repositories) for each repository, never code of the repository;
-`--no-checks` skips them, and so does a self-audit with the vendored release; checks that need the
-network run only with `--network`. A check that fails to run is an error at the repository, which
-you fix in `kit/x-<id>/` of the handbook repository (run it by hand: `python3
+deviations, so it stays as private as the handbook repository. The audit advises: it fails only for
+a `MUST` rule left without a valid exception (also an expired one, or a check error about a `MUST`
+rule or of a check in `[kit] strict`), a vendored release that does not verify, and a repository
+parameter looser than the handbook's; everything else is a warning. `audit --strict` fails on every
+warning, for a hard gate in CI, and `audit --all` says the repositories given are all of the
+organisation's, so an entry of `exceptions.toml` that matches none of them is a warning. The audit
+also runs the checks of its own handbook release (built from the profile, or the release it is
+given, if that lies outside the audited repositories) for each repository, never code of the
+repository; `--no-checks` skips them, and so does a self-audit with the vendored release; checks
+that need the network run only with `--network`. A check that fails to run is an error at the
+repository, which you fix in `kit/x-<id>/` of the handbook repository (run it by hand: `python3
 dist/kit/<id>/check.py ../website`), or, when its `requirements` are missing, in the Python that
 runs the audit. The Markdown report shows the findings and their hints in the handbook's language.
 

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "References to neighbouring repositories"
 short = "References to neighbouring repositories use paths from the repository root that exist; neighbours are only read."
 +++
@@ -24,8 +23,8 @@ that repository, not by rewriting it in the one that refers to it.
 ## Why
 
 When a file moves, a reference silently leads nowhere, and an agent then works without the source
-it should rely on. Because all repositories sit side by side, the same path works for everyone,
-and a fixed base makes references checkable.
+it should rely on. Because the clones share one layout (REPO-1), the same path works for
+everyone, and a fixed base makes references checkable.
 
 ## Example
 

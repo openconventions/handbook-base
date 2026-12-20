@@ -11,7 +11,7 @@ this layout; other documents link here.
 | --- | --- |
 | The bases, vendored with one `vendir.yml` | `external/handbook-base/`, and `external/brand-base/` and `external/design-system-base/` if used |
 | The handbook profile | `handbook.toml`, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, `rules/` at the root |
-| The handbook release, used in place | `dist/handbook/`, named by `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml` and in `repository.toml` |
+| The handbook release, used in place | `dist/handbook/`, named once by `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml`; `apply` finds the release there |
 | The brand, embedded | `design/brand/`, built into `dist/brand/` ([brand](brand.md#an-embedded-brand)) |
 | The design system, embedded | `design/design-system.json` and `design/*.tokens.json`, built into `dist/design-system/` ([design system](design-system.md#an-embedded-design-system)) |
 | The version of brand and design system | `design/VERSION` with `design/CHANGELOG.md`; the handbook keeps its own `VERSION` and `CHANGELOG.md` at the root |
@@ -26,9 +26,9 @@ python3 ../handbook-base-v0.1.0/dist/tools/handbook.py init . --force \
 
 Then, before the first build:
 
-1. Set `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml` and in
-   `repository.toml`, and set the repository kinds in `repository.toml` to what the repository
-   holds, such as `["code", "docs", "assets"]`.
+1. Set `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml` (only there: the built
+   release names its folder, so `apply` finds it), and set the repository kinds in
+   `repository.toml` to what the repository holds, such as `["code", "docs", "assets"]`.
 2. Delete the commented `handbook` entry at the end of `vendir.yml`: the release is used where it
    is built. Add brand-base and design-system-base to the same `vendir.yml` as in
    [brand](brand.md#a-separate-brand-repository) (only the base entries, not a second

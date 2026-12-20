@@ -3,7 +3,6 @@ packs = ["core", "software"]
 
 [standard]
 source = "../../../.."   # the root of handbook-base; an organisation uses external/handbook-base
-version = "0.1.0"
 language = "de"
 
 [organisation]
@@ -15,16 +14,9 @@ licence = "LicenseRef-Example-Co"     # own texts; its text is LICENSES/LicenseR
 [release]
 name = "example-co/handbook"   # the version is in VERSION
 
-[settings]
-exception_max_months = 12
-
 [params]
 private_dir = "../private/<repo>/"
 git_autonomy = "branch"
 
 [areas]
 X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte", fr = "Matériel" } }
-
-[[amend]]
-rule = "DEP-1"
-text = "Example Co groups all updates of the content management system in one pull request."

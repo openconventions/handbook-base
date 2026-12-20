@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["code"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Errors are never swallowed"
 short = "Errors are handled or passed on with context, never swallowed; a failure is never reported as success."
 +++

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Checks run locally first; CI runs on `{{ci_runs}}`"
 short = "The check gate runs locally before work counts as done; CI runs by itself on `{{ci_runs}}`."
 

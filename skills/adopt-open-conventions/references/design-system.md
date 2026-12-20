@@ -5,11 +5,14 @@ The details are in the vendored release of design-system-base:
 `external/design-system-base/spec/` (contents, vocabulary, modes, outputs, checks and the
 placement), with `spec/products.md` as the page for
 front-end developers. `ds.py --help` of the vendored release is authoritative for its options. A
-design system needs a built brand release.
+design system needs a built brand release. Each release of design-system-base supports exactly one
+minor version of brand-base ("Supported brand releases" in
+`external/design-system-base/spec/checks.md`): update both bases together.
 
 ## Ask first
 
-- Which products use it, and which outputs they need (CSS, TypeScript, platforms).
+- Which products use it, and which outputs they need: CSS and TypeScript, while other platforms
+  build from `json/tokens.json`.
 - Which modes: light and dark (the modifier `colorScheme`), high contrast, tenant accents.
 - The licence and copyright holder of the release.
 - Own roles the vocabulary lacks: each gets an `x-` name and a reason in `extensions.md`.

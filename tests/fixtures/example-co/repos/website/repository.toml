@@ -2,3 +2,19 @@
 name = "website"
 kind = ["code", "docs"]
 visibility = "public"
+
+[[explanation]]
+rule = "GIT-1"
+reason = "The content editors commit through a web interface with fixed messages."
+
+[[explanation]]
+rule = "SEC-4"
+reason = "Later."
+
+[[explanation]]
+rule = "SEC-2"
+reason = "The fixtures contain a few real addresses from the old shop."
+
+[[explanation]]
+rule = "DOC-99"
+reason = "This rule does not exist in the catalogue."

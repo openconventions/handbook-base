@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "AGENTS.md stays short"
 short = "AGENTS.md holds what is specific to the repository, in about {{agents_md_lines}} lines at most."
 
@@ -26,7 +25,7 @@ repository and do not repeat the handbook; put procedures and rare details into 
 | Sources of truth | what lives where, and what wins on conflict |
 | Commands | the check gate and what is needed every day |
 | Hard rules | what must never happen in this repository |
-| Deviations from the handbook | one item per rule, as AGT-3 describes |
+| Deviations | one line that says where they are recorded, as AGT-3 describes |
 | Further reading | links into `docs/` and `.agents/` |
 
 ## Why

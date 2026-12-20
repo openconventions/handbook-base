@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Legal notices and the rights of material are in order"
 short = "Legal notices are present and current where the law requires them; third-party material carries its licence and credit."
 +++

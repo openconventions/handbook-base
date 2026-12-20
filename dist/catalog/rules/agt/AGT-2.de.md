@@ -18,7 +18,7 @@ Reihenfolge:
 | Quellen der Wahrheit | was wo steht und was bei Widerspruch gilt |
 | Befehle | das Prüftor und was täglich gebraucht wird |
 | Harte Regeln | was in diesem Repository nie passieren darf |
-| Abweichungen vom Handbuch | ein Eintrag je Regel, wie AGT-3 es beschreibt |
+| Abweichungen | eine Zeile, die sagt, wo sie stehen, wie AGT-3 es beschreibt |
 | Weiterführend | Links nach `docs/` und `.agents/` |
 
 ## Why

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Small steps with a short plan"
 short = "Anything beyond a small fix starts with a short plan the operator confirms; one topic per run."
 +++

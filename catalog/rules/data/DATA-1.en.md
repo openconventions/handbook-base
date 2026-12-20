@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["data"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Datasets carry metadata, licence and a citation"
 short = "A dataset carries metadata, a description of its variables, a licence and a citation file."
 +++

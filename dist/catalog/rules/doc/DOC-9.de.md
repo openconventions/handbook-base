@@ -19,8 +19,8 @@ Nachbar-Repositorys liest du nur, wenn du einem solchen Verweis folgst; was dort
 ## Why
 
 Zieht eine Datei um, läuft ein Verweis still ins Leere, und ein KI-Agent arbeitet dann ohne die
-Quelle, auf die er sich verlassen soll. Weil alle Repositorys nebeneinanderliegen, funktioniert
-derselbe Pfad bei jedem, und eine feste Basis macht Verweise prüfbar.
+Quelle, auf die er sich verlassen soll. Weil die Klone eine Ordnerstruktur teilen (REPO-1),
+funktioniert derselbe Pfad bei jedem, und eine feste Basis macht Verweise prüfbar.
 
 ## Example
 

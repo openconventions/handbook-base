@@ -13,10 +13,10 @@ Stellen finden:
 | Grunddatei | Was sie leistet |
 | --- | --- |
 | README | Sagt, was das Repository ist, warum, und wie man anfängt (DOC-6) |
-| `AGENTS.md` | Der Einstieg für KI-Agenten, mit den Abweichungen des Repositorys (AGT-1, AGT-3) |
+| `AGENTS.md` | Der Einstieg für KI-Agenten, der sagt, wo die Abweichungen des Repositorys stehen (AGT-1, AGT-3) |
 | Eine Lizenz oder ein Rechtehinweis | Sagt, unter welchen Bedingungen der Inhalt genutzt werden darf, oder dass er es nicht darf |
 | Eine Ignore-Datei | Hält Build-Ausgaben, lokale Daten und Umgebungsdateien aus der Versionsverwaltung |
-| `repository.toml` | Deklariert Name, Arten und Sichtbarkeit des Repositorys für die Werkzeuge des Handbuchs |
+| `repository.toml` | Deklariert Name, Arten, Sichtbarkeit und Abweichungen des Repositorys für die Werkzeuge des Handbuchs |
 | Das festgelegte Handbuch-Release | Die Regeln, denen das Repository folgt, mit ihrem Kern für KI-Agenten (AGT-3) |
 
 Das Handbuch der Organisation darf Dateien ergänzen, die jedes Repository braucht, etwa die

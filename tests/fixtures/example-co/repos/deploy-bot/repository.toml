@@ -5,3 +5,7 @@ visibility = "private"
 
 [kit]
 deselect = ["x-device-register"]
+
+[[explanation]]
+rule = "GIT-1"
+reason = "Commits come from the site generator, which writes its own messages."

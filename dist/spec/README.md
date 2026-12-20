@@ -50,7 +50,7 @@ of Open Conventions, each in one registered place:
 | Vocabulary and schema | [Rules](rules.md), packs and areas in [`catalog.toml`](../catalog/catalog.toml), [kit components](kit.md), [schemas](../schemas/v1/) |
 | Selection | Packs in [`handbook.toml`](profiles.md#profile-file); `applies_to` against the [repository declaration](profiles.md#repository-declaration); `kit.deselect` |
 | Parameters with defaults | [Rule parameters](rules.md#parameters) and [component options](kit.md#parameters) |
-| Own additions | [Own rules](profiles.md#own-rules), [own languages and translations](profiles.md#own-languages-and-translations), own components and [replacements](kit.md#replacing-a-catalogue-component) |
+| Own additions | [Own rules](profiles.md#own-rules), [amendments](profiles.md#amendments), [own languages and translations](profiles.md#own-languages-and-translations), own components and [replacements](kit.md#replacing-a-catalogue-component) |
 | Deviation with a reason | [Explanations and exceptions](deviations.md) |
 | A built release | The [build output](profiles.md#build-output) and [`apply`](kit.md#in-the-build-and-in-repositories) |
 

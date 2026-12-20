@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["infra", "code"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Outside production: no real data, nothing public by accident"
 short = "Outside production no real personal data and no mail to real people; staging is not indexed, cookies are host-only."
 +++

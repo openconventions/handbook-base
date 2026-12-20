@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Emoji style"
 short = "Pages for people follow the emoji style `{{emoji_style}}`; public material and agent files carry no emojis."
 

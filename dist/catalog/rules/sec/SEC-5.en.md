@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "New uses of personal data are written down first"
 short = "Before personal data is collected, passed on or used anew, its purpose, access, flow and deletion are written down."
 +++

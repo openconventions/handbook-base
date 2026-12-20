@@ -26,13 +26,12 @@
         }
       ]
     },
-    "sentence": {
-      "type": "string",
-      "minLength": 12
-    },
     "text": {
+      "type": "string"
+    },
+    "reason": {
       "type": "string",
-      "minLength": 1
+      "description": "Why the organisation departs from the rule; check reports an empty one."
     }
   },
   "properties": {
@@ -54,7 +53,7 @@
             "$ref": "#/$defs/scope"
           },
           "reason": {
-            "$ref": "#/$defs/sentence"
+            "$ref": "#/$defs/reason"
           },
           "revision": {
             "type": "integer",
@@ -70,14 +69,8 @@
         "type": "object",
         "required": [
           "rule",
-          "revision",
           "scope",
-          "reason",
-          "risk",
-          "mitigation",
-          "approver",
-          "granted",
-          "expires"
+          "reason"
         ],
         "additionalProperties": false,
         "properties": {
@@ -86,13 +79,14 @@
           },
           "revision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "Optional: the revision of the rule the exception was granted for; a newer revision of the rule asks for a review, and the exception still counts."
           },
           "scope": {
             "$ref": "#/$defs/scope"
           },
           "reason": {
-            "$ref": "#/$defs/sentence"
+            "$ref": "#/$defs/reason"
           },
           "risk": {
             "$ref": "#/$defs/text"
@@ -106,11 +100,13 @@
           },
           "granted": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Optional: the date of approval; the exception counts from then."
           },
           "expires": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Optional: the date after which the exception no longer counts; the audit warns 30 days before."
           },
           "target": {
             "type": "string",

@@ -1,0 +1,10 @@
+# Amendments start with their text, which the build puts below a rule's Rule section, so they have
+# no title (MD041). Otherwise the settings of the repository's .markdownlint-cli2.yaml.
+MD013:
+  line_length: 100
+  tables: false
+  code_blocks: false
+MD024:
+  siblings_only: true
+MD033: false
+MD041: false

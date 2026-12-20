@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "File names in kebab-case ASCII"
 short = "New files and folders are named in kebab-case ASCII; entry files, code and third-party files keep their conventions."
 +++

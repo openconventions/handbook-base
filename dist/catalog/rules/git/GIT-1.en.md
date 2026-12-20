@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
-extensible = true
 title = "Commit messages follow Conventional Commits"
 short = "Commits and pull request titles follow Conventional Commits 1.0.0; the text is in `{{prose_language}}`."
 

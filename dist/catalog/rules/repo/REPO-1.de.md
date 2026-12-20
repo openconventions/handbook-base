@@ -2,7 +2,7 @@
 id = "REPO-1"
 revision = 1
 title = "Namen der Repositorys und der Arbeitsordner"
-short = "Repositorys haben kurze Namen in kebab-case ohne Namen der Organisation und liegen in einem Arbeitsordner."
+short = "Repositorys haben kurze Namen in kebab-case ohne Namen der Organisation; ihre Klone teilen eine Ordnerstruktur."
 +++
 
 ## Rule
@@ -11,19 +11,24 @@ Benenne ein Repository in kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`) mit einem kurz
 ohne den Namen der Organisation als Präfix. Einzige Ausnahme sind Namen, die eine Plattform
 vorgibt, etwa `.github`.
 
-Der lokale Ordner heißt wie das Repository, und alle Repositorys der Organisation liegen
-nebeneinander in einem Arbeitsordner, der selbst kein Repository ist. Neben den Klonen enthält der
-Arbeitsordner nur den Ordner für privates Material (siehe SEC-4) und die Ordner für paralleles
-Arbeiten (siehe AGT-8): keine Klone fremder Projekte, keine Exporte und keine Kopien anderer
-Projekte.
+Der lokale Ordner heißt wie das Repository, und die Klone der Organisation folgen einer
+Ordnerstruktur, die alle teilen, die daran arbeiten, sodass ein Nachbar-Repository für jeden
+Menschen und jedes Werkzeug unter demselben relativen Pfad liegt (siehe DOC-9). Halte im
+Arbeitsordner, dem Ort mit diesen Klonen, neben den Klonen nur, was SEC-4 und AGT-8 dorthin legen:
+keine Klone fremder Projekte, keine Exporte oder Kopien anderer Projekte.
 
 ## Why
 
 Kebab-case ist verbreitet und funktioniert in jeder URL, und die Organisation ist schon der
-Namensraum. Ordner nebeneinander sorgen dafür, dass Verweise wie `../website/docs/` bei jedem
-funktionieren (DOC-9) und Werkzeuge jedes Repository finden.
+Namensraum. Eine gemeinsame Ordnerstruktur sorgt dafür, dass Verweise wie `../website/docs/` bei
+jedem funktionieren (DOC-9) und Werkzeuge jedes Repository finden. Ein Ordner zwischen den Klonen,
+der keiner ist, wird von Menschen und Werkzeugen leicht für einen gehalten.
 
 ## Example
+
+In der Referenzumsetzung liegen alle Repositorys der Organisation nebeneinander in einem
+Arbeitsordner, der selbst kein Repository ist; neben den Klonen enthält er nur den Ordner für
+privates Material und die Ordner der von Hand angelegten Worktrees:
 
 ```text
 example-co/          Arbeitsordner, selbst kein Repository

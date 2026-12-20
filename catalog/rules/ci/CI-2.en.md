@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Workflows are lean and least-privileged"
 short = "CI jobs have time limits and read-only rights; actions are pinned by commit, credentials are not kept."
 +++

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Release notes are the changelog section"
 short = "The release notes of a version are its section of CHANGELOG.md, with what consumers must change first."
 +++

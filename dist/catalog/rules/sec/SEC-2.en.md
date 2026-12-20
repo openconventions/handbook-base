@@ -5,7 +5,6 @@ level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
-core = true
 title = "No non-public personal data or runtime state in repositories"
 short = "Personal data not meant for publication, runtime state, backups and dumps stay out of repositories and their history."
 +++

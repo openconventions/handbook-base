@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
-extensible = true
 title = "Automated dependency updates"
 short = "An automated service proposes updates for everything that is pinned; the security alerts of the platform stay on."
 +++

@@ -16,8 +16,10 @@ List everything the old handbook has, with its place in the new one, before you 
 | A template, hook, agent skill, configuration file | An own kit component `kit/x-<id>/` ([kit][kit]) |
 | An own check script or audit | An own kit component of kind `check` ([checks][kit-checks]) |
 | A line that every `AGENTS.md` must carry | The label `agents_read` in `locales/<lang>.toml`, or an own scaffold of `AGENTS.md` |
-| Emojis in headings and links between rules | `[settings.docs]` and `[settings.agents]` ([two audiences][two-audiences]) |
-| A size limit of the agents' file | `[settings.core]` with `form`, `examples`, `max_lines`, `max_words` |
+| Emojis in headings | `[settings.docs]` ([two audiences][two-audiences]) |
+| A size limit of the agents' file | `[settings.core]` with `max_lines`, `max_words` |
+| The organisation's details on a rule the catalogue has | An amendment `amend/<ID>.<lang>.md` ([amendments][amendments]) |
+| A repository's list of deviations in `AGENTS.md` | `[[explanation]]` entries in its `repository.toml` (section 6) |
 | A version the texts name | The built-in parameter `{{release_version}}` |
 | Text that is no rule ("how an agent finds the rules", "creating a repository") | An own page `pages/<key>.md` ([own pages][own-pages]) |
 | Own titles of areas | `[areas]` under the area key, such as `security = { title = { de = "Sicherheit" } }` |
@@ -31,16 +33,16 @@ every old ID gets a documented successor:
 - **Own rules** become `X-<old ID>` (`OPS-2` becomes `X-OPS-2`) when the old ID has the form
   `<FAMILY>-<n>`; any other old ID gets a new `X-` ID and a line in the mapping table. Own families
   map to areas in `[areas]` ([own rules][own-rules]).
-- **An old rule that only adds to a catalogue rule** becomes an `[[amend]]` with its text instead
-  of an own rule `X-<old ID>`: every catalogue rule but PRE-1 and the `MUST` rules is extensible, so
-  the organisation's
-  details (its tools, paths, names) stay with the rule they belong to. Map the old ID to the
+- **An old rule that only adds to a catalogue rule** becomes an amendment `amend/<ID>.<lang>.md`
+  with its text instead of an own rule `X-<old ID>`: every catalogue rule can be amended, so the
+  organisation's details (its tools, paths, names) stay with the rule they belong to; on a `MUST`
+  rule the amendment may only add obligations. Map the old ID to the
   catalogue ID in the mapping table. Keep an own rule only for a subject the catalogue does not
   have, such as the names of hosts.
 - **An old ID equal to a catalogue ID** whose text is not the catalogue's: compare the two. If the
   catalogue rule says everything the old one did, the catalogue rule replaces it. If the old rule
   says more, keep that part as an amendment of the catalogue rule, or as an own rule `X-<old ID>`
-  where it is another subject or the catalogue rule is a closed `MUST` rule; where the old rule
+  where it is another subject; where the old rule
   contradicts the catalogue rule, keep the own rule instead and record an explanation (`SHOULD`)
   or exception (`MUST`) of the catalogue rule in `exceptions.toml`.
 - **Retired rules** go into `[[retired]]` with a reason of one sentence. A retired `X-` ID is never
@@ -55,7 +57,7 @@ not simply the same ID or `X-<old ID>`:
 ```text
 # old ID   -> new IDs
 AGT-3      -> AGT-3                 # its additions became an amendment
-AGT-4      -> AGT-4, X-AGT-4        # a stricter own rule beside the closed MUST rule
+AGT-4      -> AGT-4, X-AGT-4        # an own rule on a subject beside the catalogue rule
 OPS-1      -> SEC-2, X-OPS-1
 DOC-2
 ENV-5
@@ -74,19 +76,17 @@ so `SHOULD` by default, `MUST` only where not following the rule clearly causes 
 to undo, and `applies_to` narrower than `all` only where the old text names the repositories it is
 for. List every `MUST` and every narrowed scope you are unsure about as a question for the people;
 do not decide them silently. A rule that the catalogue applies to fewer repositories than the old
-handbook did gets a wider scope through `[[amend]]` with `applies_to`.
+handbook did gets a wider scope through an amendment with `widen`.
 
 ## 4. Texts
 
 - Carry the text over unchanged except for renamed IDs and statements about removed tools. Own
   rules stay in the handbook's language.
 - Move emojis out of running text into the legend `[settings.docs].emoji`; `check` warns about
-  every emoji left in an own text. Links between rules may stay: set
-  `[settings.agents] local_links = "text"` when the files for agents should read them as text, and
-  link to a rule by its stable anchor, its ID in lower case (`security.md#x-sec-1`).
-- If the agents' core grows beyond what the old handbook allowed, use `[settings.core]`
-  (`form = "short"`, `examples = false`) and set the old limit as `max_lines` or `max_words`, so
-  `check` keeps it.
+  every emoji left in an own text. Links between rules stay as written in both audiences; link to
+  a rule by its stable anchor, its ID in lower case (`security.md#x-sec-1`).
+- The agents' core has one line for every rule. If the old handbook limited the agents' file, set
+  that limit as `max_lines` or `max_words` under `[settings.core]`, so `check` keeps it.
 
 ## 5. The first release
 
@@ -97,8 +97,8 @@ handbook had none: raise `VERSION` above the old version (or to `1.0.0`) and wri
 - the mapping table, or where it is;
 - what each repository changes: vendor the new release into `handbook_dir`, write
   `repository.toml` (`init-repository`), run `apply` (remove old links that `apply` would keep, as
-  it never replaces a file), rename deviations in `AGENTS.md` to the new IDs, and fix links to
-  pages and anchors that changed;
+  it never replaces a file), move its deviations into `[[explanation]]` entries of
+  `repository.toml` with the new IDs, and fix links to pages and anchors that changed;
 - what is gone, such as old tools, and what replaces them.
 
 `build --since migration/old-ids.txt` reports a missing `### Migration` as an error.
@@ -109,19 +109,35 @@ Move one repository first, audit it, then the others. For each: vendor the relea
 `init-repository` (it keeps existing files and says what to add by hand), `apply`, `audit`, and
 replace old IDs in its `AGENTS.md`.
 
-Older lists of deviations need few changes: the audit reads one item for several rules
-(`- DOC-7, GIT-1: reason`), ignores a key in parentheses after an ID (`- AGT-4 (git_autonomy):
-reason`) with a note, and a line that only says `None.` or the word in the handbook's language.
-Other forms, such as a table or bold IDs, become `- ID: reason` items under the heading. Until every
-repository has moved, the old handbook stays
-available at its old place.
+The audit reads a repository's deviations only from `repository.toml`, never from `AGENTS.md`.
+Convert an old list, whatever its form (`- ID: reason` items, one item for several rules, a key in
+parentheses after an ID, a table, bold IDs), into one entry per rule, and replace the list in
+`AGENTS.md` with one line that says the deviations are in `repository.toml`:
+
+```toml
+# from the old item "- GIT-1, GIT-2: The editor of the hosting commits to main with its own messages."
+[[explanation]]
+rule = "GIT-1"
+reason = "The editor of the hosting commits to main with its own messages."
+
+[[explanation]]
+rule = "GIT-2"
+reason = "The editor of the hosting commits to main with its own messages."
+```
+
+An item for several rules becomes one entry per rule with the same reason; a line that only said
+`None.` goes, and so does an item for a `MUST` rule, which needs an exception in the organisation's
+`exceptions.toml` whose scope covers the repository instead. An item that only says where something
+lives, such as where decisions are kept (DOC-7), is often compliance, not a deviation: move it into
+the README or `AGENTS.md`. Until every repository has moved, the old handbook stays available at its
+old place.
 
 ### Before the first tags
 
 While neither the bases nor the organisation's new handbook release are tagged yet, the move works
 on branches with local sources: `vendir.yml` of the handbook repository vendors the bases from a
 folder, and the other repositories vendor the new handbook release from the handbook branch's
-`dist/`. Record that as a deviation of CODE-8 in each `AGENTS.md` and keep the Git source as a
+`dist/`. Record that as a deviation of CODE-8 in each `repository.toml` and keep the Git source as a
 comment in `vendir.yml`. The order that keeps `main` working: merge and tag the handbook, then in
 every other repository switch `vendir.yml` to that tag, run `vendir sync`, remove the deviation and
 merge. A worktree path as a source disappears with the worktree, so never merge a repository that
@@ -133,4 +149,5 @@ still vendors from one.
 [own-rules]: ../../../spec/profiles.md#own-rules
 [own-pages]: ../../../spec/profiles.md#own-pages
 [two-audiences]: ../../../spec/profiles.md#two-audiences
+[amendments]: ../../../spec/profiles.md#amendments
 [levels-and-scope]: ../../../spec/rules.md#levels-and-scope

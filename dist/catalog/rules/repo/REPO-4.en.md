@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Every repository has the same base files"
 short = "Every repository has a README, AGENTS.md, its rights, an ignore file, its declaration and the pinned handbook release."
 +++
@@ -18,10 +17,10 @@ places:
 | Base file | What it does |
 | --- | --- |
 | README | Says what the repository is, why, and how to start (DOC-6) |
-| `AGENTS.md` | The entry for agents, with the repository's deviations (AGT-1, AGT-3) |
+| `AGENTS.md` | The entry for agents, which says where the repository's deviations are (AGT-1, AGT-3) |
 | A licence or rights notice | Says under which terms the content may be used, or that it may not |
 | An ignore file | Keeps build output, local data and environment files out of version control |
-| `repository.toml` | Declares the repository's name, kinds and visibility for the handbook's tools |
+| `repository.toml` | Declares the repository's name, kinds, visibility and deviations for the handbook's tools |
 | The pinned handbook release | The rules the repository follows, with its core for agents (AGT-3) |
 
 The organisation's handbook may add files that every repository needs, such as the settings that

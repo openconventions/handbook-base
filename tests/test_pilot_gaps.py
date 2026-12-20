@@ -54,10 +54,10 @@ class Case(unittest.TestCase):
         code, out, _ = run("apply", self.org.repos / repo)
         self.assertEqual(code, 0, out)
 
-    def audit(self, *repos, today="2026-02-15"):
+    def audit(self, *repos, today="2026-02-15", strict=False):
         report = self.org.root / "report.json"
         code, out, err = run("audit", self.org.profile, *[self.org.repos / r for r in repos], "--today", today,
-                             "--report", report)
+                             "--report", report, *(["--strict"] if strict else []))
         data = json.loads(report.read_text())
         return code, data, [(f["level"], f["where"], f["message"]) for f in data["findings"]], out
 
@@ -124,7 +124,10 @@ class CheckComponentTest(Case):
             with self.subTest(message):
                 self.own_check("x-broken", body)
                 self.pin()
-                code, data, findings, _ = self.audit("deploy-bot")
+                code, _, findings, _ = self.audit("deploy-bot")
+                self.assertEqual(code, 0, findings)  # advice by default
+                self.assertTrue(any(f[0] == "warning" and message in f[2] for f in findings), findings)
+                code, data, findings, _ = self.audit("deploy-bot", strict=True)
                 self.assertEqual(code, 1, findings)
                 broken = [f for f in findings if "x-broken" in f[2]]
                 self.assertTrue(broken and all(f[0] == "error" for f in broken), findings)
@@ -141,7 +144,7 @@ class CheckComponentTest(Case):
         self.own_check("x-slow", "import time\ntime.sleep(5)\n" + finish("[]"))
         self.pin()
         with mock.patch.object(handbook, "CHECK_SECONDS", 1):
-            code, _, findings, _ = self.audit("deploy-bot")
+            code, _, findings, _ = self.audit("deploy-bot", strict=True)
         self.assertEqual(code, 1)
         self.assertTrue(any("check x-slow could not run: it did not finish within 1 seconds" in f[2]
                             for f in findings), findings)
@@ -150,10 +153,14 @@ class CheckComponentTest(Case):
         self.own_check("x-always-fails", finish("[{'level': 'error', 'where': 'x', 'message': 'no', 'hint': 'Fix x.'}]"),
                        implements=("GIT-1",))
         self.pin()
-        _, data, findings, _ = self.audit("deploy-bot")  # deploy-bot explains GIT-1 in its AGENTS.md
+        report = self.org.root / "report.json"
+        code, out, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
+                           "--report", report, "--json")  # deploy-bot explains GIT-1 in its repository.toml
+        data = json.loads(report.read_text())
         checks = {c["component"]: c["status"] for c in data["repositories"][0]["checks"]}
-        self.assertEqual(checks["x-always-fails"], "skipped")
-        self.assertFalse([f for f in findings if "x-always-fails" in f[2]])
+        self.assertEqual(checks["x-always-fails"], "passed")  # it runs; its finding about GIT-1 is a note
+        self.assertEqual([(f["level"], f["where"]) for f in json.loads(out)["findings"] if "x-always-fails" in f["message"]],
+                         [("note", "deploy-bot/x")])
         declaration = self.org.repos / "deploy-bot/repository.toml"
         declaration.write_text(declaration.read_text().replace('["x-device-register"]',
                                                                '["x-device-register", "agents-entry"]'))
@@ -251,7 +258,10 @@ class CheckComponentTest(Case):
         self.assertFalse(marker.exists())
         self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"},
                                                               {"component": "no-secret-files", "status": "passed"}])
-        self.assertEqual(code, 0, findings)
+        # ... and the cross-audit sees that the copy differs from the release it claims to be.
+        self.assertEqual(code, 1, findings)
+        self.assertIn(("error", "deploy-bot/external/handbook/", "deploy-bot/external/handbook/ claims to be release "
+                       "1.0.0 of the handbook but differs from it in kit/agents-entry/check.py"), findings)
 
     def test_a_release_with_a_link_runs_no_check(self):
         self.pin()
@@ -284,7 +294,7 @@ class CheckComponentTest(Case):
         self.own_check("x-chatty", "print('x' * 3000)")
         self.pin()
         with mock.patch.object(handbook, "CHECK_OUTPUT", 1000):
-            code, _, findings, _ = self.audit("deploy-bot")
+            code, _, findings, _ = self.audit("deploy-bot", strict=True)
         self.assertEqual(code, 1)
         repo = (self.org.repos / "deploy-bot").resolve()
         self.assertIn(("error", "deploy-bot", f"check x-liar misbehaved: tool is 'x-other', not 'x-liar'; target is "
@@ -407,34 +417,31 @@ class MigrationTest(Case):
 
 class CoreTest(Case):
     def core(self, settings):
-        self.org.edit("handbook.toml", r"^exception_max_months = 12$", f"exception_max_months = 12\n\n{settings}")
+        self.org.edit("handbook.toml", r"^\[params\]$", f"{settings}\n\n[params]")
         return (self.build() / "agents/handbook.md").read_text()
 
-    def test_full_form_with_and_without_examples(self):
-        short = (self.build() / "agents/handbook.md").read_text()  # the default: one line for every rule
-        self.assertNotIn("#### Beispiel", short)
-        self.assertIn("- **AGT-4** (MUST): ", short)
-        shutil.rmtree(self.org.root / "dist")
-        full = self.core('[settings.core]\nform = "full"')
-        self.assertIn("#### Beispiel", full)
-        shutil.rmtree(self.org.root / "dist")
-        self.org.edit("handbook.toml", r'^form = "full"$', 'form = "full"\nexamples = false')
-        without = (self.build() / "agents/handbook.md").read_text()
-        self.assertNotIn("#### Beispiel", without)
-        self.assertIn("### AGT-4 (MUST)", without)
-        self.assertIn("## Weitere Regeln", without)
-
-    def test_short_form(self):
-        core = self.core('[settings.core]\nform = "short"')
-        self.assertNotIn("Kernregeln", core)
+    def test_one_line_for_every_rule(self):
+        core = (self.build() / "agents/handbook.md").read_text()
         self.assertIn("## Regeln", core)
         self.assertIn("eine Zeile für jede Regel", core)
         self.assertIn("- **AGT-4** (MUST): ", core)
         self.assertNotIn("#### ", core)
 
+    def test_the_full_form_and_its_rule_field_are_gone(self):
+        self.org.edit("handbook.toml", r"^\[params\]$", '[settings.core]\nform = "full"\nexamples = false\n\n[params]')
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 1, data)
+        self.assertTrue(any(f["where"] == "handbook.toml" and "form" in f["message"] for f in data["findings"]),
+                        data["findings"])
+        self.org.edit("handbook.toml", r'^form = "full"\nexamples = false$', "")
+        self.org.edit("rules/hw/X-HW-1.de.md", r'^status = "active"$', 'status = "active"\ncore = true')
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 1, data)
+        self.assertTrue(any(f["where"] == "rules/hw/X-HW-1.de.md" and "core" in f["message"]
+                            for f in data["findings"]), data["findings"])
+
     def test_budget(self):
-        self.org.edit("handbook.toml", r"^exception_max_months = 12$",
-                      "exception_max_months = 12\n\n[settings.core]\nmax_lines = 10\nmax_words = 100000")
+        self.org.edit("handbook.toml", r"^\[params\]$", "[settings.core]\nmax_lines = 10\nmax_words = 100000\n\n[params]")
         code, data = run_json(self, "check", self.org.profile)
         self.assertEqual(code, 1, data)
         messages = [f["message"] for f in data["findings"] if f["where"] == "agents/handbook.md"]
@@ -457,7 +464,7 @@ class AudienceTest(Case):
               'exceptions = "⏳"\nexplanations = "💬"\nMUST = "❗"\nSHOULD = "👉"\nX-HW-1 = "🏷️"\n')
 
     def settings(self, text):
-        self.org.edit("handbook.toml", r"^exception_max_months = 12$", f"exception_max_months = 12\n\n{text}")
+        self.org.edit("handbook.toml", r"^\[params\]$", f"{text}\n\n[params]")
 
     def test_guided_emojis_only_on_pages_for_people(self):
         self.settings(self.LEGEND)
@@ -507,46 +514,24 @@ class AudienceTest(Case):
         self.org.edit("rules/hw/X-HW-1.de.md", r"^## Rule$", "## Rule\n\n🔧 Werkzeug.")
         self.org.edit("handbook.toml", r'title = \{ en = "Hardware"', 'title = { en = "🖥️ Hardware"')
         self.org.edit("exceptions.toml", r"^reason = \"Decisions for the website", 'reason = "📌 Decisions for the website')
-        self.org.edit("handbook.toml", r'^text = "Example Co groups', 'text = "📦 Example Co groups')
-        self.org.write("locales/de.toml", 'other_rules = "➕ Weitere Regeln"\n')
+        self.org.edit("amend/DEP-1.de.md", r"^Example Co fasst", "📦 Example Co fasst")
+        self.org.write("amend/DEP-1.fr.md", '+++\nrule = "DEP-1"\n+++\n\n🔄 Example Co regroupe les mises à jour.\n')
+        self.org.write("locales/de.toml", 'all_rules = "➕ Regeln"\n')
         self.org.edit("translations/fr/doc/DOC-7.fr.md", r"^## Rule$", "## Rule\n\n📝 Note.")
         code, out = self.check()
         self.assertEqual(code, 1, out)
         for where in ("rules/hw/X-HW-1.de.md", "handbook.toml: areas.X-HW", "exceptions.toml: explanation DOC-7",
-                      "handbook.toml: amend DEP-1", "locales/de.toml", "translations/fr/doc/DOC-7.fr.md"):
+                      "amend/DEP-1.de.md", "amend/DEP-1.fr.md", "locales/de.toml", "translations/fr/doc/DOC-7.fr.md"):
             self.assertIn(f"error: {where}: holds an emoji, which the files for agents never carry", out)
 
-    def test_local_links_become_text_for_agents(self):
-        self.settings('[settings.agents]\nlocal_links = "text"')
-        self.org.edit("rules/hw/X-HW-1.de.md", r"^## Rule$", "## Rule\n\nSiehe [die Regel zu Daten](security.md#sec-2), "
-                      "[das Register](https://example.com/register) und `[kein](link.md)`.")
-        dist = self.build()
-        agents, docs = (dist / "agents/hardware.md").read_text(), (dist / "docs/hardware.md").read_text()
-        self.assertIn("Siehe die Regel zu Daten, [das Register](https://example.com/register) und `[kein](link.md)`.",
-                      agents)
-        self.assertIn("Siehe [die Regel zu Daten](security.md#sec-2), [das Register]", docs)
-        self.assertIn('<a id="sec-2"></a>', (dist / "docs/security.md").read_text())
-
-    def test_links_stay_by_default(self):
+    def test_links_stay_as_written_for_agents(self):
         self.org.edit("rules/hw/X-HW-1.de.md", r"^## Rule$", "## Rule\n\nSiehe [die Regel](security.md#sec-2).")
         self.assertIn("[die Regel](security.md#sec-2)", (self.build() / "agents/hardware.md").read_text())
-
-    def test_local_links_as_text(self):
-        cases = {
-            "a [b](c.md) ![i](p.png) [u](mailto:x@example.com) `[d](e.md)`": "a b ![i](p.png) [u](mailto:x@example.com) `[d](e.md)`",
-            "[a](foo_(bar).md) and [t](x.md \"Title\") and [s](<a b.md>)": "a and t and s",
-            "``[d](e.md) ` x`` and [the `x` rule](a.md)": "``[d](e.md) ` x`` and the `x` rule",
-            "[a `b](c.md) d`": "[a `b](c.md) d`",
-            "- [ ] open [x] and [w](https://example.com/a_(b))": "- [ ] open [x] and [w](https://example.com/a_(b))",
-            "\\[not](a.md)": "\\[not](a.md)",
-        }
-        for text, expected in cases.items():
-            with self.subTest(text):
-                self.assertEqual(handbook.local_links_as_text(text), expected)
-        text = ("See [the legend][legend], [rule][] and [far].\n\n[legend]: documentation.md#x-doc-2\n"
-                "[rule]: <security.md>\n[far]: https://example.com\n```\n[f](g.md)\n```")
-        self.assertEqual(handbook.local_links_as_text(text),
-                         "See the legend, rule and [far].\n\n[far]: https://example.com\n```\n[f](g.md)\n```")
+        self.settings('[settings.agents]\nlocal_links = "text"')
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 1, data)
+        self.assertIn("handbook.toml", [f["where"] for f in data["findings"] if f["level"] == "error"])
+        self.assertFalse(hasattr(handbook, "local_links_as_text"))
 
 
 class FrictionTest(Case):
@@ -562,24 +547,26 @@ class FrictionTest(Case):
                           "each team.*", (dist / f"{folder}/git.md").read_text())
 
     def test_amend_widens_applies_to(self):
-        self.org.append("handbook.toml", '\n[[amend]]\nrule = "CODE-4"\napplies_to = { kind = ["code", "infra"], '
-                        'visibility = ["all"] }\n')
+        self.org.write("amend/CODE-4.de.md", '+++\nrule = "CODE-4"\nwiden = { kind = ["code", "infra"], '
+                       'visibility = ["all"] }\n+++\n')
         rule = json.loads((self.build() / "rules.json").read_text())
         code4 = next(r for r in rule["rules"] if r["id"] == "CODE-4")
         self.assertEqual(code4["applies_to"], {"kind": ["code", "infra"], "visibility": ["all"]})
         dep1 = next(r for r in rule["rules"] if r["id"] == "DEP-1")
         self.assertEqual(len(dep1["amendments"]), 1)  # the text amendment of the fixture stays
-        self.org.edit("handbook.toml", r'kind = \["code", "infra"\], visibility = \["all"\]',
+        self.assertEqual(next(r for r in rule["rules"] if r["id"] == "CODE-4")["amendments"], [])  # no text
+        self.org.edit("amend/CODE-4.de.md", r'kind = \["code", "infra"\], visibility = \["all"\]',
                       'kind = ["infra"], visibility = ["public"]')
         code, out = self.check()
         self.assertEqual(code, 1, out)
-        self.assertIn("applies_to leaves out kind and visibility the rule applies to (code; all)", out)
+        self.assertIn("widen leaves out kind and visibility the rule applies to (code; all)", out)
 
-    def test_amend_of_a_rule_that_is_not_extensible_may_widen_but_not_add_text(self):
-        self.org.append("handbook.toml", '\n[[amend]]\nrule = "SEC-2"\napplies_to = { kind = ["all"], '
-                        'visibility = ["all"] }\n')
+    def test_an_amendment_of_a_must_rule_may_widen_and_add_obligations(self):
+        self.org.write("amend/SEC-2.de.md", '+++\nrule = "SEC-2"\nwiden = { kind = ["all"], visibility = ["all"] }\n'
+                       '+++\n\nAuch Testdaten aus Partnersystemen zählen dazu.\n')
         code, out = self.check()
         self.assertEqual(code, 0, out)
+        self.assertIn("note: amend/SEC-2.de.md: SEC-2 is a MUST rule: its amendment may only add obligations", out)
 
     def test_a_catalogue_component_is_deselected_for_the_organisation(self):
         self.org.append("handbook.toml", '\n[kit]\ndeselect = ["editorconfig"]\n')
@@ -602,13 +589,6 @@ class FrictionTest(Case):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("params.release_version: a built-in parameter", out)
-
-    def test_a_reason_over_several_lines_is_one_item(self):
-        text = ("## Deviations from the handbook\n\n- GIT-1: Commits come from the generator,\nwhich writes its own\n"
-                "messages.\n\nstray text\nmore stray text\n")
-        items, problems = handbook.parse_deviations(text, {"deviations from the handbook"})
-        self.assertEqual(items, [[3, "GIT-1", "Commits come from the generator, which writes its own messages."]])
-        self.assertEqual([problem[0] for problem in problems], [7])
 
     def test_agt_4_says_that_pushing_a_version_tag_is_publishing(self):
         for lang, local, version in (("en", "Creating a tag in the local repository is Git work",

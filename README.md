@@ -1,18 +1,28 @@
 # handbook-base
 
-**For** any organisation whose work lives in at least one repository, in any field: a company, a
-club, a school, a research group. **You get** one handbook of rules for the people and the AI
-agents who work in your repositories, built from a shared catalogue that you adopt, adjust and
-extend, plus a kit of files that help to follow it (agent skills, templates, configuration). Every
-repository pins a release of that handbook, lists where it deviates, and an audit shows who
-follows what.
+**You get** help for the people and the AI agents who work in your repositories:
 
-**Comply or explain.** An organisation picks packs, sets parameters and adds its own rules, in its
-own language. It may deviate from any rule: from a `SHOULD` rule with a reason, from a `MUST` rule
-only through a registered, time-limited exception.
+- **One short core per repository**: every repository vendors a release of your handbook, and its
+  agents read one line per rule in `.agents/handbook.md`, with the full text of an area one file
+  away when their work touches it.
+- **Rules with reasons**: a catalogue of general rules, each with why it exists and an example, that
+  you adopt by packs, adjust with parameters and amendments, and extend with your own rules, in your
+  own language.
+- **A kit** of files that help to follow the rules: agent skills, templates, hooks, configuration
+  and checks.
+
+**For** any organisation whose work lives in at least one repository, in any field: a company, a
+club, a school, a research group. A small organisation can keep the handbook, its brand and its
+design system in [one repository](skills/adopt-open-conventions/references/one-repository.md).
 
 > Status: draft 0.1.0. The specification, the schemas, a seed catalogue of general rules and the
 > build tool exist; the catalogue grows towards the first release.
+
+**Comply or explain.** Your organisation may deviate from any rule: from a `SHOULD` rule with a
+reason, from a `MUST` rule through an exception of the organisation. The audit advises where a
+repository departs from the handbook and writes a conformance report; it fails only where a `MUST`
+rule is unmet, a pinned release does not verify or a repository loosens a parameter, unless you ask
+for a hard gate with `audit --strict`.
 
 **Needs** Python 3.11 or later with `jsonschema` 4.18 or later. [vendir](https://carvel.dev/vendir/)
 and [REUSE](https://reuse.software/) are optional helpers. The brand and the design system need
@@ -69,22 +79,24 @@ Everything here has a default; add it when the organisation needs it
 | A stricter parameter value for one repository | `[params]` in `repository.toml` | [repository declaration](spec/profiles.md#repository-declaration) |
 | Own titles of catalogue areas, and pages that are no rule | `[areas]`, `pages/<key>.md` | [own rules](spec/profiles.md#own-rules), [own pages](spec/profiles.md#own-pages) |
 | Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](spec/profiles.md#own-rules) |
-| Text added to an extensible rule, or a wider scope of a catalogue rule | `[[amend]]` in `handbook.toml` | [amendments](spec/profiles.md#amendments) |
-| How the agents' core and the pages for people look (short core, budget, emojis, local links) | `[settings]` in `handbook.toml` | [two audiences](spec/profiles.md#two-audiences) |
+| The organisation's details on a catalogue rule, or a wider scope of it | `amend/<ID>.<lang>.md` | [amendments](spec/profiles.md#amendments) |
+| How the agents' core and the pages for people look (budget of the core, emojis) | `[settings]` in `handbook.toml` | [two audiences](spec/profiles.md#two-audiences) |
 | Retired own IDs | `[[retired]]` in `handbook.toml` | [profile file](spec/profiles.md#profile-file) |
 | Own labels, languages and translations | `locales/`, `translations/` | [own languages](spec/profiles.md#own-languages-and-translations) |
-| Own kit components, replacing a catalogue one, or leaving one out | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](spec/kit.md) |
+| Own kit components, replacing a catalogue one, leaving one out, or counting a catalogue check strictly | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](spec/kit.md) |
 | Own checks that the audit runs in every repository, with their requirements | `kit/x-<id>/` of kind `check` | [checks](spec/kit.md#checks) |
 | Deviations of the organisation | `exceptions.toml` | [deviations](spec/deviations.md) |
+| Deviations of one repository | `[[explanation]]` in `repository.toml` | [explanations](spec/deviations.md#explanations) |
 
 ## Repositories follow the handbook
 
 Every repository, the handbook repository itself included
 ([order](spec/profiles.md#consuming-repositories)), declares itself in `repository.toml`
 ([repository declaration](spec/profiles.md#repository-declaration)), vendors the release's `dist/`
-into `external/handbook/` and lists its deviations in `AGENTS.md`. `init-repository` writes the
-declaration, the `AGENTS.md` section and a `vendir.yml`; `apply` links the agents' core to
-`.agents/handbook.md` and links and copies the other kit components that apply to it:
+into `external/handbook/` and records its deviations as `[[explanation]]` in `repository.toml`.
+`init-repository` writes the declaration, an `AGENTS.md` and a `vendir.yml`; `apply` links the
+agents' core to `.agents/handbook.md` and links and copies the other kit components that apply to
+it:
 
 ```sh
 python3 external/handbook-base/tools/handbook.py init-repository ../website \

@@ -16,8 +16,8 @@ wie die Übertragung selbst:
 - Der Update-Dienst der neuen Organisation bekommt Zugriff auf das Repository, der alte verliert
   ihn. Einstellungen der Plattform, etwa die Übertragung oder der Zugriff einer App, ändert der
   Operator oder jemand auf seine Anweisung.
-- Der lokale Klon und sein Ordner für privates Material ziehen in den Arbeitsordner der neuen
-  Organisation (REPO-1, SEC-4).
+- Der lokale Klon und sein privates Material ziehen an die Orte, die das Handbuch der neuen
+  Organisation dafür nennt (REPO-1, SEC-4).
 - Listen, Beispiele und Verweise in beiden Handbüchern und in den Nachbar-Repositorys nennen das
   Repository unter seiner neuen Organisation oder gar nicht mehr; was im Handbuch der anderen
   Organisation steht, wird in deren Repository geändert (DOC-9).

@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Moving a repository to another organisation"
 short = "When a repository moves to another organisation, its handbook, access, private material and mentions move along."
 +++
@@ -21,8 +20,8 @@ same round as the transfer itself:
 - The update service of the new organisation gets access to the repository, and the old one loses
   it. Settings of the platform, such as the transfer or an app's access, are changed by the
   operator or on the operator's instruction.
-- The local clone and its folder of private material move to the new organisation's workspace
-  (REPO-1, SEC-4).
+- The local clone and its private material move to the places that the new organisation's
+  handbook names for them (REPO-1, SEC-4).
 - Lists, examples and references in both handbooks and in the neighbouring repositories name the
   repository under its new organisation or not at all; what the other organisation's handbook
   says is changed in that repository (DOC-9).

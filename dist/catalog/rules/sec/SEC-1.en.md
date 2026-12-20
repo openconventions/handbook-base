@@ -5,7 +5,6 @@ level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-core = true
 title = "Secrets stay out of repositories and agents' context"
 short = "Secrets reach programs only from the environment or a secret store, never a repository, a log or an agent's context."
 +++

@@ -95,8 +95,16 @@ def git(repo, *args):
 def candidates(repo):
     """Tracked files and untracked files that .gitignore does not exclude, or None outside a Git
     working tree."""
-    if git(repo, "rev-parse", "--is-inside-work-tree").stdout.strip() != b"true":
+    probe = git(repo, "rev-parse", "--is-inside-work-tree")
+    answer, reason = probe.stdout.strip(), probe.stderr.decode("utf-8", "replace").strip().split("\n")[0]
+    if probe.returncode == 0 and answer == b"false":  # inside .git or a bare repository
         return None
+    if probe.returncode != 0 and "not a git repository" in reason.lower():
+        return None
+    if probe.returncode != 0 or answer != b"true":  # such as "dubious ownership": unknown, never "no tree"
+        raise CouldNotRun(f"git cannot read the working tree: {reason or f'exit code {probe.returncode}'}",
+                          "Fix the working tree, or mark it as safe with git config --global --add "
+                          "safe.directory <path> when it belongs to another user.")
     done = git(repo, "ls-files", "-z", "-c", "-o", "--exclude-standard")
     if done.returncode != 0:
         reason = done.stderr.decode("utf-8", "replace").strip().split("\n")[0]

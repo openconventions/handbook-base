@@ -51,7 +51,8 @@ default = "../_private/<repo>/"
 
 The body MUST contain the sections `## Rule` and `## Why`, and MAY contain `## Example`; it has no
 other second-level sections and no text before the first one. These headings are markers in every
-language; a build replaces them with localised labels.
+language; a build replaces them with localised labels. An organisation adds its own details to any
+catalogue rule with an [amendment](profiles.md#amendments), not by changing the rule.
 
 ## Fields
 
@@ -66,8 +67,6 @@ language; a build replaces them with localised labels.
 | `status` | yes | `active` applies; `draft` is published for comment and does not apply; `deprecated` still applies and names its successor; `retired` no longer applies. |
 | `title`, `short` | yes | A title and a one-line summary (at most 120 characters) that is true on its own. |
 | `replaced_by` | no | IDs that replace a deprecated or retired rule. |
-| `core` | no | `true` if the full text belongs in the agents' core when the organisation chooses the full core (`[settings.core] form = "full"`). |
-| `extensible` | no | `true` if an organisation may add text to the rule without it counting as a deviation. Every catalogue rule is extensible except PRE-1, whose order an addition could change, and the `MUST` rules, which an amendment could weaken without an exception; an organisation's stricter additions to those are own rules. |
 | `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, and `order`, those values from the loosest to the strictest ([parameters](#parameters)). |
 | `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |

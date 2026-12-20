@@ -1,5 +1,5 @@
-"""Tests of the work list of the second pilot of 2026-12-20 for handbook-base: older deviation formats and
-findings in the handbook's language (Q5), parameters per repository (Q6), requirements, network, levels and
+"""Tests of the work list of the second pilot of 2026-12-20 for handbook-base: findings in the handbook's
+language (Q5), parameters per repository (Q6), requirements, network, levels and
 rules of checks (Q7), the compact core (Q8), emojis (Q9), licences of own sources (Q13) and the frictions."""
 
 import json
@@ -19,51 +19,26 @@ def tearDownModule():
     test_handbook.tearDownModule()  # every error the tests provoke carries a hint
 
 
-class OldDeviationFormatsTest(unittest.TestCase):
-    HEADINGS = {"deviations from the handbook"}
-
-    def test_one_item_for_several_rules_and_a_key_in_parentheses(self):
-        text = ("## Deviations from the handbook\n\n- DOC-7, GIT-1: Both live in the tracker of the client,\n"
-                "  who owns them.\n- AGT-4 (git_autonomy): The repository only deploys the website.\n")
-        items, problems = handbook.parse_deviations(text, self.HEADINGS)
-        reason = "Both live in the tracker of the client, who owns them."
-        self.assertEqual(items, [[3, "DOC-7", reason], [3, "GIT-1", reason],
-                                 [5, "AGT-4", "The repository only deploys the website."]])
-        self.assertEqual(problems, [(5, "note", "agents_key_ignored", {"key": "(git_autonomy)", "rule": "AGT-4"})])
-
-    def test_a_line_that_says_none_is_no_problem(self):
-        for line in ("None.", "- None.", "Keine.", "- Keine."):
-            with self.subTest(line):
-                text = f"## Abweichungen vom Handbuch\n\n{line}\n"
-                items, problems = handbook.parse_deviations(text, {"abweichungen vom handbuch"},
-                                                            {"None.", "Keine."})
-                self.assertEqual((items, problems), ([], []))
-        _, problems = handbook.parse_deviations("## Deviations from the handbook\n\nNone at all\n", self.HEADINGS,
-                                                {"None."})
-        self.assertEqual([problem[2] for problem in problems], ["agents_not_an_item"])
-
-
 class FindingsInTheHandbookLanguageTest(Case):
     def test_the_report_shows_findings_and_hints_in_german_and_the_json_stays_english(self):
         self.pin()
-        agents = self.org.repos / "deploy-bot/AGENTS.md"
-        agents.write_text(agents.read_text() + "- DOC-99 (old key): This rule does not exist anymore.\n")
+        declaration = self.org.repos / "deploy-bot/repository.toml"
+        declaration.write_text(declaration.read_text() + '\n[[explanation]]\nrule = "DOC-99"\n'
+                               'reason = "This rule does not exist anymore."\n')
         report = self.org.root / "report.json"
         code, markdown, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
                                 "--report", report)
-        self.assertEqual(code, 1, markdown)
+        self.assertEqual(code, 0, markdown)
         self.assertIn("| Stufe | Ort | Befund | Behebung |", markdown)
         de = handbook.tomllib.loads((ROOT / "locales/de.toml").read_text())
         values = {"rule": "DOC-99", "repository": "deploy-bot"}
         self.assertIn(de["audit_unknown_rule"].format(**values) + " | " + de["audit_unknown_rule_hint"].format(**values),
                       markdown)
         findings = json.loads(report.read_text())["findings"]
-        self.assertIn({"level": "error", "where": "deploy-bot/AGENTS.md:9", "message": "DOC-99 is not a rule of the "
-                       "handbook", "hint": "Correct the rule ID DOC-99 in deploy-bot/AGENTS.md, or remove the line."},
+        self.assertIn({"level": "warning", "where": "deploy-bot/repository.toml: explanation DOC-99", "message": "DOC-99 is "
+                       "not a rule of the handbook", "hint": "Correct the rule ID DOC-99 in deploy-bot/repository.toml, "
+                       "or remove the [[explanation]]."},
                       findings)
-        code, data = run_json(self, "audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15")
-        self.assertIn(("note", "deploy-bot/AGENTS.md:9", "ignored (old key) after DOC-99: the item names the rule by "
-                       "its ID"), [(f["level"], f["where"], f["message"]) for f in data["findings"]])
 
     def test_every_audit_label_has_a_german_translation_with_the_same_placeholders(self):
         en, de = (handbook.tomllib.loads((ROOT / f"locales/{lang}.toml").read_text()) for lang in ("en", "de"))
@@ -93,7 +68,7 @@ class RepositoryParametersTest(Case):
                                        "no deviation recorded"),
             'git_autonomy = "all"': ([("error", "website/repository.toml", "params.git_autonomy: 'all' is not one of "
                                        "propose, edit, local, branch, merge")], "not allowed"),
-            'colour = "blue"': ([("error", "website/repository.toml", "params.colour: no rule of the handbook "
+            'colour = "blue"': ([("warning", "website/repository.toml", "params.colour: no rule of the handbook "
                                   "declares this parameter")], "unknown"),
         }
         declaration = (self.org.repos / "website/repository.toml").read_text()
@@ -149,8 +124,8 @@ class CheckRequirementsNetworkAndLevelTest(Case):
         self.own_check("x-needs", finish("[]"), extra='requirements = ["no-such-package-of-example-co>=1"]\n')
         self.pin()
         code, data, findings, _ = self.audit("deploy-bot")
-        self.assertEqual(code, 1, findings)
-        self.assertIn(("error", "deploy-bot", "check x-needs could not run: the Python that runs the audit lacks "
+        self.assertEqual(code, 0, findings)
+        self.assertIn(("warning", "deploy-bot", "check x-needs could not run: the Python that runs the audit lacks "
                        "no-such-package-of-example-co>=1"), findings)
         self.assertEqual(self.statuses(data)["x-needs"]["status"], "could not run")
 
@@ -212,7 +187,7 @@ class CompactCoreTest(unittest.TestCase):
         families = [f"X-F{chr(65 + i)}" for i in range(6)]  # 12 areas with the catalogue's
         areas = "\n".join(f'{family} = "area-{family[-1].lower()}"' for family in families)
         org.edit("handbook.toml", r"^X-HW = .*$", f'X-HW = {{ key = "hardware", title = {{ de = "Geräte" }} }}\n{areas}')
-        org.append("handbook.toml", '\n[settings.core]\nform = "short"\nmax_lines = 120\n')
+        org.append("handbook.toml", '\n[settings.core]\nmax_lines = 120\n')
         for index in range(9):  # with the 51 rules of the fixture's packs, 60 rules
             family = families[index % 6]
             rule = f"{family}-{index // 6 + 1}"
@@ -339,10 +314,9 @@ class FrictionTest(unittest.TestCase):
         self.assertIn("# A folder of this machine only (a temporary copy or a Git worktree)", vendir)
         self.assertIn(json.dumps((worktree / "dist").resolve().as_posix()), vendir)
 
-    def test_init_repository_takes_the_language_of_the_profile_and_knows_its_heading(self):
+    def test_init_repository_takes_the_language_of_the_profile_and_leaves_an_agents_md_alone(self):
         repo = self.org.root / "app"
         repo.mkdir()
-        (repo / "AGENTS.md").write_text("# AGENTS.md – app\n\n## Abweichungen vom Handbuch\n\nKeine.\n")
         cwd = Path.cwd()
         try:
             os.chdir(self.org.profile)
@@ -350,8 +324,17 @@ class FrictionTest(unittest.TestCase):
         finally:
             os.chdir(cwd)
         self.assertEqual(code, 0, err)
-        self.assertEqual((repo / "AGENTS.md").read_text().count("## Abweichungen vom Handbuch"), 1)
-        self.assertNotIn("Deviations from the handbook", (repo / "AGENTS.md").read_text())
+        de = handbook.tomllib.loads((ROOT / "locales/de.toml").read_text())
+        agents = (repo / "AGENTS.md").read_text()
+        self.assertIn(de["agents_deviations"].split(" `[[")[0], agents)
+        self.assertNotIn("##" + " Abweichungen", agents)
+        other = self.org.root / "other"
+        other.mkdir()
+        (other / "AGENTS.md").write_text("# AGENTS.md – other\n\nRead `.agents/handbook.md` first.\n")
+        code, out, err = run("init-repository", other, "--kind", "code", "--visibility", "private", "--language", "de")
+        self.assertEqual(code, 0, err)
+        self.assertEqual((other / "AGENTS.md").read_text(), "# AGENTS.md – other\n\nRead `.agents/handbook.md` first.\n")
+        self.assertNotIn("appended", out)
 
     def test_own_titles_of_catalogue_areas(self):
         self.org.edit("handbook.toml", r'^X-HW = \{ key = "hardware"', 'X-HW = { key = "working"')
@@ -386,10 +369,10 @@ class FrictionTest(unittest.TestCase):
         self.assertIn("pages/Bad Name.md: pages are Markdown files pages/<key>.md", out)
 
     def test_the_note_of_a_wider_scope_names_kind_and_visibility(self):
-        self.org.append("handbook.toml", '\n[[amend]]\nrule = "GIT-1"\napplies_to = { kind = ["all"], '
-                        'visibility = ["all"] }\n')
+        self.org.write("amend/GIT-1.de.md", '+++\nrule = "GIT-1"\nwiden = { kind = ["all"], visibility = ["all"] }\n+++\n')
         code, data = run_json(self, "check", self.org.profile)
-        self.assertIn("applies_to widened to kind all; visibility all", [f["message"] for f in data["findings"]])
+        self.assertIn("widens where the rule applies to kind all; visibility all",
+                      [f["message"] for f in data["findings"]])
 
 
 if __name__ == "__main__":

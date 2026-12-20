@@ -11,8 +11,8 @@ All notable changes to this repository are documented here. The format follows
 - Repository scaffold: dev shell, check gate, licences (REUSE), agent instructions.
 - Specification 0.1.0 (draft): rules, profiles, deviations, releases. It states what the build
   and the audit do: languages and fallbacks, generated headers, determinism, rule status, one
-  parameter namespace, own rule folders and reserved areas, what counts as a sentence, translated
-  deviation headings, when an exception counts, and which audit findings are errors.
+  parameter namespace, own rule folders and reserved areas, when an exception counts, and which
+  audit findings are errors.
 - JSON Schemas v1 for rules, profiles (with the `[release]` name of the built release, whose
   version comes from `VERSION` next to `handbook.toml`), deviations, release manifests, repository
   declarations and kit components; the pack catalogue. Every specification example is validated
@@ -26,7 +26,7 @@ All notable changes to this repository are documented here. The format follows
   order), no secrets or real personal data (`SEC-2`), material from live systems in
   `private_dir` (`SEC-4`), one authoritative place (`DOC-5`), decision records in
   `decisions_dir` (`DOC-7`), a pinned handbook release with the parameter `handbook_dir`
-  (`AGT-3`), automated dependency updates (`DEP-1`, extensible) and Conventional Commits
+  (`AGT-3`), automated dependency updates (`DEP-1`) and Conventional Commits
   (`GIT-1`).
 - `locales/en.toml` and `locales/de.toml`: the labels of a built handbook.
 - `tools/handbook.py`: `check` validates a profile, its deviations, own rules, labels, translations
@@ -87,13 +87,12 @@ All notable changes to this repository are documented here. The format follows
     `REUSE.toml` (`precedence = "closest"`), the licence texts and a `vendir.yml` for a Git tag or
     a folder. A licence text the base does not ship is a placeholder, which `check` warns about.
     It refuses a folder that is not empty and with `--force` adds only missing files.
-  - `handbook.py init-repository <repo>` writes `repository.toml`, the `AGENTS.md` section for
-    deviations and, with `--source`, a `vendir.yml` for the handbook release.
+  - `handbook.py init-repository <repo>` writes `repository.toml`, `AGENTS.md` and, with
+    `--source`, a `vendir.yml` for the handbook release.
   - The agent skill `skills/adopt-open-conventions/` (Agent Skills format, CC-BY-4.0), shipped in
     `dist/skills/`: the decision tree, the questions for the people, the steps per base, reading
     findings, updating a vendored release and the definition of done.
   - The README starts with the minimal path and lists the extension points as optional.
-  - A one-line HTML comment in the deviations section of `AGENTS.md` is ignored.
 
 - The fixes of the overall review of 2026-12-20 (decision 0025 of the project handbook):
   - `spec/glossary.md`: the terms of every base, one meaning per word (placement, repository,
@@ -148,19 +147,16 @@ All notable changes to this repository are documented here. The format follows
     first release without `### Migration` and one that is no major version.
   - "Levels and scope" in `spec/rules.md`, linked from the skill: `SHOULD` and `all` by default,
     `MUST` only where harm is clear.
-  - `[settings.core]`: the agents' core in `full` or `short` form, with or without examples, and an
-    optional budget `max_lines` or `max_words` that `check` and `build` enforce.
-  - Two audiences from one text: `[settings.agents] local_links = "text"` turns local links into
-    their text in the files for agents; `[settings.docs]` with `emoji_style = "guided"` and a legend
+  - `[settings.core]`: an optional budget `max_lines` or `max_words` of the agents' core that
+    `check` and `build` enforce.
+  - Two audiences from one text: `[settings.docs]` with `emoji_style = "guided"` and a legend
     `emoji` (areas, deviations, exceptions, explanations, levels, rule IDs) puts one emoji into the
     title and every second-level heading of the generated pages for people only; `check` accepts
     exactly one emoji per legend entry (one grapheme), reports an emoji in an own text that reaches
     the files for agents (rules, translations, amendments, explanations, area titles, labels) as an
-    error and one in a Why section as a warning. Local links include links with parentheses in the
-    target, titles and reference links; code spans of any length stay. Every rule on a page for
-    people has a stable anchor, its ID in lower case.
+    error and one in a Why section as a warning. Every rule on a page for people has a stable
+    anchor, its ID in lower case.
   - Rules that the organisation explains are marked in the core and the area files.
-  - `[[amend]]` may widen `applies_to` of a catalogue rule for the whole organisation.
   - `[kit] deselect` in `handbook.toml` leaves catalogue components out for the whole organisation.
   - `[[retired]]` in `handbook.toml` retires an own ID with its reason, without a rule file.
   - The built-in parameter `{{release_version}}`.
@@ -182,9 +178,7 @@ All notable changes to this repository are documented here. The format follows
     `SHOULD` rules; by default such an error becomes a warning), and the optional `rule` of a
     finding: findings of a rule the repository deviates from become notes, and a rule the check
     does not implement makes it misbehave. The runner's isolation is unchanged.
-  - The audit reads one deviation item for several rules (`- DOC-7, GIT-1: reason`), ignores a key
-    in parentheses after an ID with a note and a line that only says `None.` (or the label `none`
-    of the handbook's language); its findings and hints are labels (`audit_<key>` in `locales/`),
+  - The audit's findings and hints are labels (`audit_<key>` in `locales/`),
     shown in the handbook's language in the Markdown report with a column for the hint, while the
     findings object and the JSON report stay English.
   - `docs/handbook.md`, an overview page for people with the areas, the deviations, the own pages
@@ -200,8 +194,8 @@ All notable changes to this repository are documented here. The format follows
     outside tool folders (`.venv/`, `.direnv/`, `.claude/`, `node_modules/` …); a licence text is
     `<identifier>.txt` of a known SPDX licence or a `LicenseRef-…`.
   - The adoption skill: rebuilding `dist/` when an update bot raises pins inside `kit/` (Renovate
-    `postUpgradeTasks`, or a CI job), older deviation formats, the mapping table inside the handbook
-    repository and `[[amend]]` in place of `X-<ID>` for extensible rules in `migrate.md`, and the
+    `postUpgradeTasks`, or a CI job), the mapping table inside the handbook repository and
+    amendments in place of `X-<ID>` in `migrate.md`, and the
     new steps of brand-base and design-system-base in their references.
 - Catalogue v0 (decision 0029 of the project): 73 rules in English and German, worded for every
   field where the subject allows it, with dense IDs (decision 0019). New rules in `core` (AGT-1,
@@ -217,8 +211,6 @@ All notable changes to this repository are documented here. The format follows
   (`check-script`, `check-workflow`, `git-hooks`, `nix-flake`, `envrc`, `gitignore`,
   `renovate-preset`, `renovate-config`, `claude-md`, `claude-settings`) and the checks that go with
   them (`renovate-pin`, `hooks-path`, `workflow-pins`, `deny-rules`).
-- Every catalogue rule but PRE-1 and the `MUST` rules is extensible, so an organisation adds its
-  details with `[[amend]]` instead of an own copy of the rule.
 - The reference check `update-gate` (CI-3); the Renovate preset handles the organisation's own
   releases outside the PR limit, skips lock file maintenance for vendir and takes the option
   `update_timezone`.
@@ -239,11 +231,10 @@ All notable changes to this repository are documented here. The format follows
   moved to SEC-1); SEC-4 allows `private_dir` inside the repository when it is ignored and kept out
   of builds; DOC-5 describes the current state; DOC-7 allows other places for decisions when the
   README or `AGENTS.md` names them; GIT-1 covers pull request titles, prose in `prose_language`
-  and breaking changes, and is extensible.
+  and breaking changes.
 - `settings.docs.emoji_style` follows the parameter `emoji_style` unless it is set itself, so one
   value governs the pages people write and those the build writes.
-- The agents' core is short by default (`settings.core.form = "short"`): one line per rule; the
-  full core is an option. PRE-1 is a `SHOULD` rule now.
+- The agents' core has one line per rule. PRE-1 is a `SHOULD` rule now.
 - The built-in parameter `{{release_name}}`, the name of the handbook release from `[release]`.
 - The agents' core names the area file in the heading of each area (`### Title (Full text: …)`), so
   an area costs three lines besides its rules; a short core of 60 rules in 12 areas has about 105.
@@ -257,16 +248,13 @@ All notable changes to this repository are documented here. The format follows
   changes no files and declares the order of `git_autonomy` (`merge`, `branch`, `local`, `edit`,
   `propose`); still revision 1, as nothing is published. The adoption skill recommends `edit` to
   organisations without Git experience.
-- Only valid deviations let a check's findings pass as notes or a looser parameter pass: items of
-  `AGENTS.md` that are explained or covered by a valid exception, the organisation's explanations
-  and its valid exceptions, not expired or not yet granted ones and not items with a reason too
-  short.
+- Only valid deviations let a check's findings pass as notes or a looser parameter pass: a
+  repository's explanations of `SHOULD` rules, the organisation's explanations and its valid
+  exceptions, not expired or not yet granted ones and not explanations with an empty reason.
 - `init-repository` takes the language of the release vendored in the repository or of the profile
-  in the current folder when neither `--language` nor `--source` names one, recognises the heading
-  for deviations in every language of the labels, gives a folder with a licence text of its own
-  (`src/fonts/OFL-1.1.txt`) that licence in `REUSE.toml` with a warning to add its copyright line,
-  and marks a source folder in a linked Git worktree as one of this machine.
-- The note of a wider `applies_to` names kind and visibility ("kind all; visibility all").
+  in the current folder when neither `--language` nor `--source` names one, gives a folder with a
+  licence text of its own (`src/fonts/OFL-1.1.txt`) that licence in `REUSE.toml` with a warning to
+  add its copyright line, and marks a source folder in a linked Git worktree as one of this machine.
 - The vendored release of common has the optional `rule` of a finding and the requirements and
   network opt-in of checks.
 - `handbook.py audit`: `--json FILE` is now `--report FILE` (the conformance report as JSON), and
@@ -288,7 +276,7 @@ All notable changes to this repository are documented here. The format follows
   repository of its own), a complete one-repository path, the options of `brand.py init`,
   `directory:` sources, visibility, fonts and skill folders in the questions, where audit reports
   go, Renovate's `vendir` manager instead of Dependabot, a recipe without vendir and the steps of
-  an update (raise `VERSION` first, `standard.version` and `parent.version`, every minor before
+  an update (raise `VERSION` first, `parent.version`, every minor before
   the next major, review new rules per repository); it links into the vendored releases.
 - The parts shared by every base moved to the repository `common` (decision 0026 of the project
   handbook): `tools/oc_release.py` with its tests, `schemas/v1/manifest.schema.json`,
@@ -322,7 +310,82 @@ All notable changes to this repository are documented here. The format follows
   instruction at every level, like pushing any tag that publishes or deploys by itself (still
   revision 1).
 - `delivery` and `targets` are optional for a kit component of kind `check`, which is always
-  `reference`; `[[amend]]` needs `text` or `applies_to`.
+  `reference`.
 - The vendored release of common has the interface of checks with its trust model,
   `oc_release.py --help`, `verify` of several folders and `verify` reporting symbolic links in a
   release.
+- Contracts before the first release (decision 0031 of the project). Amendments are files
+  `amend/<ID>.<lang>.md` in the handbook repository: canonical in the handbook's language and
+  falling back like own rules, with a front matter of `rule`, optionally `applies_to` (the
+  repository kinds and visibility the text is for, within the rule's) and `widen` (a wider scope of
+  the rule for the whole organisation, never a narrower one), valid
+  against the new `schemas/v1/amendment.schema.json`, and a Markdown text without first- or
+  second-level headings. Every catalogue rule can be amended; `check` notes every amendment of a
+  `MUST` rule, which may only add obligations, and an amendment of an own rule is an error. The
+  build appends the text below the rule's Rule section with the organisation's label and the kinds
+  it is for (labels `amendment`, `amendment_for`), marks the rule's one-line entry in the agents'
+  core (`amended_mark`, `amended_mark_for`), and `rules.json` lists each amendment with its text,
+  language and `applies_to`.
+- A repository's explanations of `SHOULD` rules are `[[explanation]]` entries in its
+  `repository.toml` (`rule`, `reason`, optionally `revision`, in `repository.schema.json`); a
+  deviation from a `MUST` rule needs only an exception in `exceptions.toml` of the organisation
+  whose scope covers the repository. The audit reports at `<repository>/repository.toml: explanation
+  <ID>` an unknown rule, a rule that does not apply, a `MUST` rule without an exception (an error)
+  or already covered by one, a `MAY` rule, a rule announced to become `MUST`, an empty reason, and
+  an explanation given for another revision of its rule. An invalid `repository.toml` still gives
+  the audit its name, parameters and explanations. `init` and `init-repository` write a line in
+  `AGENTS.md` that says where the deviations are (label `agents_deviations`) and a commented example
+  in `repository.toml`, and leave an existing `AGENTS.md` as it is; the agents' core says where a
+  repository's deviations are; the skill `review-deviations` reads them there; `AGT-2`, `AGT-3` and
+  `REPO-4` say so.
+- `[kit] strict` in `handbook.toml` names catalogue checks whose errors count like `level =
+  "error"` of the component, also about `SHOULD` rules; the build writes `"level": "error"` into
+  their entries in `kit.json`. `update-gate` reports a defect of the gate as an error, which the
+  audit turns into a warning while `CI-3` is a `SHOULD` rule unless the check is strict; a
+  workflow that cannot be read stays a warning.
+- A neutral catalogue: `REPO-1` asks for one shared layout of the clones and shows the workspace
+  of side-by-side repositories as the reference setup; `SEC-4` no longer depends on the layout of
+  its default `private_dir`; `AGT-8` names the folder of hand-made worktrees in the new parameter
+  `worktrees_dir` (default `../<repo>.worktrees/`) and the folder of agents' worktrees only in its
+  example; `REPO-5` and `DOC-9` follow (all without a new revision, since nothing is released).
+- The audit advises instead of auditing paperwork: by default it fails only for a `MUST` rule left
+  without a valid exception (an explanation of a `MUST` rule that no valid exception covers, an
+  expired exception), an error of a check about a `MUST` rule or of a check with `level = "error"`
+  or in `[kit] strict`, a vendored release that does not verify, a repository parameter looser than
+  the handbook's without a deviation, and errors of the profile itself. Everything else it reported
+  as an error is a warning: unknown rules or empty reasons in `repository.toml`, a missing, foreign
+  or differing release, an invalid `repository.toml`, another `handbook_dir`, unknown or disallowed
+  parameters, broken links and unsafe kit targets, checks that could not run or misbehaved, and the
+  errors of a check that implements no rule. A check that guards a `MUST` rule (or is strict) and
+  cannot run, runs out of time or floods its output is an error, and a folder at `handbook_dir`
+  with files but no `manifest.json` does not verify. An expired exception is an error where its scope
+  covers an audited repository, else a warning. `audit --strict` restores the errors of the earlier
+  audit, for a hard gate. An entry of `exceptions.toml` that matches none of the audited
+  repositories is a note, a warning only with the new `audit --all`.
+- Light exceptions: only `rule`, `scope` and `reason` are required; `revision`, `risk`,
+  `mitigation`, `approver`, `granted`, `expires` and `target` are optional. The audit warns from 30
+  days before `expires`; once expired, the exception no longer counts and the `MUST` rule is unmet,
+  and the report no longer lists an expired exception among the ones that count for a repository. A
+  newer revision of the rule makes an exception or explanation a warning to review it (labels
+  `audit_deviation_review`, `review_revision`); it still counts.
+- Reasons of explanations and exceptions only must not be empty (labels `audit_reason_empty`,
+  `status_reason_empty`).
+- `handbook.toml` no longer repeats the catalogue's version: the version comes from `VERSION` of the
+  vendored base. `handbook_dir` in `repository.toml` is optional: `apply` finds the vendored release
+  at `external/handbook/` or in the one folder up to two levels deep whose `kit.json` names it, so
+  the one-repository layout states `dist/handbook/` once, in `handbook.toml`; `init-repository`
+  writes `handbook_dir` for any other folder, and `apply` names it in its hint when it finds no
+  release.
+- A check runs also where the repository explains the rules it checks; only its findings about an
+  explained rule become notes. It is skipped only where none of its rules applies.
+- The README starts with what an organisation gets and names the one-repository layout near the top.
+- Defences against honest mistakes, with a threat model in `spec/deviations.md`: the audit and its
+  checks find the mistakes of people and agents who follow the handbook in good faith and are no
+  security boundary against a repository built to deceive them. `no-secret-files` cannot run, instead
+  of passing, where Git refuses the working tree (such as "dubious ownership"); deselecting the check
+  of a `MUST` rule is a warning; two audited repositories with the same `name` are an error and a
+  `name` that differs from the Git remote or the folder a warning; a value outside the `enum` of a
+  parameter with `order` and a `repository.toml` that does not parse are errors; a vendored release
+  of another name, one whose files differ from the auditor's own release of the same name and
+  version, and a handbook folder that is a symbolic link or lies outside the repository are errors;
+  `init-repository` writes `handbook_dir` whenever it is not `external/handbook/`.

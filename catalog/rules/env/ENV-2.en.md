@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["infra", "code"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Addresses name the service; one repository owns the hosts"
 short = "A service's address names what it does, never its host; one repository owns hosts, DNS, certificates and backups."
 +++

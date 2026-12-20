@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "A repository becomes public only by decision"
 short = "A repository becomes public only through a deliberate decision; without one, a new repository starts private."
 +++

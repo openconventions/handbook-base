@@ -8,8 +8,11 @@ command, optionally prefixed by `nix develop --command`; neither that step nor i
 condition, lets a failure pass or uses a shell of its own; the push trigger has no path filter; and
 outside jobs that run only for version tags the workflow has no secrets and no write rights. A
 repository with a `renovate.json` but no such workflow gets a warning: Renovate then merges nothing
-by itself. Needs PyYAML (requirements of the component). The check finds mistakes in workflows the
-organisation writes itself; it is no security boundary, and a workflow written to deceive it can.
+by itself. A defect of a workflow that runs for those branches is an error, which the audit turns into
+a warning while CI-3 is a SHOULD rule, unless the organisation names this check in `[kit] strict` of
+its handbook.toml (spec/kit.md); a workflow that cannot be read is a warning. Needs PyYAML
+(requirements of the component). The check finds mistakes in workflows the organisation writes
+itself; it is no security boundary, and a workflow written to deceive it can.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -274,8 +277,8 @@ def findings(repo, options):
         if result is None:
             continue
         gated = gated or not result
-        for message, hint in result:
-            found.append({"level": "warning", "where": where, "rule": RULE, "message": message, "hint": hint})
+        for message, hint in result:  # a defect of the gate: an error, which the audit counts by the rule's level
+            found.append({"level": "error", "where": where, "rule": RULE, "message": message, "hint": hint})
     if (repo / "renovate.json").is_file() and not gated and not found:
         found.append(
             {

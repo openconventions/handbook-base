@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["infra", "code"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Stages: local, production and staging `{{staging}}`"
 short = "Services are checked locally and run in production; staging comes `{{staging}}`, and production runs only fixed states."
 

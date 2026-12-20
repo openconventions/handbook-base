@@ -5,7 +5,6 @@ level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
-extensible = true
 title = "Check in proportion to the risk"
 short = "Review the result of every run; get an independent review where a mistake costs data, access or operation."
 +++
