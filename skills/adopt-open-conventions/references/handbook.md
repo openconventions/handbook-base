@@ -1,10 +1,11 @@
 # Handbook (handbook-base)
 
 The details are in the specification of handbook-base, which every release carries in `spec/`:
-[profiles](../../../spec/profiles.md), [deviations](../../../spec/deviations.md),
-[kit](../../../spec/kit.md) and [tooling](../../../spec/tooling.md); once vendored, they are in
-`external/handbook-base/spec/`. The commands below use `example-co` and `2026 Example Co` where
-the people's answers go.
+[profiles](../../../spec/profiles.md), [deviations](../../../spec/deviations.md) and
+[kit](../../../spec/kit.md); once vendored, they are in `external/handbook-base/spec/`. The
+findings and exit codes of every tool are defined in [tooling][common-tooling] of common, which
+every release carries in `spec/common/`. The commands below use `example-co` and `2026 Example Co`
+where the people's answers go.
 
 ## Start the handbook repository
 
@@ -133,3 +134,5 @@ next to the release it audits: commit `audits/conformance-<VERSION>.md` in the h
 with every release; the JSON form only where a tool reads it. The report names repositories and
 deviations, so it stays as private as the handbook repository. Expired exceptions, unknown rule
 IDs, `MUST` deviations without an exception and unpinned or modified releases are errors.
+
+[common-tooling]: ../../../external/common/spec/tooling.md

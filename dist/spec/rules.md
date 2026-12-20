@@ -72,7 +72,7 @@ language; a build replaces them with localised labels.
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values. |
 | `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
 | `review_by` | no | Date by which the rule should be reviewed. |
-| `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning](releases.md#versioning) requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
+| `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning][common-releases-versioning] requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
 
 ## IDs
 
@@ -113,3 +113,5 @@ rules that use the same name mean the same value, so they MUST declare the same 
 The build takes rules whose `status` is `active` or `deprecated`; a `deprecated` rule MUST name
 its successor in `replaced_by`. `draft` and `retired` rules are not part of a handbook, and
 nothing in a profile may refer to them.
+
+[common-releases-versioning]: common/releases.md#versioning

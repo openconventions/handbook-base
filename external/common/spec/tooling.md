@@ -69,5 +69,5 @@ command line as `where`.
 
 Reports beyond the findings, such as the conformance report of the handbook's audit, go to files
 named by options, never into stdout next to the findings object. The schema is a versioned
-contract: other bases vendor it with the release library, and a new optional field is a minor
-change.
+contract: the bases vendor it from `common` with the release library, and a new optional field is
+a minor change.

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Builds dist/, the release of handbook-base that organisations vendor (spec/releases.md):
 # the catalogue, the locales, the kit, the schemas, the tools, the adoption skill, the specification
-# and the changelog, with the licence texts, a REUSE.toml, manifest.json and SHA256SUMS.
+# and the changelog, with the licence texts, a REUSE.toml, manifest.json and SHA256SUMS. From the
+# vendored release of common (external/common/) it ships oc_release.py in tools/ and the manifest
+# and findings schemas in schemas/common/v1/, so the release runs offline on its own.
 # Usage: scripts/build [out-dir]   (default: dist/ of this repository; a relative out-dir is
 # relative to the current folder)
 set -euo pipefail
@@ -9,14 +11,40 @@ out="$(realpath -m "${1:-$(dirname "${BASH_SOURCE[0]}")/../dist}")"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 name="openconventions/handbook-base"
-if ! problem="$(python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, "tools"); import oc_release; p = oc_release.replace_problem(sys.argv[1], sys.argv[2]); print(p or ""); sys.exit(1 if p else 0)' "$out" "$name")"; then
+if ! problem="$(python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, "external/common/tools"); import oc_release; p = oc_release.replace_problem(sys.argv[1], sys.argv[2]); print(p or ""); sys.exit(1 if p else 0)' "$out" "$name")"; then
   echo "build: $problem" >&2
   exit 1
 fi
 rm -rf "$out"
-mkdir -p "$out/tools" "$out/LICENSES"
+mkdir -p "$out/tools" "$out/LICENSES" "$out/schemas/common/v1"
 cp -R catalog locales kit schemas skills spec CHANGELOG.md VERSION "$out/"
-cp tools/handbook.py tools/oc_release.py "$out/tools/"
+cp tools/handbook.py external/common/tools/oc_release.py "$out/tools/"
+cp external/common/schemas/v1/*.schema.json "$out/schemas/common/v1/"
+# The specification of common, in the version of the shipped oc_release.py and schemas, so that hints
+# and the specification point into the release: each copy says what it is, its links to the
+# schemas of common go to schemas/common/v1/ of the release, and the links of spec/ and of the
+# adoption skill into external/common/spec/ of this repository go to spec/common/.
+mkdir -p "$out/spec/common"
+python3 - "$out" <<'PY'
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+common = Path("external/common")
+version = (common / "VERSION").read_text(encoding="utf-8").strip()
+for source in sorted((common / "spec").glob("*.md")):
+    title, _, rest = source.read_text(encoding="utf-8").partition("\n")
+    rest = rest.replace("[`schemas/v1/`](../schemas/v1/)", "[`schemas/common/v1/`](../../schemas/common/v1/)")
+    rest = rest.replace("](../schemas/v1/", "](../../schemas/common/v1/")
+    note = (f"\n> Copy of `spec/{source.name}` of the release openconventions/common {version}, shipped with "
+            "this release; do not edit it. The source is the repository openconventions/common.\n")
+    (out / "spec/common" / source.name).write_text(f"{title}\n{note}{rest}", encoding="utf-8", newline="\n")
+for pattern, old, new in (("spec/*.md", "../external/common/spec/", "common/"),
+                          ("skills/**/*.md", "external/common/spec/", "spec/common/")):
+    for path in sorted(out.glob(pattern)):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+PY
 cp LICENSES/Apache-2.0.txt LICENSES/CC-BY-4.0.txt LICENSES/CC0-1.0.txt "$out/LICENSES/"
 # REUSE.toml of the release: texts CC-BY-4.0, code Apache-2.0, each kit component by its licence.
 python3 - "$out" <<'PY'
@@ -48,7 +76,7 @@ python3 - "$out" "$(cat VERSION)" <<'PY'
 import sys
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, "tools")
+sys.path.insert(0, "external/common/tools")
 import oc_release
 
 dist, version = sys.argv[1], sys.argv[2]

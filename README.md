@@ -56,12 +56,12 @@ python3 external/handbook-base/tools/handbook.py build .     # the release in di
 ```
 
 Every command takes `--json` and prints one findings object; the format and the exit codes are
-defined in [tooling](spec/tooling.md).
+defined in [tooling][tooling] of [common][common].
 
 ## Extension points (optional)
 
 Everything here has a default; add it when the organisation needs it
-([extension model](spec/extension-model.md)).
+([extension model][extension-model]).
 
 | Extension | Where | Read |
 | --- | --- | --- |
@@ -100,19 +100,31 @@ A repository can also audit itself with the tool its vendored release ships:
 `python3 external/handbook/tools/handbook.py audit external/handbook/ .`. A complete example
 organisation lives in [`tests/fixtures/example-co/`](tests/fixtures/example-co/).
 
+## Shared parts
+
+The release library `oc_release.py`, the manifest and findings schemas and the specifications shared
+by every base live in [common][common]. This repository vendors its release with vendir into
+`external/common/` (`vendir sync`), and `scripts/check` verifies it against its manifest and, while
+`vendir.yml` names the directory `../common/dist`, against that folder; the comparison ends when the
+source becomes a git tag. Until common is published, `vendir.yml` names the directory
+`../common/dist`; after its first release the source becomes a `git` source pinned to a tag
+`vX.Y.Z`. Every release of handbook-base ships `tools/oc_release.py`, the schemas of common in
+`schemas/common/v1/` and its specification in `spec/common/`, so a vendored handbook-base needs
+nothing else and its hints and the adoption skill point into it.
+
 ## Documentation
 
 | I want to … | Read |
 | --- | --- |
 | adopt Open Conventions with an agent | [skills/adopt-open-conventions/](skills/adopt-open-conventions/SKILL.md) |
-| look up a term | [spec/glossary.md](spec/glossary.md) |
+| look up a term | the [glossary][glossary] of common |
 | understand the structure | [spec/README.md](spec/README.md) |
 | write or translate a rule | [spec/rules.md](spec/rules.md) |
 | set up my organisation's handbook | [spec/profiles.md](spec/profiles.md) |
 | deviate from a rule | [spec/deviations.md](spec/deviations.md) |
-| publish a release or choose a version number | [spec/releases.md](spec/releases.md) |
-| read the tools' findings and exit codes | [spec/tooling.md](spec/tooling.md) |
-| see how every base is extended | [spec/extension-model.md](spec/extension-model.md) |
+| publish a release or choose a version number | [releases][releases] of common |
+| read the tools' findings and exit codes | [tooling][tooling] of common |
+| see how every base is extended | the [extension model][extension-model] of common, [spec/README.md](spec/README.md#extension-model) |
 | ship skills, templates or configuration with the handbook | [spec/kit.md](spec/kit.md) |
 | see the packs and areas | [catalog/catalog.toml](catalog/catalog.toml) |
 | read the rules | [catalog/rules/](catalog/rules/) |
@@ -125,3 +137,9 @@ Code and schemas: Apache-2.0. Specification, catalogue, the adoption skill and d
 CC BY 4.0. Kit components by what they are: scaffold templates CC0-1.0, configuration and code
 Apache-2.0, skills and other texts CC BY 4.0. See [`REUSE.toml`](REUSE.toml) and
 [`LICENSES/`](LICENSES/); every release carries its licence texts and a `REUSE.toml` of its own.
+
+[common]: https://github.com/openconventions/common
+[releases]: https://github.com/openconventions/common/blob/main/spec/releases.md
+[tooling]: https://github.com/openconventions/common/blob/main/spec/tooling.md
+[extension-model]: https://github.com/openconventions/common/blob/main/spec/extension-model.md
+[glossary]: https://github.com/openconventions/common/blob/main/spec/glossary.md

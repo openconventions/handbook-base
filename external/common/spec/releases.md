@@ -1,7 +1,8 @@
 # Releases
 
-This contract is shared by every base repository of Open Conventions and by every release an
-organisation builds from them (handbook, brand, design system).
+This contract is shared by every base repository of Open Conventions, by the repository `common`
+that holds it and by every release an organisation builds from them (handbook, brand, design
+system).
 
 ## The `dist/` contract
 
@@ -46,7 +47,9 @@ REUSE reads licence texts only from `LICENSES/` at the root of a project, while 
 `REUSE.toml` applies to the vendored folder as it is. A consuming repository that follows REUSE
 therefore keeps the licence texts of its vendored releases in its own `LICENSES/`; the handbook's
 `apply` copies the missing ones and never overwrites one, and the audit reports missing ones
-([kit](kit.md#in-the-build-and-in-repositories)).
+([kit][kit] of handbook-base).
+
+[kit]: https://github.com/openconventions/handbook-base/blob/main/spec/kit.md#in-the-build-and-in-repositories
 
 - The repository's root `REUSE.toml` MUST NOT cover the vendored release with an annotation of
   `precedence = "aggregate"` or `"override"`: `aggregate` silently adds the repository's licence

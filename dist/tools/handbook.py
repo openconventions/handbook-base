@@ -9,9 +9,9 @@
                       [--markdown <file.md>] [--today YYYY-MM-DD]
     handbook.py apply <repo-dir> [--check]
 
-Every command takes --json: it then prints one findings object (schemas/v1/findings.schema.json)
+Every command takes --json: it then prints one findings object (findings.schema.json of common)
 to stdout instead of its text output. Exit codes: 0 no errors, 1 errors found, 2 usage error or the
-tool could not run (spec/tooling.md).
+tool could not run (spec/tooling.md of common).
 
 The profile directory holds handbook.toml and VERSION, optionally exceptions.toml, own rules under
 rules/, own labels under locales/, translations under translations/ and own kit components under
@@ -21,8 +21,9 @@ schemas/ and LICENSES/. apply needs no profile: it reads repository.toml of the 
 handbook release vendored there. audit also takes a built handbook release instead of the profile,
 so that a repository can audit itself with the tool its vendored handbook release ships.
 
-Python 3.11 or later with jsonschema 4.18 or later. Ships next to oc_release.py in every release of
-handbook-base and in every handbook release built from it. Text files are written with \n line
+Python 3.11 or later with jsonschema 4.18 or later. Ships next to oc_release.py of common in every
+release of handbook-base and in every handbook release built from it; in the repository of
+handbook-base it imports oc_release from the vendored release of common in external/common/. Text files are written with \n line
 endings and output is UTF-8 on every system.
 """
 
@@ -46,9 +47,24 @@ from collections import namedtuple
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # running from a vendored release must not add __pycache__ to it
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 TOOL = "handbook.py"
 TOOL_ROOT = Path(__file__).resolve().parent.parent  # holds schemas/ and VERSION next to tools/
+COMMON = "external/common"  # the vendored release of common in the repository of handbook-base
+
+
+def common_part(root, kind):
+    """Where a part of common is below root: kind "tools" (oc_release.py) or "schemas" (the
+    manifest and findings schemas). A release ships them in tools/ and schemas/common/v1/; the
+    repository of handbook-base has them in its vendored external/common/."""
+    root = Path(root)
+    if kind == "tools":
+        shipped, vendored = root / "tools", root / COMMON / "tools"
+        return shipped if (shipped / "oc_release.py").is_file() else vendored
+    shipped, vendored = root / "schemas" / "common" / "v1", root / COMMON / "schemas" / "v1"
+    return shipped if shipped.is_dir() else vendored
+
+
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(common_part(TOOL_ROOT, "tools"))]
 
 
 def base_version():
@@ -72,7 +88,7 @@ try:
     import oc_release  # noqa: E402
     from jsonschema import Draft202012Validator, FormatChecker  # noqa: E402
     from referencing import Registry, Resource  # noqa: E402
-except ImportError as missing:  # the tool cannot run: exit code 2, as spec/tooling.md says
+except ImportError as missing:  # the tool cannot run: exit code 2, as tooling.md of common says
     message = f"cannot run: {missing}"
     hint = "Run the tool with Python 3.11 or later and jsonschema 4.18 or later, as the dev shell provides."
     if "--json" in sys.argv:
@@ -114,17 +130,27 @@ SENTENCE_HINT = ("Write the {field} in {file} as at least one full sentence: two
                  "and a full stop, question mark or exclamation mark at the end.")
 
 
+COMMON_DOCS = {"releases.md", "tooling.md", "extension-model.md", "glossary.md"}
+
+
 def spec_doc(document, section=None):
     """Where a document of the specification is: in the release of handbook-base this tool belongs to,
-    relative to the current folder, so that hints point into the vendored release."""
-    path = TOOL_ROOT / "spec" / document
+    relative to the current folder, so that hints point into the vendored release. A document of
+    common is in spec/common/ of the release, or in external/common/spec/ of the repository of
+    handbook-base."""
+    if document in COMMON_DOCS:
+        shipped, vendored = TOOL_ROOT / "spec" / "common" / document, TOOL_ROOT / COMMON / "spec" / document
+        path = shipped if shipped.is_file() else vendored
+        origin = "common"
+    else:
+        path, origin = TOOL_ROOT / "spec" / document, "handbook-base"
     if path.is_file():
         try:
             where = Path(os.path.relpath(path)).as_posix()
         except ValueError:  # another drive on Windows
             where = path.as_posix()
     else:
-        where = f"spec/{document} of handbook-base"
+        where = f"spec/{document} of {origin}"
     return f"{where} ({section})" if section else where
 
 
@@ -270,9 +296,13 @@ def parse_rule_file(path):
 
 
 def load_schemas(root):
-    """Schemas of the source by file name, resolved by their $id without network access."""
+    """Schemas of the source and the schemas of common by file name, resolved by their $id without
+    network access."""
     schemas, resources = {}, []
-    for path in sorted((root / "schemas").rglob("*.schema.json")):
+    common = common_part(root, "schemas")
+    paths = sorted((root / "schemas").rglob("*.schema.json"))
+    paths += [] if common.is_relative_to(root / "schemas") else sorted(common.glob("*.schema.json"))
+    for path in paths:
         schema = json.loads(path.read_text(encoding="utf-8"))
         resources.append((schema["$id"], Resource.from_contents(schema)))
         if path.parent.name == "v1":
@@ -654,7 +684,7 @@ class Handbook:
                                "the handbook repository, used as it is")
 
     def _check_changelog(self):
-        """CHANGELOG.md next to handbook.toml has a section for VERSION (spec/releases.md)."""
+        """CHANGELOG.md next to handbook.toml has a section for VERSION (releases.md of common)."""
         path, version = self.dir / "CHANGELOG.md", self.version
         hint = (f"Add a section '## [{version}]' with what changed (Added, Changed, Deprecated, Removed, Fixed, "
                 "Security) to CHANGELOG.md next to handbook.toml; a major version also needs a section "
@@ -1521,9 +1551,12 @@ class Handbook:
         """handbook.py, oc_release.py, the schemas and the resolved labels, so that every repository can
         run apply and audit with the tool of its vendored handbook release."""
         root = self.source if (self.source / "tools" / TOOL).is_file() else TOOL_ROOT
-        files = {f"tools/{name}": (root / "tools" / name).read_bytes() for name in (TOOL, "oc_release.py")}
+        files = {f"tools/{TOOL}": (root / "tools" / TOOL).read_bytes(),
+                 "tools/oc_release.py": (common_part(root, "tools") / "oc_release.py").read_bytes()}
         for path in sorted((root / "schemas" / "v1").glob("*.schema.json")):
             files[f"schemas/v1/{path.name}"] = path.read_bytes()
+        for path in sorted(common_part(root, "schemas").glob("*.schema.json")):
+            files[f"schemas/common/v1/{path.name}"] = path.read_bytes()
         self.executable.add(f"tools/{TOOL}")
         for lang in dict.fromkeys([CANONICAL, self.text.lang]):
             labels = self.text if lang == self.text.lang else self.locale(Findings(), CANONICAL)
@@ -1930,7 +1963,7 @@ def reuse_annotation_glob(pattern):
 
 
 def audit_licences(f, repo, name, base):
-    """Licence texts and root REUSE.toml of a repository with a vendored release (spec/releases.md)."""
+    """Licence texts and root REUSE.toml of a repository with a vendored release (releases.md of common)."""
     releases = vendored_releases(repo, base)
     for text, release in missing_licences(repo, releases):
         folder = release.relative_to(repo).as_posix()
@@ -2869,7 +2902,7 @@ class Parser(argparse.ArgumentParser):
 def parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true",
-                        help="print one findings object (schemas/v1/findings.schema.json) instead of text")
+                        help="print one findings object (findings.schema.json of common) instead of text")
     main_parser = Parser(prog=TOOL, description=__doc__.split("\n\n")[0])
     commands = main_parser.add_subparsers(dest="command", required=True)
 

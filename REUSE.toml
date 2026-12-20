@@ -22,6 +22,8 @@ path = [
   "src/**",
   "tests/**",
   "tools/**",
+  "vendir.yml",
+  "vendir.lock.yml",
   "flake.nix",
   "flake.lock",
   "VERSION",

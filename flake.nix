@@ -19,6 +19,8 @@
           packages = [
             pkgs.git
             pkgs.gh
+            # Vendoring the release of common (vendir sync)
+            pkgs.vendir
             (pkgs.python3.withPackages (ps: [ ps.jsonschema ]))
             # The check gate (scripts/check)
             pkgs.reuse

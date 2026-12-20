@@ -1,5 +1,7 @@
 # Tooling
 
+> Copy of `spec/tooling.md` of the release openconventions/common 0.1.0, shipped with this release; do not edit it. The source is the repository openconventions/common.
+
 This contract is shared by the tools of every base repository of Open Conventions (`handbook.py`,
 `brand.py`, `ds.py`) and by tools that organisations build on them, so that people and agents read
 the results of all of them the same way.
@@ -29,7 +31,7 @@ tools usually do. Output is UTF-8 on every system, and a hint that points to the
 names the file in the vendored release of the base, so it matches the version in use.
 
 With `--json`, every command MUST print exactly one JSON object to stdout, valid against
-[`findings.schema.json`](../schemas/v1/findings.schema.json), and nothing else; diagnostics such
+[`findings.schema.json`](../../schemas/common/v1/findings.schema.json), and nothing else; diagnostics such
 as a traceback MAY go to stderr. Its exit code is the same as without `--json`, and `ok` is `true`
 exactly when no finding is an error. A usage error is reported in the same object, with the
 command line as `where`.
@@ -69,5 +71,5 @@ command line as `where`.
 
 Reports beyond the findings, such as the conformance report of the handbook's audit, go to files
 named by options, never into stdout next to the findings object. The schema is a versioned
-contract: other bases vendor it with the release library, and a new optional field is a minor
-change.
+contract: the bases vendor it from `common` with the release library, and a new optional field is
+a minor change.

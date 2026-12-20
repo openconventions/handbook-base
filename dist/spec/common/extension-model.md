@@ -1,5 +1,7 @@
 # Extension model
 
+> Copy of `spec/extension-model.md` of the release openconventions/common 0.1.0, shipped with this release; do not edit it. The source is the repository openconventions/common.
+
 Every base of Open Conventions lets an organisation specialise it in the same six steps, so that
 someone who knows one base finds the same places in the others. This document is normative for
 every base; each base names its own files for the steps.
@@ -23,8 +25,8 @@ every base; each base names its own files for the steps.
 ## How the bases implement the steps
 
 One line per base and step; each base's own table is the authority and has the details:
-[handbook-base](#handbook-base), and `spec/README.md` of brand-base (extension model) and of
-design-system-base (extension points), in their releases.
+`spec/README.md` of handbook-base and brand-base (extension model) and of design-system-base
+(extension points), in their releases.
 
 | Step | handbook-base | brand-base | design-system-base |
 | --- | --- | --- | --- |
@@ -34,17 +36,6 @@ design-system-base (extension points), in their releases.
 | Own additions | `X-` rules and families, own areas, labels, translations, `x-` components | `x-` vocabulary values, own platform profiles, `x-` fields | `x-` categories, roles, scale steps and modifiers, listed in `extensions.md` |
 | Deviation with a reason | Explanations and exceptions | `deviations` for a required variant the brand does not have | None: a missing name is an own name, not a deviation |
 | A built release | The handbook release with its kit, linked by `apply` | The brand's `dist/` with `usage` and `assets` | `dist/` with manifest, licences and `REUSE.toml` |
-
-### handbook-base
-
-| Step | Where |
-| --- | --- |
-| Vocabulary and schema | [Rules](rules.md), packs and areas in [`catalog.toml`](../catalog/catalog.toml), [kit components](kit.md), [schemas](../schemas/v1/) |
-| Selection | Packs in [`handbook.toml`](profiles.md#profile-file); `applies_to` against the [repository declaration](profiles.md#repository-declaration); `kit.deselect` |
-| Parameters with defaults | [Rule parameters](rules.md#parameters) and [component options](kit.md#parameters) |
-| Own additions | [Own rules](profiles.md#own-rules), [own languages and translations](profiles.md#own-languages-and-translations), own components and [replacements](kit.md#replacing-a-catalogue-component) |
-| Deviation with a reason | [Explanations and exceptions](deviations.md) |
-| A built release | The [build output](profiles.md#build-output) and [`apply`](kit.md#in-the-build-and-in-repositories) |
 
 ## Prefixes
 

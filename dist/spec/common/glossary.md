@@ -1,5 +1,7 @@
 # Glossary
 
+> Copy of `spec/glossary.md` of the release openconventions/common 0.1.0, shipped with this release; do not edit it. The source is the repository openconventions/common.
+
 The terms of every base of Open Conventions, one meaning per word. handbook-base, brand-base and
 design-system-base link here instead of defining the terms again; each entry names the document
 that has the details. A word that two bases use for different things is qualified (repository
@@ -18,34 +20,34 @@ kind, asset kind) and listed under [words with more than one meaning](#words-wit
 | Own name | A name an organisation adds in a registered place; it starts with `X-` (rule IDs and families) or `x-` (everything else). | [Extension model](extension-model.md#prefixes) |
 | Extension point | A registered place where an organisation adds its own items. | [Extension model](extension-model.md) |
 | Findings | The results of a tool: one per line for people, or one JSON object with `--json`; each has a level, where, a message and a hint. | [Tooling](tooling.md#findings) |
-| Operator | The person who instructs an agent or does the work in a repository. | [Profiles](profiles.md#precedence) |
+| Operator | The person who instructs an agent or does the work in a repository. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#precedence) |
 
 ## Handbook (handbook-base)
 
 | Term | Meaning | Details |
 | --- | --- | --- |
-| Catalogue | The versioned set of general rules that handbook-base publishes, grouped into packs. | [Rules](rules.md) |
-| Rule | One requirement with a stable ID, a level, a revision and a reason. | [Rules](rules.md) |
-| Level | `MUST`, `SHOULD` or `MAY`, with the meaning of BCP 14. | [Rules](rules.md#fields) |
-| Revision | The number of a rule's meaning; it rises when the rule is refined, tightened, loosened or changes level, not for wording. | [Rules](rules.md#fields) |
-| Pack | A named group of rule families that an organisation adopts as a whole, such as `core` or `software`. | [Profiles](profiles.md#packs-and-new-rules) |
-| Family | The upper-case part of a rule ID (`SEC` in `SEC-4`); every family belongs to one pack and one area. | [Rules](rules.md#ids) |
-| Area | A subject of the built handbook with one file for agents and one for people, such as `security`. | [Profiles](profiles.md#build-output) |
-| Parameter | A declared variable of a rule or kit component with a default, set in `[params]` of `handbook.toml`. Setting one is never a deviation. | [Rules](rules.md#parameters) |
-| Profile | The organisation's selection of packs, parameter values, own rules and deviations, kept in `handbook.toml` of its handbook repository; the same idea as an OSCAL profile. | [Profiles](profiles.md) |
-| Own rule | A rule an organisation adds; its ID starts with `X-`, and it is canonical in the handbook's language. | [Profiles](profiles.md#own-rules) |
-| Canonical file | The one file of a rule with the full front matter: English for the catalogue, the handbook's language for own rules; translations carry only `id`, `revision`, `title` and `short`. | [Rules](rules.md#file-format) |
-| Deviation | Not following a rule: an explanation for a `SHOULD` rule or an exception for a `MUST` rule. | [Deviations](deviations.md) |
-| Explanation | The reason why an organisation or a repository does not follow a `SHOULD` rule ("comply or explain"). | [Deviations](deviations.md#explanations) |
-| Exception | A registered, time-limited permission not to follow a `MUST` rule, with risk, mitigation and approver. | [Deviations](deviations.md#exceptions) |
-| Repository declaration | `repository.toml` of a repository: its name, repository kinds, visibility and deselected kit components. | [Profiles](profiles.md#repository-declaration) |
-| Repository kind | What a repository holds: `code`, `docs`, `assets`, `data` or `infra`; rules and kit components name the kinds they apply to. | [Profiles](profiles.md#repository-declaration) |
-| Kit | The files besides rules that a handbook release carries, one kit component per folder. | [Kit](kit.md) |
-| Kit component | One part of the kit, such as an agent skill, a hook or a template; never a part of a user interface. | [Kit](kit.md#components) |
-| Component kind | What a kit component is: `skill`, `hook`, `config`, `template`, `workflow`, `script` or an own `x-` kind. | [Kit](kit.md#components) |
-| Delivery | How a kit component reaches a repository: **reference**, a link into the vendored release, or **scaffold**, a copy that then belongs to the repository. | [Kit](kit.md#delivery) |
-| Agents' core | `agents/handbook.md` of a handbook release, linked to `.agents/handbook.md` in every repository. | [Profiles](profiles.md#build-output) |
-| Audit | The check of the organisation's deviations and of its repositories against the handbook, with the conformance report. | [Deviations](deviations.md#audit-and-conformance-report) |
+| Catalogue | The versioned set of general rules that handbook-base publishes, grouped into packs. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md) |
+| Rule | One requirement with a stable ID, a level, a revision and a reason. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md) |
+| Level | `MUST`, `SHOULD` or `MAY`, with the meaning of BCP 14. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md#fields) |
+| Revision | The number of a rule's meaning; it rises when the rule is refined, tightened, loosened or changes level, not for wording. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md#fields) |
+| Pack | A named group of rule families that an organisation adopts as a whole, such as `core` or `software`. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#packs-and-new-rules) |
+| Family | The upper-case part of a rule ID (`SEC` in `SEC-4`); every family belongs to one pack and one area. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md#ids) |
+| Area | A subject of the built handbook with one file for agents and one for people, such as `security`. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#build-output) |
+| Parameter | A declared variable of a rule or kit component with a default, set in `[params]` of `handbook.toml`. Setting one is never a deviation. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md#parameters) |
+| Profile | The organisation's selection of packs, parameter values, own rules and deviations, kept in `handbook.toml` of its handbook repository; the same idea as an OSCAL profile. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md) |
+| Own rule | A rule an organisation adds; its ID starts with `X-`, and it is canonical in the handbook's language. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#own-rules) |
+| Canonical file | The one file of a rule with the full front matter: English for the catalogue, the handbook's language for own rules; translations carry only `id`, `revision`, `title` and `short`. | [Rules](https://github.com/openconventions/handbook-base/blob/main/spec/rules.md#file-format) |
+| Deviation | Not following a rule: an explanation for a `SHOULD` rule or an exception for a `MUST` rule. | [Deviations](https://github.com/openconventions/handbook-base/blob/main/spec/deviations.md) |
+| Explanation | The reason why an organisation or a repository does not follow a `SHOULD` rule ("comply or explain"). | [Deviations](https://github.com/openconventions/handbook-base/blob/main/spec/deviations.md#explanations) |
+| Exception | A registered, time-limited permission not to follow a `MUST` rule, with risk, mitigation and approver. | [Deviations](https://github.com/openconventions/handbook-base/blob/main/spec/deviations.md#exceptions) |
+| Repository declaration | `repository.toml` of a repository: its name, repository kinds, visibility and deselected kit components. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#repository-declaration) |
+| Repository kind | What a repository holds: `code`, `docs`, `assets`, `data` or `infra`; rules and kit components name the kinds they apply to. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#repository-declaration) |
+| Kit | The files besides rules that a handbook release carries, one kit component per folder. | [Kit](https://github.com/openconventions/handbook-base/blob/main/spec/kit.md) |
+| Kit component | One part of the kit, such as an agent skill, a hook or a template; never a part of a user interface. | [Kit](https://github.com/openconventions/handbook-base/blob/main/spec/kit.md#components) |
+| Component kind | What a kit component is: `skill`, `hook`, `config`, `template`, `workflow`, `script` or an own `x-` kind. | [Kit](https://github.com/openconventions/handbook-base/blob/main/spec/kit.md#components) |
+| Delivery | How a kit component reaches a repository: **reference**, a link into the vendored release, or **scaffold**, a copy that then belongs to the repository. | [Kit](https://github.com/openconventions/handbook-base/blob/main/spec/kit.md#delivery) |
+| Agents' core | `agents/handbook.md` of a handbook release, linked to `.agents/handbook.md` in every repository. | [Profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md#build-output) |
+| Audit | The check of the organisation's deviations and of its repositories against the handbook, with the conformance report. | [Deviations](https://github.com/openconventions/handbook-base/blob/main/spec/deviations.md#audit-and-conformance-report) |
 
 ## Brand (brand-base)
 

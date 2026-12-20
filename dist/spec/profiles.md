@@ -9,7 +9,7 @@ with the profile into a handbook release that every repository of the organisati
 The handbook repository MUST contain `handbook.toml`, valid against
 [`handbook.schema.json`](../schemas/v1/handbook.schema.json), a file `VERSION` next to it with the
 version of the next release (`1.4.0`), the only place of that version, and a `CHANGELOG.md` with
-a section for that version ([changelog](releases.md#changelog)); `check` reports a missing one.
+a section for that version ([changelog][common-releases-changelog]); `check` reports a missing one.
 
 <!-- validate: handbook.schema.json -->
 ```toml
@@ -54,7 +54,7 @@ text = "Our preset also groups the CMS updates in one pull request."
   rules, amendments, labels, translations): an SPDX identifier, or `LicenseRef-…` for terms of
   its own such as "all rights reserved", with the text in `LICENSES/<licence>.txt` of the handbook
   repository unless the catalogue ships it. There is no default; the catalogue's part keeps
-  CC BY 4.0 with its attribution ([licences](releases.md#licences)). `copyright` MUST give the
+  CC BY 4.0 with its attribution ([licences][common-releases-licences]). `copyright` MUST give the
   copyright line of those texts, or one line per holder; the release's `REUSE.toml` names it as
   `SPDX-FileCopyrightText` of the organisation's part.
 - `[release]` names the handbook release the build produces; the name and the version from
@@ -123,9 +123,9 @@ The build MUST produce a release whose `dist/` contains at least:
 | `rules.json` | Every rule with origin, catalogue version, revision, level and deviation. |
 | `docs/deviations.md` | All deviations of the organisation from the catalogue, with reasons. |
 | `kit/<id>/` and `kit.json` | The files of the [kit components](kit.md) of the handbook and their list. |
-| `tools/`, `schemas/` and `locales/` | `handbook.py` and `oc_release.py` of the base, the schemas they read and the labels of the handbook, resolved for its language and English, so that every repository runs `apply` and `audit` with its vendored release. |
-| `LICENSES/` and `REUSE.toml` | The licence texts and the licence of every file ([licences](releases.md#licences)). |
-| `manifest.json` | The release manifest of [releases](releases.md). |
+| `tools/`, `schemas/` and `locales/` | `handbook.py` of the base and `oc_release.py` of common, the schemas they read (those of common in `schemas/common/v1/`) and the labels of the handbook, resolved for its language and English, so that every repository runs `apply` and `audit` with its vendored release. |
+| `LICENSES/` and `REUSE.toml` | The licence texts and the licence of every file ([licences][common-releases-licences]). |
+| `manifest.json` | The release manifest of [releases][common-releases]. |
 
 `<area>` file names are the English area keys of the catalogue in every language, so paths are the
 same in every organisation. Only areas with at least one rule get files.
@@ -229,7 +229,7 @@ python3 external/handbook/tools/handbook.py audit external/handbook/ . --markdow
 licence, copyright and release name (default `<name>/handbook`) and the parameters of the packs
 as comments, `VERSION` 0.1.0, `CHANGELOG.md` with its section, a commented `exceptions.toml`,
 `repository.toml`, `AGENTS.md` with its commands, `README.md`, `.gitattributes` (LF line endings,
-see [releases](releases.md#line-endings-and-executable-files)), `REUSE.toml` and the licence texts
+see [releases][common-releases-line-endings-and-executable-files]), `REUSE.toml` and the licence texts
 in `LICENSES/`, and a `vendir.yml` that vendors handbook-base into `external/handbook-base/`, from
 Git (`--source <URL> --ref vX.Y.Z`, by default the tag of the tool's own release) or from a folder
 (`--source <path to dist/>`). `AGENTS.md`, `README.md` and `CHANGELOG.md` are written in the
@@ -260,4 +260,10 @@ in Markdown, in the handbook's language, writes it with `--markdown FILE` and as
 `--report FILE`; it takes the profile folder or a built handbook release, so a repository audits
 itself against its vendored release. `apply` links and copies the [kit](kit.md) into a
 repository. Every command takes `--json` and then prints its findings in the shared format of
-[tooling](tooling.md) instead of its text; the audit's report files are written all the same.
+[tooling][common-tooling] instead of its text; the audit's report files are written all the same.
+
+[common-releases]: common/releases.md
+[common-releases-changelog]: common/releases.md#changelog
+[common-releases-licences]: common/releases.md#licences
+[common-releases-line-endings-and-executable-files]: common/releases.md#line-endings-and-executable-files
+[common-tooling]: common/tooling.md

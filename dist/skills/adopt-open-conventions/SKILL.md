@@ -10,7 +10,7 @@ Open Conventions has three bases. Each ships a release (`dist/`) that an organis
 and builds its own release from: a **handbook** of rules for people and agents, a **brand**
 (logos, icons, colours, fonts) and a **design system** (tokens for products). Every repository of
 the organisation then vendors the organisation's releases. You make the choices with the people;
-the tools prove the result. The terms are defined in the [glossary](../../spec/glossary.md); use
+the tools prove the result. The terms are defined in the [glossary][common-glossary]; use
 them as defined there (placement, repository kind, kit component, asset kind …).
 
 Use this skill for three jobs: **adopt** (nothing exists yet), **update** (a vendored release
@@ -93,7 +93,7 @@ people's answers, and run the checks after each change.
 ## Read the findings
 
 With `--json` every command prints one findings object; its fields and the exit codes are defined
-in [tooling](../../spec/tooling.md), the only place that defines them.
+in [tooling][common-tooling], the only place that defines them.
 
 1. Fix every `error`. Its `hint` names the file and the field; change that, never the vendored
    release, and run the command again until `ok` is `true`.
@@ -118,7 +118,7 @@ major version, `### Migration`).
    for handbook-base, `parent.version` in `identity.json` for a parent brand; `check` reports the
    mismatch.
 3. Raise the organisation's own `VERSION` by the rules of
-   [versioning](../../spec/releases.md#versioning) before building, and add its section to
+   [versioning][common-releases-versioning] before building, and add its section to
    `CHANGELOG.md`, with `### Migration` for a major version.
 4. Run `check --json`, then `build --since <previous dist>`: it reports rules, areas, kit
    components (and in the design system, tokens) that are gone without a major version, and it
@@ -140,3 +140,7 @@ major version, `### Migration`).
 - Placeholders (licence texts, artwork, approvers) are replaced or listed as open for the people.
 - Your report to the people names what they decided, what is still open and the commands that
   prove the result.
+
+[common-glossary]: ../../spec/common/glossary.md
+[common-releases-versioning]: ../../spec/common/releases.md#versioning
+[common-tooling]: ../../spec/common/tooling.md

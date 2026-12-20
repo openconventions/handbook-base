@@ -130,7 +130,7 @@ form: nothing is written through a folder link that leads out of the repository,
 into the vendored handbook, whatever the spelling or case of the path. A path that already exists
 is kept and, for a `reference` component, reported as a problem, and a path that cannot be
 written is reported and the other targets are still handled. `apply` never removes anything,
-also no licence text ([licences](releases.md#licences)). The handbook repository applies the kit
+also no licence text ([licences][common-releases-licences]). The handbook repository applies the kit
 to itself like every other repository, once it has vendored its own release: first `build`, then
 vendor, then `apply` ([consuming repositories](profiles.md#consuming-repositories)). `--check` changes
 nothing and fails when a link is missing or wrong. A deleted scaffold comes back with the next
@@ -147,7 +147,7 @@ the release changes.
 ## Licences
 
 Each component names the licence of its files, and the build ships the licence text of every
-component it ships ([licences](releases.md#licences)). The kit of Open Conventions follows
+component it ships ([licences][common-releases-licences]). The kit of Open Conventions follows
 decision 0023 of the project:
 
 - templates delivered as `scaffold` are CC0-1.0: a copied file belongs to the repository and takes
@@ -166,3 +166,5 @@ that lets the copy belong to the repository is the practical choice.
 | [`handbook-core`](../kit/handbook-core/) | config | reference, the agents' core to `.agents/handbook.md` | the release's | `AGT-3` |
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC-BY-4.0 | `PRE-1` |
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code` | reference, to `.editorconfig` | Apache-2.0 | – |
+
+[common-releases-licences]: ../external/common/spec/releases.md#licences

@@ -1,14 +1,17 @@
 # Releases
 
-This contract is shared by every base repository of Open Conventions and by every release an
-organisation builds from them (handbook, brand, design system).
+> Copy of `spec/releases.md` of the release openconventions/common 0.1.0, shipped with this release; do not edit it. The source is the repository openconventions/common.
+
+This contract is shared by every base repository of Open Conventions, by the repository `common`
+that holds it and by every release an organisation builds from them (handbook, brand, design
+system).
 
 ## The `dist/` contract
 
 - A release MUST be a tag `vX.Y.Z` (a pre-release `vX.Y.Z-<label>` is allowed) whose `dist/` folder
   is the only contract with consumers. Versions follow SemVer without leading zeros (`1.10.0`,
   never `1.010.0`), in the manifest, in `VERSION` and in every schema.
-- `dist/manifest.json` MUST validate against [`manifest.schema.json`](../schemas/v1/manifest.schema.json)
+- `dist/manifest.json` MUST validate against [`manifest.schema.json`](../../schemas/common/v1/manifest.schema.json)
   and list every file of `dist/` with its SHA-256 and size, except itself and `SHA256SUMS`,
   which is derived from it.
 - Files that must be executable MUST be listed under `executable`; the list MAY be empty but MUST
@@ -46,7 +49,9 @@ REUSE reads licence texts only from `LICENSES/` at the root of a project, while 
 `REUSE.toml` applies to the vendored folder as it is. A consuming repository that follows REUSE
 therefore keeps the licence texts of its vendored releases in its own `LICENSES/`; the handbook's
 `apply` copies the missing ones and never overwrites one, and the audit reports missing ones
-([kit](kit.md#in-the-build-and-in-repositories)).
+([kit][kit] of handbook-base).
+
+[kit]: https://github.com/openconventions/handbook-base/blob/main/spec/kit.md#in-the-build-and-in-repositories
 
 - The repository's root `REUSE.toml` MUST NOT cover the vendored release with an annotation of
   `precedence = "aggregate"` or `"override"`: `aggregate` silently adds the repository's licence

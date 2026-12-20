@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "example-co"
 PROFILE = FIXTURE / "handbook"
 sys.path.insert(0, str(ROOT / "tools"))
-import handbook  # noqa: E402
+import handbook  # noqa: E402  (handbook.py puts oc_release of external/common/ on the path)
 import oc_release  # noqa: E402
 
 
@@ -31,7 +31,7 @@ def run(*argv):
     return code, out.getvalue(), err.getvalue()
 
 
-# Every error that the tests provoke must tell the adopter how to fix it (spec/tooling.md): the
+# Every error that the tests provoke must tell the adopter how to fix it (tooling.md of common): the
 # errors without a hint are collected here and fail the module at its end.
 ERRORS_WITHOUT_HINT = []
 _add_finding = handbook.Findings.add
@@ -58,7 +58,7 @@ class Org:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         shutil.copytree(FIXTURE, self.root / "example-co")
-        for name in ("catalog", "locales", "kit", "schemas", "LICENSES"):
+        for name in ("catalog", "locales", "kit", "schemas", "LICENSES", "external/common"):
             shutil.copytree(ROOT / name, self.root / "base" / name)
         shutil.copy(ROOT / "VERSION", self.root / "base" / "VERSION")
         self.profile = self.root / "example-co" / "handbook"
@@ -212,6 +212,8 @@ class BuildTest(unittest.TestCase):
         # The tool, its schemas and the resolved labels, so that repositories can apply and audit
         expected |= {"tools/handbook.py", "tools/oc_release.py", "locales/en.toml", "locales/de.toml"}
         expected |= {f"schemas/v1/{p.name}" for p in (ROOT / "schemas/v1").glob("*.schema.json")}
+        expected |= {f"schemas/common/v1/{p.name}"
+                     for p in (ROOT / "external/common/schemas/v1").glob("*.schema.json")}
         files = {p.relative_to(self.dist).as_posix() for p in self.dist.rglob("*") if p.is_file()}
         self.assertEqual(files, expected)
         self.assertEqual(json.loads(self.read("manifest.json"))["executable"], ["tools/handbook.py"])
@@ -1202,7 +1204,7 @@ class ApplyTest(unittest.TestCase):
         self.assertTrue(handbook.reserved_target("external/handbook/x", "./external//handbook/"))
 
 
-FINDINGS_SCHEMA = json.loads((ROOT / "schemas/v1/findings.schema.json").read_text())
+FINDINGS_SCHEMA = json.loads((ROOT / "external/common/schemas/v1/findings.schema.json").read_text())
 
 
 def run_json(test, *argv):

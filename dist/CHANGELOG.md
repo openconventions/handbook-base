@@ -146,3 +146,22 @@ All notable changes to this repository are documented here. The format follows
   go, Renovate's `vendir` manager instead of Dependabot, a recipe without vendir and the steps of
   an update (raise `VERSION` first, `standard.version` and `parent.version`, every minor before
   the next major, review new rules per repository); it links into the vendored releases.
+- The parts shared by every base moved to the repository `common` (decision 0026 of the project
+  handbook): `tools/oc_release.py` with its tests, `schemas/v1/manifest.schema.json`,
+  `schemas/v1/findings.schema.json` (their `$id`s are now
+  `https://openconventions.github.io/common/schemas/v1/<name>`), `spec/releases.md`,
+  `spec/tooling.md`, `spec/extension-model.md` and `spec/glossary.md`. This repository vendors the
+  release of common with vendir into `external/common/` (`vendir.yml`, `vendir.lock.yml`; a
+  directory source `../common/dist` until common is published), and `scripts/check-local` verifies
+  it against its manifest and against `../common/dist`. `handbook.py`, `scripts/build` and the tests
+  import `oc_release` from there; the release of handbook-base and every handbook release built from
+  it ship `tools/oc_release.py` and the schemas of common in `schemas/common/v1/`; the release of
+  handbook-base also ships the specification of common in `spec/common/` (its links to the schemas
+  go to `schemas/common/v1/`). Hints to the moved documents point to `spec/common/` of the release
+  (`external/common/spec/` in this repository) and the adoption skill links there relatively; the
+  other documentation links to common. The table of how handbook-base implements the extension model
+  is now in `spec/README.md`. The dev shell has vendir. Each copy in `spec/common/` of the release
+  starts with a note that it is a copy of common in its version, and the specification of the
+  release links the documents of common there (`external/common/spec/` in this repository, rewritten
+  by `scripts/build`). The comparison of `external/common/` with `../common/dist` runs only while
+  `vendir.yml` names that directory.
