@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "b92e91edfdf5c26d75f9dd0db72293f4962174ff638b4f96b0676df1d1faa143",
-      "bytes": 34642
+      "sha256": "46f7a8835f5666ab71915eab7c0174d20f03b2a133663f5020fddbb94f788e36",
+      "bytes": 34854
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -22,7 +22,7 @@
       "bytes": 7048
     },
     "REUSE.toml": {
-      "sha256": "7dad2e312aee41e6009d3760c9212d72d20af22059d83c61e3154e3102a17a87",
+      "sha256": "2fdded6009a7437a9551f319fd1aeb7ea5fa2d917680ee01387853b1e9c4f326",
       "bytes": 1116
     },
     "VERSION": {
@@ -622,8 +622,8 @@
       "bytes": 2859
     },
     "kit/agents-entry/component.toml": {
-      "sha256": "4d4cb707338682d88d73cb61fbad05bef7b4609ca8676fd1c0c5a85670d3b61f",
-      "bytes": 374
+      "sha256": "4b217155bdad6a80e48d399dd7cc4860e756ce48994e34c2de40f14ddc624a79",
+      "bytes": 371
     },
     "kit/check-script/check": {
       "sha256": "640f77908588b6d65da26bc47d8ff17cfcc40864ab26da4631758f0118ce84bc",
@@ -674,12 +674,12 @@
       "bytes": 4588
     },
     "kit/deny-rules/component.toml": {
-      "sha256": "8b15c3268e0f0102fdd3173a756e1c0c8f7c3f292a3501a53d0835b1be087f88",
-      "bytes": 342
+      "sha256": "5ba4c19116a0991fefd11f08e7a2223ae60fbe767886f19b8311aebaa7eac414",
+      "bytes": 339
     },
     "kit/editorconfig/component.toml": {
-      "sha256": "ec54b6bcc3911e4d75d7ce29e01567576e8ac1f797c77e44cc95fe7a702d533c",
-      "bytes": 395
+      "sha256": "6bcab317de1d725622d10b350d3bb11dc16a97a608cdc2d1a569087b841bd8e3",
+      "bytes": 392
     },
     "kit/editorconfig/editorconfig": {
       "sha256": "7f19ebcea2862c8e80138421ccbdf4306f9c12a56ae4d0f7335d68ce84f3462f",
@@ -698,8 +698,8 @@
       "bytes": 996
     },
     "kit/git-hooks/component.toml": {
-      "sha256": "9b8fd1bd2f31e9642fef5ce6afce808c3cd3767519616b536492bade05223bbb",
-      "bytes": 788
+      "sha256": "cd25c936d02b7b19e4402a28d3b73f522056575c98c4d097b61be58d9c23c4ff",
+      "bytes": 785
     },
     "kit/git-hooks/pre-commit": {
       "sha256": "e950d29adea6d7971bd4a0a781ae3f4bb8a94efb7f6b4be9ac79d72690fad151",
@@ -722,8 +722,8 @@
       "bytes": 4362
     },
     "kit/hooks-path/component.toml": {
-      "sha256": "d333cc105b5cc43a1d3971fc59f7bb898f4d8c52e5c5919cf310c4c8920d127c",
-      "bytes": 347
+      "sha256": "54b72ccedc89b5d8f6def5cf96d88f3928dcda5d663046e7e4e9b7562ab6b136",
+      "bytes": 344
     },
     "kit/nix-flake/component.toml": {
       "sha256": "df6b4ff9dea3c0768e618c1c59dce036937096e2c291dad3ebacfff873b26b2b",
@@ -738,8 +738,8 @@
       "bytes": 7114
     },
     "kit/no-secret-files/component.toml": {
-      "sha256": "7c5beee34d59e2a70e6772cf7a7ca834108d767fd09dd6289558d164b80ded5d",
-      "bytes": 441
+      "sha256": "cb718d7d18b0d20125fa3fa9c64294ed427c11646407624625dd2b9c568e39b3",
+      "bytes": 438
     },
     "kit/renovate-config/component.toml": {
       "sha256": "72725aee3ab012596643191c75c2d2f4dace491736789200ef5a445b6332f66c",
@@ -754,12 +754,12 @@
       "bytes": 5730
     },
     "kit/renovate-pin/component.toml": {
-      "sha256": "0d5269e682c34578caa8974c583a5694c4456603e1440c539c8666671d05afde",
-      "bytes": 497
+      "sha256": "737a499ab6a76a454751a31241a56a9c2c2efbee76bdd46d570d10b45453a633",
+      "bytes": 494
     },
     "kit/renovate-preset/component.toml": {
-      "sha256": "a541ea36942aa6bb0bed64e55e57c3980a86102324650bf01d192e2f8c01ef04",
-      "bytes": 925
+      "sha256": "f7ccd9cd41ab13e71332bcae7bd9510da735b3648e77a4146d5b6e3b424853d2",
+      "bytes": 922
     },
     "kit/renovate-preset/default.json": {
       "sha256": "ac47c9a3db458d7801a3ddac23b243ebf14238e31be9cb2e9ce3c24d44defa8e",
@@ -770,24 +770,24 @@
       "bytes": 1487
     },
     "kit/review-deviations/component.toml": {
-      "sha256": "4cf6686ce2514ecb8d4fb97b7d094de7804e3e49e8465e1d8f8627d9424d489e",
-      "bytes": 624
+      "sha256": "b5a1b8e9620967df7829c3c2559cbe540931e9e00b46fc7e834de947c545294c",
+      "bytes": 622
     },
     "kit/update-gate/check.py": {
       "sha256": "5327e8da9b098ba9654b8f26537386046de08626d496c54ceaccc29c8028a431",
       "bytes": 13628
     },
     "kit/update-gate/component.toml": {
-      "sha256": "7b95024724aad2b1177ecdcfa5e88d627cf927f32a025426402f9762bbbb6824",
-      "bytes": 750
+      "sha256": "2d6add787c29cd36fa7e9ca0e20c71c3fde34abf085068aa12d1660641954cc9",
+      "bytes": 747
     },
     "kit/workflow-pins/check.py": {
       "sha256": "e0e834e36bd9eadc0271eb9dc59a39838aeb4d665e28f9086179606f262b5ac8",
       "bytes": 8323
     },
     "kit/workflow-pins/component.toml": {
-      "sha256": "ad5f77871bf39b7a934bf2b606b9dd39ca8d2b112d2c187984daa102d7e2331f",
-      "bytes": 364
+      "sha256": "148d8ea919c6b1c6dd46119ca7024f6c9b34ac78c589a2e6518f1e372aeb306c",
+      "bytes": 361
     },
     "locales/de.toml": {
       "sha256": "a7d5ac82cbd5a7e77a537629d17bec345560dd66819fb142dbe1738bf89b3d40",
@@ -850,8 +850,8 @@
       "bytes": 13536
     },
     "skills/adopt-open-conventions/references/migrate.md": {
-      "sha256": "0a74d7fc5e3db893fcd68a0b96d72564f4e1ccfd5ff09ab037901b710c5d8fd4",
-      "bytes": 9280
+      "sha256": "816b1ab6f580e77ca38a45091fc2c2a4d0e159b8552fc38bf97797d3d303e451",
+      "bytes": 9511
     },
     "skills/adopt-open-conventions/references/one-repository.md": {
       "sha256": "544679fc7e22b1c556573516de4f96c7b7aa917d2ad551adb15681eb31e74059",
@@ -886,8 +886,8 @@
       "bytes": 12258
     },
     "spec/kit.md": {
-      "sha256": "86d539055b3f6ad10ae34f7fec2449f84409a3c6429f58ad837c8d477cd507ca",
-      "bytes": 25300
+      "sha256": "4d2c4d1191af64414b8d58bc8759094076eeb291abcad9ef447a70eab887733f",
+      "bytes": 25150
     },
     "spec/profiles.md": {
       "sha256": "c52c3858ca7888b4a50dbcd67fc523d5ee356faf429cf435899e77ff5fe0c4ae",

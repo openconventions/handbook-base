@@ -8,7 +8,7 @@ pack = "reference"
 description = "A Renovate preset in the handbook release: routine updates grouped on a schedule and merged after green checks, majors and own releases by hand."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["DEP-1", "DEP-2", "GIT-3"]
-licence = "Apache-2.0"
+licence = "CC0-1.0"
 delivery = "fetched"
 templated = ["default.json"]
 

@@ -1011,16 +1011,15 @@ class KitTest(unittest.TestCase):
         annotations = tomllib.loads((dist / "REUSE.toml").read_text())["annotations"]
         self.assertEqual([(a["path"], a["SPDX-License-Identifier"]) for a in annotations], [
             ("**", "CC-BY-4.0 AND LicenseRef-Example-Co"),
-            (["tools/**", "schemas/**", "kit/agents-entry/**", "kit/editorconfig/**", "kit/no-secret-files/**"],
-             "Apache-2.0"),
-            (["kit/decision-record/**"], "CC0-1.0"),
-            (["kit/review-deviations/**"], "CC-BY-4.0"),
+            (["tools/**", "schemas/**"], "Apache-2.0"),
+            (["kit/agents-entry/**", "kit/decision-record/**", "kit/editorconfig/**", "kit/no-secret-files/**",
+              "kit/review-deviations/**"], "CC0-1.0"),
             (["kit/x-device-register/**"], "CC0-1.0"),
         ])
         self.assertIn("Open Conventions contributors: catalogue openconventions/handbook-base 0.1.0",
                       annotations[0]["SPDX-FileCopyrightText"][0])
         self.assertEqual(annotations[0]["SPDX-FileCopyrightText"][1:], ["2026 Example Co"])
-        self.assertEqual(annotations[4]["SPDX-FileCopyrightText"], ["2026 Example Co"])
+        self.assertEqual(annotations[3]["SPDX-FileCopyrightText"], ["2026 Example Co"])
         self.assertEqual(oc_release.verify(dist), [])
         self.reuse_lint(dist)
 
@@ -1044,10 +1043,9 @@ class KitTest(unittest.TestCase):
 
     def test_repository_reuse_toml_follows_the_component_licences(self):
         annotations = tomllib.loads((ROOT / "REUSE.toml").read_text())["annotations"]
-        for path in sorted((ROOT / "kit").glob("*/component.toml")):
-            licence = tomllib.loads(path.read_text()).get("licence", "Apache-2.0")  # component.toml only
-            matching = [a for a in annotations if f"kit/{path.parent.name}/**" in a["path"]]
-            self.assertEqual([a["SPDX-License-Identifier"] for a in matching], [licence], path)
+        self.assertEqual([a["SPDX-License-Identifier"] for a in annotations if "kit/**" in a["path"]], ["CC0-1.0"])
+        for path in sorted((ROOT / "kit").glob("*/component.toml")):  # the whole kit is CC0-1.0 (decision 0031)
+            self.assertIn(tomllib.loads(path.read_text()).get("licence", "CC0-1.0"), ("CC0-1.0",), path)
 
     def test_base_release_is_reuse_compliant(self):
         self.reuse_lint(ROOT / "dist", copy=True)

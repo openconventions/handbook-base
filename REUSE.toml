@@ -41,27 +41,10 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
-# The kit, by the licence each component.toml names (decision 0023 of the project handbook): the
-# last matching table wins, so these follow the general ones.
+# The kit is CC0-1.0 as a whole (decision 0031 of the project handbook): a copied or linked file
+# belongs to the repository that uses it, without attribution. The last matching table wins, so
+# this follows the general ones.
 [[annotations]]
-path = [
-  "kit/check-script/**", "kit/check-workflow/**", "kit/claude-md/**", "kit/claude-settings/**",
-  "kit/decision-record/**", "kit/envrc/**", "kit/gitignore/**", "kit/nix-flake/**",
-  "kit/renovate-config/**",
-]
+path = ["kit/**"]
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "CC0-1.0"
-
-[[annotations]]
-path = [
-  "kit/agents-entry/**", "kit/deny-rules/**", "kit/editorconfig/**", "kit/git-hooks/**",
-  "kit/handbook-core/**", "kit/hooks-path/**", "kit/no-secret-files/**", "kit/renovate-pin/**",
-  "kit/renovate-preset/**", "kit/update-gate/**", "kit/workflow-pins/**",
-]
-SPDX-FileCopyrightText = "2026 Open Conventions contributors"
-SPDX-License-Identifier = "Apache-2.0"
-
-[[annotations]]
-path = ["kit/review-deviations/**"]
-SPDX-FileCopyrightText = "2026 Open Conventions contributors"
-SPDX-License-Identifier = "CC-BY-4.0"

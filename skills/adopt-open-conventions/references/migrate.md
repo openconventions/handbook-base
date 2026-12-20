@@ -142,7 +142,10 @@ folder, and the other repositories vendor the new handbook release from the hand
 ("switch to a Git tag before merging"), so an explanation of CODE-8 for it is no longer needed. The
 order that keeps `main` working: merge and tag the handbook, then in every other repository switch
 `vendir.yml` to that tag, run `vendir sync` and merge. A worktree path as a source disappears with
-the worktree, so never merge a repository that still vendors from one.
+the worktree, so never merge a repository that still vendors from one. Vendor from a committed
+state, not from a working tree someone keeps changing: export the commit (`git archive <commit> dist
+| tar -x -C <folder>`) or check it out in a worktree of its own, and point the `directory:` source
+there.
 
 [common-glossary]: ../../../external/common/spec/glossary.md
 [kit]: ../../../spec/kit.md

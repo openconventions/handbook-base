@@ -227,6 +227,10 @@ All notable changes to this repository are documented here. The format follows
 
 ### Changed
 
+- The whole kit is CC0-1.0 (decision 0031 of the project): a file a repository copies or links
+  from it belongs to that repository without attribution. The catalogue stays CC BY 4.0 and the
+  tools Apache-2.0.
+
 - The audit notes every release that `vendir.yml` fills from a folder of this machine, in both
   common layouts (`external` + `handbook`, `external/handbook` + `.`), and the conformance report
   lists notes in a section of their own; a licence text that differs from the vendored release's

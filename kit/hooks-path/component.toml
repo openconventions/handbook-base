@@ -5,5 +5,5 @@ pack = "reference"
 description = "Checks that the dev shell of flake.nix points Git at .githooks and that the commit-msg hook is there."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["GIT-1"]
-licence = "Apache-2.0"
+licence = "CC0-1.0"
 run = "check.py"

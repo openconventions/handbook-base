@@ -5,6 +5,6 @@ pack = "reference"
 description = "Checks that the Claude Code settings deny reading .env files and private keys."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1"]
-licence = "Apache-2.0"
+licence = "CC0-1.0"
 run = "check.py"
 level = "warning"

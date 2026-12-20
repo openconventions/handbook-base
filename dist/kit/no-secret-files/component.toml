@@ -5,5 +5,5 @@ pack = "core"
 description = "Checks that no file that usually holds a secret (.env except .env.example, private keys, key stores) is tracked or waiting to be committed; .pem and .key files count only when they hold a private key."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1"]
-licence = "Apache-2.0"
+licence = "CC0-1.0"
 run = "check.py"

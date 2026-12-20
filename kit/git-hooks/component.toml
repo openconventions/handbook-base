@@ -7,7 +7,7 @@ pack = "reference"
 description = "Git hooks: the first line of a commit message follows Conventional Commits; main refuses direct commits where a repository asks for it."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["GIT-1", "GIT-2"]
-licence = "Apache-2.0"
+licence = "CC0-1.0"
 delivery = "reference"
 executable = ["commit-msg", "pre-commit"]
 

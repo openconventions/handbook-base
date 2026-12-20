@@ -5,5 +5,5 @@ pack = "reference"
 description = "Checks workflows: token permissions, concurrency, actions pinned by SHA, job timeouts, checkouts without credentials."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CI-2"]
-licence = "Apache-2.0"
+licence = "CC0-1.0"
 run = "check.py"

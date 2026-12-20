@@ -5,7 +5,7 @@ pack = "core"
 description = "An agent skill that checks the rules and deviations a change touches before it is made."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["PRE-1"]
-licence = "CC-BY-4.0"
+licence = "CC0-1.0"
 delivery = "reference"
 templated = ["SKILL.md"]
 

@@ -18,7 +18,7 @@ id = "review-deviations"
 kind = "skill"
 pack = "core"
 description = "An agent skill that checks the rules and deviations a change touches before it is made."
-licence = "CC-BY-4.0"
+licence = "CC0-1.0"
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["PRE-1"]
 delivery = "reference"
@@ -272,16 +272,12 @@ compare it when the release changes.
 ## Licences
 
 Each component names the licence of its files, and the build ships the licence text of every
-component it ships ([licences][common-releases-licences]). The kit of Open Conventions follows
-decision 0023 of the project:
+component it ships ([licences][common-releases-licences]). The whole kit of Open Conventions is
+CC0-1.0 (decision 0031 of the project): a file that a repository copies or links from it belongs
+to that repository, without attribution, whether it is a template, a hook, a check or a skill.
 
-- templates delivered as `scaffold` are CC0-1.0: a copied file belongs to the repository and takes
-  its licence, without attribution;
-- hooks, scripts, workflows and configuration are Apache-2.0, like all code;
-- agent skills and other texts are CC BY 4.0, like the catalogue.
-
-An organisation names the licence of its own components the same way; for scaffolds, a licence
-that lets the copy belong to the repository is the practical choice.
+An organisation names the licence of its own components; for files that become part of a
+repository, a licence that lets them belong to it is the practical choice.
 
 ## Catalogue components
 
@@ -293,10 +289,10 @@ it. No rule requires a component (decision 0005 of the project).
 | --- | --- | --- | --- | --- |
 | [`decision-record`](../kit/decision-record/) | template, in English and German | scaffold, to `{{decisions_dir}}/template.md` | CC0-1.0 | `DOC-7` |
 | [`handbook-core`](../kit/handbook-core/) | config | reference, the agents' core to `.agents/handbook.md` | the release's | `AGT-3` |
-| [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC-BY-4.0 | `PRE-1` |
-| [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code` | reference, to `.editorconfig` | Apache-2.0 | – |
-| [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | Apache-2.0 | `AGT-3` |
-| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but `.env.example`), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; Git runs with `core.fsmonitor` off, and a working tree Git cannot read makes the check fail to run | runs in every repository | Apache-2.0 | `SEC-1` |
+| [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC0-1.0 | `PRE-1` |
+| [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code` | reference, to `.editorconfig` | CC0-1.0 | – |
+| [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | CC0-1.0 | `AGT-3` |
+| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but `.env.example`), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; Git runs with `core.fsmonitor` off, and a working tree Git cannot read makes the check fail to run | runs in every repository | CC0-1.0 | `SEC-1` |
 
 The pack `reference`:
 
@@ -304,19 +300,19 @@ The pack `reference`:
 | --- | --- | --- | --- | --- |
 | [`check-script`](../kit/check-script/) | script `scripts/check`: verifies the vendored releases and fails until the real gate is added | scaffold | CC0-1.0 | `CODE-1`, `CODE-8` |
 | [`check-workflow`](../kit/check-workflow/) | workflow for GitHub Actions: the whole gate as one step in the Nix dev shell; option `check_on` for its triggers | scaffold, kind `code` | CC0-1.0 | `CI-1` to `CI-3` |
-| [`git-hooks`](../kit/git-hooks/) | hooks `commit-msg` (Conventional Commits, own types from `git config handbook.commitTypes`) and `pre-commit` (no commits on `main` with `git config handbook.protectMain true`) | reference, to `.githooks/` | Apache-2.0 | `GIT-1`, `GIT-2` |
+| [`git-hooks`](../kit/git-hooks/) | hooks `commit-msg` (Conventional Commits, own types from `git config handbook.commitTypes`) and `pre-commit` (no commits on `main` with `git config handbook.protectMain true`) | reference, to `.githooks/` | CC0-1.0 | `GIT-1`, `GIT-2` |
 | [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir and Python with PyYAML (the requirement of `update-gate`) and sets `core.hooksPath` to `.githooks` | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
 | [`envrc`](../kit/envrc/) | config for direnv: `use flake` | scaffold | CC0-1.0 | `CODE-9` |
 | [`gitignore`](../kit/gitignore/) | config: `.env` files except `.env.example`, editor files, Nix results, agents' worktrees | scaffold | CC0-1.0 | `SEC-1`, `AGT-8` |
-| [`renovate-preset`](../kit/renovate-preset/) | config: the Renovate preset of the handbook release, filled with `update_schedule`, `min_release_days` and its option `update_timezone` | fetched, from `kit/renovate-preset/default.json` | Apache-2.0 | `DEP-1`, `DEP-2`, `GIT-3` |
+| [`renovate-preset`](../kit/renovate-preset/) | config: the Renovate preset of the handbook release, filled with `update_schedule`, `min_release_days` and its option `update_timezone` | fetched, from `kit/renovate-preset/default.json` | CC0-1.0 | `DEP-1`, `DEP-2`, `GIT-3` |
 | [`renovate-config`](../kit/renovate-config/) | config: `renovate.json` that extends that preset on GitHub at the release's tag, `github>{{release_name}}//dist/kit/renovate-preset/default#v{{release_version}}` | scaffold | CC0-1.0 | `DEP-1` |
 | [`claude-md`](../kit/claude-md/) | config: `CLAUDE.md` with `@AGENTS.md` | scaffold | CC0-1.0 | `AGT-1` |
 | [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys | scaffold | CC0-1.0 | `SEC-1` |
-| [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release | runs in every repository | Apache-2.0 | `DEP-1` |
-| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | Apache-2.0 | `GIT-1` |
-| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; warnings, read line by line | runs in every repository | Apache-2.0 | `CI-2` |
-| [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys; warnings only | runs in every repository | Apache-2.0 | `SEC-1` |
-| [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step, without path filter, secrets or write rights; a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; needs PyYAML | runs in every repository | Apache-2.0 | `CI-3` |
+| [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release | runs in every repository | CC0-1.0 | `DEP-1` |
+| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | CC0-1.0 | `GIT-1` |
+| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; warnings, read line by line | runs in every repository | CC0-1.0 | `CI-2` |
+| [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys; warnings only | runs in every repository | CC0-1.0 | `SEC-1` |
+| [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step, without path filter, secrets or write rights; a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |
 
 The preset stays in the organisation's handbook release, which its handbook repository commits and
 tags; every repository's `renovate.json` extends it at that tag, for example
