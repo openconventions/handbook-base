@@ -6,3 +6,5 @@ extend-exclude = ["*.de.md", "*.fr.md", "**/locales/de.toml", "**/locales/fr.tom
 [default.extend-words]
 # The German plural of "Repository", in the German titles of catalog.toml
 Repositorys = "Repositorys"
+# "No derivatives" in the SPDX identifiers of Creative Commons licences (CC-BY-ND-4.0)
+ND = "ND"

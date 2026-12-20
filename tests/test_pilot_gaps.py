@@ -100,7 +100,8 @@ class CheckComponentTest(Case):
         self.own_check("x-inventory", finish(
             "[{'level': 'error', 'where': 'docs/devices.md', 'message': 'prefix ' + options['device_prefix'], "
             "'hint': 'Fix the inventory.'}, {'level': 'warning', 'where': '.', 'message': 'cwd ' + "
-            "str(Path.cwd() == repo)}]"), extra='\n[options.device_prefix]\ndescription = "Prefix."\ndefault = "EX-"\n')
+            "str(Path.cwd() == repo)}]"), extra='level = "error"\n\n[options.device_prefix]\ndescription = "Prefix."\n'
+            'default = "EX-"\n')
         self.pin()
         code, data, findings, _ = self.audit("deploy-bot")
         self.assertEqual(code, 1, findings)
@@ -596,7 +597,7 @@ class FrictionTest(Case):
                 "messages.\n\nstray text\nmore stray text\n")
         items, problems = handbook.parse_deviations(text, {"deviations from the handbook"})
         self.assertEqual(items, [[3, "GIT-1", "Commits come from the generator, which writes its own messages."]])
-        self.assertEqual([number for number, _ in problems], [7])
+        self.assertEqual([problem[0] for problem in problems], [7])
 
     def test_agt_4_says_that_pushing_a_version_tag_is_publishing(self):
         for lang, local, version in (("en", "Creating a tag in the local repository is Git work",

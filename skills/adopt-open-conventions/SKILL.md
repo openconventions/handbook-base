@@ -71,7 +71,7 @@ yourself.
 | Language of the handbook (BCP 47, such as `en` or `de`); own rules are written in it | `--language` |
 | Licence of the organisation's own texts and the copyright holder. A legal choice: for example `CC-BY-4.0` (shareable with attribution, like the catalogue), `CC0-1.0`, or `LicenseRef-<Name>` for own terms such as "all rights reserved", whose text the people supply | `--licence`, `--copyright` |
 | Packs beyond `core`, such as `software` for repositories with code (list in `catalog/catalog.toml` of handbook-base) | `--packs` |
-| How far agents may go in Git: `propose`, `local` (default), `branch` or `merge` | `params.git_autonomy` |
+| How far agents may go in Git: `propose`, `edit`, `local` (default), `branch` or `merge`; recommend `edit` to an organisation without Git experience, where people review and commit every change | `params.git_autonomy` |
 | Which repositories follow the handbook, each with its repository kinds (`code`, `docs`, `assets`, `data`, `infra`), its visibility (`private` or `public`) and the licence of its own files | `init-repository --kind --visibility --licence --copyright` |
 | Visibility of the handbook repository itself | `init --visibility` |
 | Which agents work in the repositories, so their skills are found: `.agents/skills/` by default, `.claude/skills/` for Claude Code | `params.skills_dir`, see [references/handbook.md](references/handbook.md#skills-for-every-agent) |
@@ -132,6 +132,9 @@ major version, `### Migration`).
    revision once the people confirm them.
 6. Run `apply` and the `audit`, fix the findings, and let the repositories update their vendored
    copy the same way.
+
+A bot that updates pins inside `kit/` also changes what `dist/` copies: let it rebuild in the same
+pull request ([references/handbook.md](references/handbook.md#update-bots-and-the-built-release)).
 
 ## Definition of done
 

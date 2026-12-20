@@ -37,10 +37,10 @@ ERRORS_WITHOUT_HINT = []
 _add_finding = handbook.Findings.add
 
 
-def _add_finding_with_hint_check(self, level, where, message, hint=None, code=None):
+def _add_finding_with_hint_check(self, level, where, message, hint=None, code=None, label=None):
     if level == "error" and not hint:
         ERRORS_WITHOUT_HINT.append(f"{where}: {message}")
-    _add_finding(self, level, where, message, hint, code)
+    _add_finding(self, level, where, message, hint, code, label)
 
 
 handbook.Findings.add = _add_finding_with_hint_check
@@ -134,7 +134,7 @@ class CheckTest(unittest.TestCase):
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar `{{lab_dir}}`.")],
             "section '## Why' is missing": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"^## Why\n\nGeräte ohne.*\n.*\n\n", "")],
-            "params.git_autonomy: 'everything' is not one of propose, local, branch, merge": [
+            "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge": [
                 lambda o: o.edit("handbook.toml", r'^git_autonomy = .*$', 'git_autonomy = "everything"')],
             "params.colour: no rule or kit component declares this parameter": [
                 lambda o: o.edit("handbook.toml", r"^\[params\]$", '[params]\ncolour = "blue"')],
@@ -202,7 +202,8 @@ class BuildTest(unittest.TestCase):
     def test_release_files(self):
         self.assertEqual(self.code, 0, self.err)
         areas = ["agents", "dependencies", "documentation", "git", "hardware", "security"]
-        expected = {"SHA256SUMS", "manifest.json", "rules.json", "agents/handbook.md", "docs/deviations.md"}
+        expected = {"SHA256SUMS", "manifest.json", "rules.json", "agents/handbook.md", "docs/deviations.md",
+                    "docs/handbook.md"}
         expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in areas}
         expected |= {"kit.json", "REUSE.toml", "kit/agents-entry/check.py", "kit/decision-record/template.md",
                      "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
@@ -408,7 +409,9 @@ class BuildTest(unittest.TestCase):
         self.addCleanup(org.cleanup)
         org.edit("rules/hw/X-HW-1.de.md", r"^\+\+\+\n\n## Rule",
                  '\n[params.git_autonomy]\ndescription = "Lab autonomy."\ndefault = "local"\n'
-                 'enum = ["propose", "local", "branch", "merge"]\n+++\n\n## Rule')
+                 'enum = ["propose", "edit", "local", "branch", "merge"]\n'
+                 'order = ["merge", "branch", "local", "edit", "propose"]\n'
+                 '+++\n\n## Rule')
         code, out, _ = run("check", org.profile)
         self.assertEqual(code, 0, out)
 
@@ -1485,8 +1488,8 @@ class FindingsTest(unittest.TestCase):
         code, data = run_json(self, "check", self.org.profile)
         self.assertEqual(code, 1)
         self.assertIn({"level": "error", "where": "handbook.toml",
-                       "message": "params.git_autonomy: 'everything' is not one of propose, local, branch, merge",
-                       "hint": "Set params.git_autonomy in handbook.toml to one of propose, local, branch, merge."},
+                       "message": "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge",
+                       "hint": "Set params.git_autonomy in handbook.toml to one of propose, edit, local, branch, merge."},
                       data["findings"])
         self.org.edit("handbook.toml", r"^\[release\]\nname = .*$", "")
         code, data = run_json(self, "check", self.org.profile)
@@ -1498,8 +1501,8 @@ class FindingsTest(unittest.TestCase):
         self.org.edit("handbook.toml", r"^git_autonomy = .*$", 'git_autonomy = "everything"')
         code, out, _ = run("check", self.org.profile)
         self.assertEqual(code, 1)
-        self.assertIn("error: handbook.toml: params.git_autonomy: 'everything' is not one of propose, local, "
-                      "branch, merge\n  hint: Set params.git_autonomy in handbook.toml", out)
+        self.assertIn("error: handbook.toml: params.git_autonomy: 'everything' is not one of propose, edit, "
+                      "local, branch, merge\n  hint: Set params.git_autonomy in handbook.toml", out)
 
     def test_build(self):
         dist = self.org.root / "dist"

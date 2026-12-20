@@ -169,9 +169,67 @@ All notable changes to this repository are documented here. The format follows
   - `init-repository` writes with the labels of the handbook release in `--source` (or of its own
     release), so an own `agents_read` gives `AGENTS.md` the line an own rule requires, and leaves
     `AGENTS.md`, `.gitattributes` and `REUSE.toml` to an applicable scaffold of that release.
+- After the second pilot (work list in the project handbook, decision 0027):
+  - Parameters per repository: a rule parameter MAY declare `order`, its values from the loosest
+    to the strictest (`git_autonomy`: `merge`, `branch`, `local`, `propose`); a repository sets
+    `[params]` in `repository.toml`, where a stricter value needs no deviation and a looser one, or
+    another value of a parameter without an order, is a deviation from the rules that use it. The
+    audit reports unknown, disallowed and undeclared looser values, `rules.json` lists the
+    parameters with their order, and the conformance report lists the repository's values.
+  - Checks of the kit: `requirements` (Python packages, installed by the auditor into the Python
+    that runs the audit and probed in it, isolated, before the check starts), `network = true`
+    (run only with the new `audit --network`), `level` (`error` lets a check report errors about
+    `SHOULD` rules; by default such an error becomes a warning), and the optional `rule` of a
+    finding: findings of a rule the repository deviates from become notes, and a rule the check
+    does not implement makes it misbehave. The runner's isolation is unchanged.
+  - The audit reads one deviation item for several rules (`- DOC-7, GIT-1: reason`), ignores a key
+    in parentheses after an ID with a note and a line that only says `None.` (or the label `none`
+    of the handbook's language); its findings and hints are labels (`audit_<key>` in `locales/`),
+    shown in the handbook's language in the Markdown report with a column for the hint, while the
+    findings object and the JSON report stay English.
+  - `docs/handbook.md`, an overview page for people with the areas, the deviations, the own pages
+    and, under `emoji_style = "guided"`, the legend of the emojis (legend key `handbook` for its
+    title).
+  - Own pages `pages/<key>.md` for text that is no rule, built into `agents/` and `docs/` and
+    listed in the agents' core and the overview.
+  - Own titles of catalogue areas: `[areas]` takes an area key with `title`, and the title of an own
+    family mapped to a catalogue area is used instead of the catalogue's.
+  - `apply` copies, and the audit asks for, the licence texts that a repository names and keeps in
+    its own sources (`src/fonts/OFL-1.1.txt`), not only those of vendored releases. Own files are
+    those Git tracks or does not ignore (`git ls-files` with `core.fsmonitor` off), else those
+    outside tool folders (`.venv/`, `.direnv/`, `.claude/`, `node_modules/` …); a licence text is
+    `<identifier>.txt` of a known SPDX licence or a `LicenseRef-…`.
+  - The adoption skill: rebuilding `dist/` when an update bot raises pins inside `kit/` (Renovate
+    `postUpgradeTasks`, or a CI job), older deviation formats, the mapping table inside the handbook
+    repository and `[[amend]]` in place of `X-<ID>` for extensible rules in `migrate.md`, and the
+    new steps of brand-base and design-system-base in their references.
 
 ### Changed
 
+- The agents' core names the area file in the heading of each area (`### Title (Full text: …)`), so
+  an area costs three lines besides its rules; a short core of 60 rules in 12 areas has about 105.
+- Emojis: one in a code span or code block is content and never a finding; under
+  `emoji_style = "guided"`, the emoji that leads a list item and a table cell of one emoji stay on
+  the pages for people and the build drops them, at the level of graphemes (keycaps, flags,
+  sequences, characters with a variation selector such as `©️`), from the files for agents; every
+  other emoji stays an error, and the build refuses a file for agents with an emoji outside code.
+- `AGT-4` has a fifth level `edit` between `propose` and `local` (changes files in the working
+  tree, commits nothing; the operator reviews and takes the changes over), says that `propose`
+  changes no files and declares the order of `git_autonomy` (`merge`, `branch`, `local`, `edit`,
+  `propose`); still revision 1, as nothing is published. The adoption skill recommends `edit` to
+  organisations without Git experience.
+- Only valid deviations let a check's findings pass as notes or a looser parameter pass: items of
+  `AGENTS.md` that are explained or covered by a valid exception, the organisation's explanations
+  and its valid exceptions, not expired or not yet granted ones and not items with a reason too
+  short.
+- `init-repository` takes the language of the release vendored in the repository or of the profile
+  in the current folder when neither `--language` nor `--source` names one, recognises the heading
+  for deviations in every language of the labels, gives a folder with a licence text of its own
+  (`src/fonts/OFL-1.1.txt`) that licence in `REUSE.toml` with a warning to add its copyright line,
+  and marks a source folder in a linked Git worktree as one of this machine.
+- The note of a wider `applies_to` names kind and visibility ("kind all; visibility all").
+- The vendored release of common has the optional `rule` of a finding and the requirements and
+  network opt-in of checks.
 - `handbook.py audit`: `--json FILE` is now `--report FILE` (the conformance report as JSON), and
   `--markdown FILE` writes the Markdown report; `--json` prints the findings object like every
   other command. A `.json` file given where a repository folder belongs is a usage error whose

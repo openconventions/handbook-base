@@ -59,6 +59,7 @@ git_autonomy = "local"
 
 [areas]
 X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte" } }
+security = { title = { de = "Sicherheit" } }   # an own title of a catalogue area
 
 [[amend]]
 rule = "DEP-1"
@@ -119,7 +120,21 @@ applies_to = { kind = ["code", "infra"], visibility = ["all"] }
   is what an organisation wants for rules on the same subject.
 - A new area takes its title from `title`, one per language, falling back like labels; given
   only as a key, its title is the key with a capital letter. An area of the catalogue keeps the
-  catalogue's title.
+  catalogue's title unless the organisation gives it one: with `title` of an own family mapped to
+  it, or with an entry under its key, such as `security = { title = { de = "Sicherheit" } }`.
+  The organisation's title comes before the catalogue's in each language; an entry for an area
+  without rules is an error.
+
+## Own pages
+
+Text that is no rule, such as how an agent finds the rules or how a repository is created, lives in
+`pages/<key>.md` of the handbook repository, in the handbook's language, starting with its title
+(`# …`). The key consists of lower-case letters, digits and hyphens and is neither an area key nor
+`handbook` or `deviations`. The build writes each page into `agents/<key>.md` and `docs/<key>.md`
+like the area files (with the generated header, local links and emojis as for every file of its
+audience), and lists the pages in one line of the agents' core and on the overview page for
+people. A kit component can link a page into repositories as a `release` target. Its text follows
+the emoji rules of own texts.
 
 ## Own languages and translations
 
@@ -156,6 +171,8 @@ The build MUST produce a release whose `dist/` contains at least:
 | `agents/handbook.md` | The agents' core: full text of `core` rules, one line for every other rule. |
 | `agents/<area>.md` | Full rule texts per area, without the "Why" sections. |
 | `docs/<area>.md` | Full rule texts with reasons, for people. |
+| `docs/handbook.md` | The overview for people: the areas with their number of rules, the deviations, the own pages and, with `emoji_style = "guided"`, the legend of the emojis. |
+| `agents/<key>.md`, `docs/<key>.md` | The [own pages](#own-pages), if any. |
 | `rules.json` | Every rule with origin, catalogue version, revision, level and deviation. |
 | `docs/deviations.md` | All deviations of the organisation from the catalogue, with reasons. |
 | `kit/<id>/` and `kit.json` | The files of the [kit components](kit.md) of the handbook and their list. |
@@ -173,8 +190,11 @@ where they differ:
 
 - **The agents' core** (`[settings.core]`): `form = "full"` (the default) writes the core rules in
   full and one line for every other rule, `"short"` one line for every rule. `examples = false`
-  leaves the Example sections out of the core. `max_lines` and `max_words` are an optional budget:
-  `check` and `build` report a core that exceeds it as an error and note its size.
+  leaves the Example sections out of the core. Each area of one-line entries costs three lines
+  besides its rules: a heading that names the area file, such as `### Security and data (Full
+  text: external/handbook/agents/security.md)`, and two blank lines, so a short core of 60 rules in
+  12 areas has about 105 lines. `max_lines` and `max_words` are an optional budget: `check` and
+  `build` report a core that exceeds it as an error and note its size.
 - **Local links** (`[settings.agents]`): with `local_links = "text"`, a Markdown link to a local
   file or anchor, such as `[the legend](documentation.md#x-doc-2)`, becomes its link text in the
   files for agents, which read paths, not links. That holds for inline links, also with
@@ -186,13 +206,19 @@ where they differ:
 - **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
   legend `emoji` into the title and every second-level heading of the pages it generates in
   `docs/`, and nowhere else: an area page takes the emoji of its area key, a rule heading that of
-  its rule ID or else of its level (`MUST`, `SHOULD`, `MAY`), and `docs/deviations.md` those of
-  `deviations`, `exceptions` and `explanations`. With the default `none` the pages carry none.
-  Files for agents never carry emojis, so `check` reports an emoji in an own text that reaches
-  `agents/` as an error: in the title, short text, Rule or Example of an own rule or of an own
-  translation, in an amendment, in an explanation of `exceptions.toml`, in the title of an own area
-  and in an own label. An emoji in a Why section, which only the pages for people show, is a
-  warning, since emojis come from the legend, not from running text. `check` also reports keys of
+  its rule ID or else of its level (`MUST`, `SHOULD`, `MAY`), `docs/deviations.md` those of
+  `deviations`, `exceptions` and `explanations`, and the overview `docs/handbook.md` that of
+  `handbook`, which also shows the legend for people. With the default `none` the pages carry none.
+  Files for agents never carry emojis, so `check` reports an emoji in running text of an own text
+  that reaches `agents/` as an error: in the title, short text, Rule or Example of an own rule or of
+  an own translation, in an amendment, in an explanation of `exceptions.toml`, in the title of an
+  own area, in an own page and in an own label. An emoji in a code span or code block is content,
+  not decoration, and stays everywhere. Under `guided`, the emoji that leads a list item and a
+  table cell that is one emoji are decoration as decision 0020 allows it: the pages for people keep
+  them and the build takes them out of the files for agents; any other emoji of the item or row is
+  running text. The build also refuses a file for agents that holds an emoji outside code, whatever
+  text it came from. An emoji in running text of a Why section, which only the pages for people
+  show, is a warning, since emojis come from the legend. `check` also reports keys of
   the legend it does not know and values that are not exactly one emoji (one grapheme, such as
   `🔒`, `🏷️`, `1️⃣` or a sequence joined by zero-width joiners) as errors, and places without an
   emoji under `guided` and a legend under `none` as warnings.
@@ -250,6 +276,9 @@ kind = ["code", "docs"]
 visibility = "public"
 handbook_dir = "external/handbook/"   # optional; this is the default
 
+[params]
+git_autonomy = "propose"              # stricter than the handbook's value: no deviation
+
 [kit]
 deselect = ["editorconfig"]           # kit components this repository does not use
 ```
@@ -259,6 +288,15 @@ deselect = ["editorconfig"]           # kit components this repository does not 
   `private` or `public`. A rule or kit component applies when its `applies_to` names `all` or one
   of the repository's kinds, and `all` or its visibility. A rule that does not apply needs no
   deviation.
+- `params` sets parameters of the handbook's rules for this repository, such as
+  `git_autonomy = "propose"` (decision 0027 of the project). For a parameter whose rule declares
+  an `order` ([parameters](rules.md#parameters)), a value at least as strict as the handbook's
+  needs no deviation; a looser value, or another value of a parameter without `order`, is a
+  deviation from every rule that uses it and applies to the repository, listed in `AGENTS.md` like
+  any other (an explanation, or for a `MUST` rule an exception). The audit reports an unknown
+  parameter, a value outside its `enum` and a looser value without that deviation as errors. The
+  built files keep the handbook's value, so the repository also names its own value in
+  `AGENTS.md`, which agents read before the handbook ([precedence](#precedence)).
 - `handbook_dir` is the folder of the vendored handbook release, without `./`, `..` or `//`,
   default `external/handbook/`.
   It MUST be the same as the parameter `handbook_dir` of the handbook, because the generated files
@@ -290,6 +328,7 @@ python3 external/handbook-base/tools/handbook.py build . --check
 python3 external/handbook-base/tools/handbook.py build . --since ../handbook-1.3.0/dist
 python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --markdown conformance.md
 python3 external/handbook-base/tools/handbook.py audit . ../website --json --report audit.json
+python3 external/handbook-base/tools/handbook.py audit . ../website --network   # also checks that need it
 python3 external/handbook-base/tools/handbook.py init-repository ../website --kind code,docs \
   --visibility public --source dist --licence Apache-2.0 --copyright "2026 Example Co"
 python3 external/handbook-base/tools/handbook.py apply ../website
@@ -322,16 +361,24 @@ adds only the missing files; it never replaces a file. Once handbook-base is ven
 `init-repository` writes the [repository declaration](#repository-declaration) of a consuming
 repository, `.gitattributes`, and its `AGENTS.md` with the instruction to read
 `.agents/handbook.md`, the commands that apply and audit with the vendored release, and the
-heading for deviations (appended to an existing `AGENTS.md` that lacks it). The text follows
-`--language`, by default the language of the release in `--source`. With `--source` it writes a
+heading for deviations (appended to an existing `AGENTS.md` that lacks it in English and in every
+language of the labels it has). The text follows `--language`, by default the language of the
+release in `--source`, of the release vendored in the repository, of the tool's own release or of
+the profile `handbook.toml` in the current folder. With `--source` it writes a
 `vendir.yml` that vendors the handbook release into `handbook_dir`, from Git or from a folder (a
 path counts from the current folder); with `--licence` and `--copyright` a `REUSE.toml` for the
-repository's own files and their licence text. It never replaces a file. The name comes from
-`--name`, else from Git as for `init`. When `--source` names the folder of a handbook release, or
-the tool is the one of a handbook release, `init-repository` writes with that release's labels, so
-an organisation whose own rule asks for a line in `AGENTS.md` overrides the label `agents_read` in
-its `locales/`; and a scaffold of that release whose target is `AGENTS.md`, `.gitattributes` or
-`REUSE.toml` and that applies to the repository takes the place of the file, for `apply` to copy.
+repository's own files and their licence text; a folder that keeps a licence text of its own other
+than that licence, such as `src/fonts/OFL-1.1.txt`, gets an annotation with its licence and a
+warning to add the copyright line of its files. A licence text is a file `<identifier>.txt` of a
+common SPDX licence or of a `LicenseRef-…`, among the repository's own files
+([kit](kit.md#in-the-build-and-in-repositories)). It never replaces a file. A source folder in a
+linked Git worktree is written as an absolute path marked as one of this machine, like a temporary
+copy. The name comes from `--name`, else from Git as for `init`. When `--source` names the folder of
+a handbook release, or the tool is the one of a handbook release, `init-repository` writes with that
+release's labels, so an organisation whose own rule asks for a line in `AGENTS.md` overrides the
+label `agents_read` in its `locales/`; and a scaffold of that release whose target is `AGENTS.md`,
+`.gitattributes` or `REUSE.toml` and that applies to the repository takes the place of the file, for
+`apply` to copy.
 
 `check` validates the profile, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, the own rules, labels,
 translations and kit components and the catalogue against the schemas and the rules of this
@@ -351,7 +398,8 @@ catalogue rule `<old ID>` counts as kept; a `VERSION` that is not a major versio
 Markdown, in the handbook's language, writes it with `--markdown FILE` and as JSON with
 `--report FILE`; it takes the profile folder or a built handbook release, so a repository audits
 itself against its vendored release. It runs the [checks](kit.md#checks) of that handbook release,
-none with `--no-checks` and none from a release that lies inside an audited repository. `apply`
+none with `--no-checks`, those that need the network only with `--network`, and none from a release
+that lies inside an audited repository. `apply`
 links and copies the [kit](kit.md) into a repository. Every command takes `--json` and then prints
 its findings in the shared format of [tooling][common-tooling] instead of its text; the audit's
 report files are written all the same.
@@ -359,5 +407,6 @@ report files are written all the same.
 [common-releases]: ../external/common/spec/releases.md
 [common-releases-changelog]: ../external/common/spec/releases.md#changelog
 [common-releases-licences]: ../external/common/spec/releases.md#licences
-[common-releases-line-endings-and-executable-files]: ../external/common/spec/releases.md#line-endings-and-executable-files
+[common-releases-line-endings-and-executable-files]:
+../external/common/spec/releases.md#line-endings-and-executable-files
 [common-tooling]: ../external/common/spec/tooling.md

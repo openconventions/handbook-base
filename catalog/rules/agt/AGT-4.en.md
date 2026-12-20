@@ -12,15 +12,19 @@ short = "Git autonomy `{{git_autonomy}}`; deploying, live systems and publishing
 [params.git_autonomy]
 description = "How far an agent may go in Git without asking."
 default = "local"
-enum = ["propose", "local", "branch", "merge"]
+enum = ["propose", "edit", "local", "branch", "merge"]
+order = ["merge", "branch", "local", "edit", "propose"]
 +++
 
 ## Rule
 
 In Git, an agent works at the level `{{git_autonomy}}` without asking:
 
-- `propose`: it suggests changes; the operator applies them.
-- `local`: it changes files and commits locally; pushing needs an instruction.
+- `propose`: it changes no files; it suggests changes, such as a diff, and the operator
+  applies them.
+- `edit`: it changes files in the working tree but commits nothing; the operator reviews the
+  changes and takes them over.
+- `local`: it also commits locally; pushing needs an instruction.
 - `branch`: it also pushes its own branches and opens pull or merge requests.
 - `merge`: it also merges once the required checks are green.
 

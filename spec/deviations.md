@@ -9,7 +9,9 @@ follows the "comply or explain" principle of corporate governance codes and the 
 | `SHOULD` | Allowed with an **explanation**. | One reason, visible in the audit. |
 | `MAY` | Free. | None. |
 
-Setting a parameter is never a deviation.
+Setting a parameter in the handbook is never a deviation. A repository that sets a parameter in its
+[declaration](profiles.md#repository-declaration) deviates only when its value is looser than the
+handbook's (decision 0027 of the project).
 
 ## Explanations
 
@@ -18,8 +20,12 @@ words and twelve characters, ending with a full stop, question mark or exclamati
 repository it is a list item `- ID: reason` under the heading "Deviations from the handbook" in
 `AGENTS.md`, or under that heading in the handbook's language (the label `repository_deviations`
 of `locales/`); case does not matter. A reason may continue on the next lines, indented or not, as
-in Markdown, and counts as one item; a line that is one HTML comment (`<!-- … -->`) is ignored, and
-other text gives one finding per paragraph.
+in Markdown, and counts as one item; a line that is one HTML comment (`<!-- … -->`) is ignored, as
+is a line that only says the list is empty, such as `None.` (the label `none` in English or in the
+handbook's language), and other text gives one finding per paragraph. Two forms of older handbooks
+are read as well: one item for several rules with the same reason (`- DOC-7, GIT-1: reason`), and a
+key in parentheses after an ID (`- AGT-4 (git_autonomy): reason`), which the audit ignores with a
+note.
 
 ```markdown
 ## Deviations from the handbook
@@ -108,10 +114,18 @@ deviations. The report lists the kit components with the rules they implement.
 It reports as errors: expired exceptions, exceptions for an outdated revision, unknown rule IDs,
 reasons shorter than a sentence, `MUST` deviations without a valid exception, a missing, foreign
 or modified handbook release, an invalid `repository.toml`, a `handbook_dir` that differs from
-the handbook's, a broken link to a kit component, a kit target outside the repository, errors of
-a check and a check that could not run or misbehaved.
+the handbook's, a parameter in `repository.toml` that no rule declares, outside its allowed values
+or looser than the handbook's without a deviation from the rules that use it, a broken link to a
+kit component, a kit target outside the repository, errors of a check and a check that could not
+run or misbehaved.
 It reports as warnings: entries that match none of the audited repositories, a pinned release
 whose version differs from the profile, a missing `repository.toml` (the folder name is used
 instead), a deviation from a rule that does not apply, a missing or wrong link to a kit component,
-a licence text of the vendored release that the repository's `LICENSES/` lacks, and warnings of
-a check. It exits non-zero when there is an error.
+a licence text of a vendored release, or one that the repository names and keeps in its sources,
+that the repository's `LICENSES/` lacks, and warnings of a check. It exits non-zero when there is
+an error.
+
+The findings object and the JSON report keep the English text of every finding; the Markdown
+conformance report shows the audit's findings and their hints in the handbook's language (labels
+`audit_<key>` and `audit_<key>_hint` of `locales/`, which an organisation can override like every
+label). Messages of a check and of the schemas stay as they are written.

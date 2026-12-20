@@ -66,13 +66,15 @@ Everything here has a default; add it when the organisation needs it
 | Extension | Where | Read |
 | --- | --- | --- |
 | More packs, parameter values (`git_autonomy`, folders) | `handbook.toml` | [profiles](spec/profiles.md#profile-file) |
+| A stricter parameter value for one repository | `[params]` in `repository.toml` | [repository declaration](spec/profiles.md#repository-declaration) |
+| Own titles of catalogue areas, and pages that are no rule | `[areas]`, `pages/<key>.md` | [own rules](spec/profiles.md#own-rules), [own pages](spec/profiles.md#own-pages) |
 | Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](spec/profiles.md#own-rules) |
 | Text added to an extensible rule, or a wider scope of a catalogue rule | `[[amend]]` in `handbook.toml` | [amendments](spec/profiles.md#amendments) |
 | How the agents' core and the pages for people look (short core, budget, emojis, local links) | `[settings]` in `handbook.toml` | [two audiences](spec/profiles.md#two-audiences) |
 | Retired own IDs | `[[retired]]` in `handbook.toml` | [profile file](spec/profiles.md#profile-file) |
 | Own labels, languages and translations | `locales/`, `translations/` | [own languages](spec/profiles.md#own-languages-and-translations) |
 | Own kit components, replacing a catalogue one, or leaving one out | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](spec/kit.md) |
-| Own checks that the audit runs in every repository | `kit/x-<id>/` of kind `check` | [checks](spec/kit.md#checks) |
+| Own checks that the audit runs in every repository, with their requirements | `kit/x-<id>/` of kind `check` | [checks](spec/kit.md#checks) |
 | Deviations of the organisation | `exceptions.toml` | [deviations](spec/deviations.md) |
 
 ## Repositories follow the handbook

@@ -69,7 +69,7 @@ language; a build replaces them with localised labels.
 | `core` | no | `true` if the full text belongs in the agents' core file. |
 | `extensible` | no | `true` if an organisation may add text to the rule without it counting as a deviation. |
 | `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
-| `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values. |
+| `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, and `order`, those values from the loosest to the strictest ([parameters](#parameters)). |
 | `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
 | `review_by` | no | Date by which the rule should be reviewed. |
 | `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning][common-releases-versioning] requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
@@ -118,7 +118,14 @@ error; there is no other templating. One parameter is built in and declared by n
 `{{release_version}}`, the version of the handbook release that the build writes. A `default` MUST
 be one of the `enum` values if the parameter has any. Parameters share one namespace across the
 catalogue and the own rules: two rules that use the same name mean the same value, so they MUST
-declare the same `default` and `enum`. Setting a parameter is configuration, not a deviation.
+declare the same `default`, `enum` and `order`. Setting a parameter is configuration, not a
+deviation.
+
+A parameter with `enum` MAY declare `order`, its values from the loosest to the strictest, such as
+`order = ["merge", "branch", "local", "edit", "propose"]` of `git_autonomy`. A repository may then
+set a stricter value in its [declaration](profiles.md#repository-declaration) without a deviation; a
+looser value, or another value of a parameter without `order`, is a deviation from the rules that
+use the parameter (decision 0027 of the project).
 
 ## Translations
 

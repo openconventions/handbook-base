@@ -58,7 +58,14 @@ Only with the people's answers, running `check . --json` after each change:
   `[kit] deselect` of `handbook.toml`.
 - How the build writes for agents and for people: `[settings.core]` (full or short core, examples,
   a budget in lines or words), `[settings.agents]` (local links as text) and `[settings.docs]`
-  (the emoji style and its legend); see "Two audiences" in profiles.
+  (the emoji style and its legend, which the overview page `docs/handbook.md` shows); see "Two
+  audiences" in profiles. Own titles of catalogue areas go into `[areas]` under the area key, and
+  text that is no rule into `pages/<key>.md` ("Own pages" in profiles).
+- Own checks of kind `check`: list the Python packages a check needs in `requirements` and install
+  them into the Python that runs the audit (a virtual environment or `python3.withPackages`, not
+  `PYTHONPATH`); a check that needs the network says `network = true` and runs only with `audit
+  --network`; findings name their rule in `rule`, and an error about a `SHOULD` rule counts only
+  with `level = "error"` in the component (checks in kit).
 - Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule,
   an exception with approver and expiry for a `MUST` rule (deviations). The approver is a role
   the people name. An explanation may record the rule's `revision`, so a later revision is
@@ -114,6 +121,9 @@ python3 external/handbook-base/tools/handbook.py apply ../website
 - Deviations of a single repository go under "Deviations from the handbook" (or that heading in
   the handbook's language) in its `AGENTS.md`, one line `- ID: reason` each; a `MUST` rule also
   needs an exception in `exceptions.toml`.
+- A repository that needs a stricter value of a parameter than the organisation, such as
+  `git_autonomy = "propose"`, sets it under `[params]` of its `repository.toml` and names it in its
+  `AGENTS.md`; that is no deviation. A looser value is one, listed like any other.
 - The release ships `tools/handbook.py`, so the repository checks itself without the handbook
   repository: `python3 external/handbook/tools/handbook.py apply . --check` and
   `python3 external/handbook/tools/handbook.py audit external/handbook/ .`.
@@ -143,8 +153,24 @@ deviations, so it stays as private as the handbook repository. Expired exception
 `MUST` deviations without an exception and unpinned or modified releases are errors. The audit also
 runs the checks of its own handbook release (built from the profile, or the release it is given, if
 that lies outside the audited repositories) for each repository, never code of the repository;
-`--no-checks` skips them, and so does a self-audit with the vendored release. A check that fails to
-run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook repository (run it
-by hand: `python3 dist/kit/<id>/check.py ../website`).
+`--no-checks` skips them, and so does a self-audit with the vendored release; checks that need the
+network run only with `--network`. A check that fails to run is an error at the repository, which
+you fix in `kit/x-<id>/` of the handbook repository (run it by hand: `python3
+dist/kit/<id>/check.py ../website`), or, when its `requirements` are missing, in the Python that
+runs the audit. The Markdown report shows the findings and their hints in the handbook's language.
+
+## Update bots and the built release
+
+`dist/` holds copies of `kit/`, so a bot that raises a pin inside `kit/`, such as the version of an
+action in a workflow template, leaves `dist/` behind and `build --check` fails. Rebuild in the same
+pull request:
+
+- Renovate, self-hosted: a `postUpgradeTasks` entry with the command `python3
+  external/handbook-base/tools/handbook.py build .` and `fileFilters: ["dist/**"]`; the command
+  must match `allowedCommands` of the bot's global configuration, which only a self-hosted
+  Renovate reads.
+- Other bots, or the hosted Renovate: a CI job on the bot's branches that runs the build and
+  commits `dist/` to that branch, or `build --check` as a required check, so that a person
+  rebuilds before merging.
 
 [common-tooling]: ../../../spec/common/tooling.md

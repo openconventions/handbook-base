@@ -1,8 +1,9 @@
 # Design system (design-system-base)
 
 The details are in the vendored release of design-system-base:
-`external/design-system-base/README.md` and `external/design-system-base/spec/` (contents,
-vocabulary, modes, outputs, checks and the placement), with `spec/products.md` as the page for
+`external/design-system-base/spec/README.md` and the other files of
+`external/design-system-base/spec/` (contents, vocabulary, modes, outputs, checks and the
+placement), with `spec/products.md` as the page for
 front-end developers. `ds.py --help` of the vendored release is authoritative for its options. A
 design system needs a built brand release.
 
@@ -37,9 +38,12 @@ python3 external/design-system-base/tools/ds.py build .       # writes dist/
 `src/*.tokens.json` read from the brand's roles, `VERSION` with its section in `CHANGELOG.md`,
 `.gitattributes` and a section "Commands" in `AGENTS.md`. `install` puts the pinned Terrazzo into
 `.ds-tools/` (git-ignored) with Node.js and npm. Products vendor the design system's `dist/` and
-use its outputs, such as `css/tokens.css`. Before a major version removes a token, mark it
-deprecated (`$deprecated`); `build --since <previous dist>` reports tokens removed without a major
-version or an earlier deprecation.
+use its outputs, such as `css/tokens.css`. `check` enforces the required contents
+of `spec/contents.md`, and a contrast pair may set its own `minimum`, such as 7:1 for body text.
+Before a major version removes a token, mark it deprecated (`$deprecated`); `build --since <previous
+dist>` reports tokens removed without a major version or an earlier deprecation. For the first
+migration from an own token set, `--since` takes a name map instead (a `.json` file, old name →
+new token), so that no old name is lost.
 
 ## An embedded design system
 

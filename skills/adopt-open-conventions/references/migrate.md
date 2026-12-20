@@ -19,6 +19,9 @@ List everything the old handbook has, with its place in the new one, before you 
 | Emojis in headings and links between rules | `[settings.docs]` and `[settings.agents]` ([two audiences][two-audiences]) |
 | A size limit of the agents' file | `[settings.core]` with `form`, `examples`, `max_lines`, `max_words` |
 | A version the texts name | The built-in parameter `{{release_version}}` |
+| Text that is no rule ("how an agent finds the rules", "creating a repository") | An own page `pages/<key>.md` ([own pages][own-pages]) |
+| Own titles of areas | `[areas]` under the area key, such as `security = { title = { de = "Sicherheit" } }` |
+| A stricter setting of one repository | `[params]` in its `repository.toml`, for a parameter with an order |
 
 ## 2. IDs
 
@@ -28,6 +31,9 @@ every old ID gets a documented successor:
 - **Own rules** become `X-<old ID>` (`OPS-2` becomes `X-OPS-2`) when the old ID has the form
   `<FAMILY>-<n>`; any other old ID gets a new `X-` ID and a line in the mapping table. Own families
   map to areas in `[areas]` ([own rules][own-rules]).
+- **An old rule that only adds to an extensible catalogue rule** (`extensible = true`, such as
+  `DEP-1`) can become an `[[amend]]` with its text instead of an own rule `X-<old ID>`; map the old
+  ID to the catalogue ID in the mapping table.
 - **An old ID equal to a catalogue ID** whose text is not the catalogue's: compare the two. If the
   catalogue rule says everything the old one did, the catalogue rule replaces it. If the old rule
   says more or something else, keep that part as an own rule `X-<old ID>` beside the catalogue
@@ -37,8 +43,10 @@ every old ID gets a documented successor:
 - **Retired rules** go into `[[retired]]` with a reason of one sentence. A retired `X-` ID is never
   assigned again.
 
-Keep the mapping as a text file next to the handbook repository, outside it, one old ID per line,
-followed by the IDs that now carry it where they are not simply the same ID or `X-<old ID>`:
+Keep the mapping as a text file in the handbook repository, such as `migration/old-ids.txt`, so
+that the people and agents of every repository find it while they rename their deviations; link
+it from `### Migration`. One old ID per line, followed by the IDs that now carry it where they are
+not simply the same ID or `X-<old ID>`:
 
 ```text
 # old ID   -> new IDs
@@ -48,7 +56,8 @@ DOC-2
 ENV-5
 ```
 
-`check . --since ../old-ids.txt` then proves that nothing is lost: every old ID is kept, mapped or
+`check . --since migration/old-ids.txt` then proves that nothing is lost: every old ID is kept,
+mapped or
 retired, or it is an error; every rule that no old ID leads to is noted as new, so you review it
 with the people.
 
@@ -86,18 +95,25 @@ handbook had none: raise `VERSION` above the old version (or to `1.0.0`) and wri
   pages and anchors that changed;
 - what is gone, such as old tools, and what replaces them.
 
-`build --since ../old-ids.txt` reports a missing `### Migration` as an error.
+`build --since migration/old-ids.txt` reports a missing `### Migration` as an error.
 
 ## 6. Consumers
 
 Move one repository first, audit it, then the others. For each: vendor the release, run
 `init-repository` (it keeps existing files and says what to add by hand), `apply`, `audit`, and
-replace old IDs in its `AGENTS.md`. Until every repository has moved, the old handbook stays
+replace old IDs in its `AGENTS.md`.
+
+Older lists of deviations need few changes: the audit reads one item for several rules
+(`- DOC-7, GIT-1: reason`), ignores a key in parentheses after an ID (`- AGT-4 (git_autonomy):
+reason`) with a note, and a line that only says `None.` or the word in the handbook's language.
+Other forms, such as a table or bold IDs, become `- ID: reason` items under the heading. Until every
+repository has moved, the old handbook stays
 available at its old place.
 
 [common-glossary]: ../../../external/common/spec/glossary.md
 [kit]: ../../../spec/kit.md
 [kit-checks]: ../../../spec/kit.md#checks
 [own-rules]: ../../../spec/profiles.md#own-rules
+[own-pages]: ../../../spec/profiles.md#own-pages
 [two-audiences]: ../../../spec/profiles.md#two-audiences
 [levels-and-scope]: ../../../spec/rules.md#levels-and-scope

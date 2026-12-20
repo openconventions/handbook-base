@@ -9,8 +9,11 @@ short = "Git-Befugnis `{{git_autonomy}}`; Auslieferung, Live-Systeme und Veröff
 
 In Git arbeitet ein KI-Agent ohne Rückfrage auf der Stufe `{{git_autonomy}}`:
 
-- `propose`: Er schlägt Änderungen vor; der Operator übernimmt sie.
-- `local`: Er ändert Dateien und committet lokal; Pushen braucht eine Anweisung.
+- `propose`: Er ändert keine Dateien; er schlägt Änderungen vor, etwa als Diff, und der Operator
+  übernimmt sie.
+- `edit`: Er ändert Dateien im Arbeitsverzeichnis, committet aber nichts; der Operator prüft die
+  Änderungen und übernimmt sie.
+- `local`: Er committet zusätzlich lokal; Pushen braucht eine Anweisung.
 - `branch`: Er pusht zusätzlich eigene Branches und öffnet Pull- oder Merge-Requests.
 - `merge`: Er merged zusätzlich, sobald die verlangten Prüfungen grün sind.
 

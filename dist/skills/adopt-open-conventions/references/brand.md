@@ -1,9 +1,10 @@
 # Brand (brand-base)
 
-The details are in the vendored release of brand-base: `external/brand-base/README.md` and
-`external/brand-base/spec/` (asset kinds and required variants, naming, the identity file,
-colours and type, the release, the placement and the brand architecture), with
-`spec/designers.md` as the page to hand to the designer. `brand.py --help` of the vendored release
+The details are in the vendored release of brand-base: `external/brand-base/spec/README.md`, its
+entry point with the table "Where to start", and the other files of `external/brand-base/spec/`
+(asset kinds and required variants, naming, the identity file, colours and type, the release, the
+placement and the brand architecture), with `spec/designers.md` as the page to hand to the
+designer. `brand.py --help` of the vendored release
 is authoritative for its options.
 
 ## Ask first
@@ -15,6 +16,13 @@ is authoritative for its options.
   one form only, such as a crest (`--layout none`)?
 - Colours, and a dark context (`--dark`). The fonts, and whether their licence allows shipping
   them in the release.
+- Roles beyond the five a brand has, such as the colours of a website without a design system:
+  each becomes an own role `x-<name>` with the contrast pair and minimum it must meet
+  (`$extensions["io.github.openconventions.contrast"]` with `against` and `minimum`); a palette may
+  be nested (`neutral.100`). The focus colour reaches 3:1 against the background; where focus is
+  shown on the brand fill, the role `focus-on-brand` reaches 3:1 against `brand`.
+- Office templates may keep ordinary hyperlinks (`https:`, `mailto:`); other external references
+  stay refused.
 - Sub-brands or a parent brand, and the CSS prefix the brand's variables get (`--css-prefix`,
   default the initials of the slug).
 - Placement: `separate` (a repository of its own) or `embedded` (`design/brand/` of the one
@@ -59,7 +67,11 @@ missing files. `init` writes placeholder SVGs of the required logo variants, pla
 texts, `CHANGELOG.md` with the section of `VERSION`, `.gitattributes` and a section "Commands" in
 `AGENTS.md`: replace the placeholders with the people's artwork and terms, then check again.
 `apply` runs from the handbook repository, whose vendored handbook-base holds the tool, and copies
-the licence texts of every vendored release.
+the licence texts of every vendored release, and those the brand keeps in its sources, such as
+`src/fonts/OFL-1.1.txt`. `init-repository` gives a folder with a licence text of its own, such as
+`src/fonts/`, an annotation with that licence in `REUSE.toml` instead of the brand's, and asks for
+the copyright line of its files; run it after the fonts are in `src/fonts/`, or annotate them by
+hand. The release has a preview page, `preview/index.html`, to look at the built brand.
 
 Consumers vendor the brand's `dist/` (for example into `external/brand/`) and pick files through
 `usage` and `assets` in its `manifest.json`, never by guessing paths. A child brand records the

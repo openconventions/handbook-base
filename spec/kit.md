@@ -49,6 +49,9 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | `run` | for a check | The file of the component that the audit runs for each repository. |
 | `templated` | no | Sources whose `{{parameters}}` the build fills in. Other files are copied byte for byte. |
 | `executable` | no | Sources that are executable, such as hooks and scripts. |
+| `requirements` | no, only for a Python check | Python packages the check needs beyond the standard library, each a distribution name with an optional minimum version (`"pyyaml>=6"`), see [checks](#checks). |
+| `network` | no, only for a check | `true` if the check needs the network; the audit runs it only with `audit --network`. |
+| `level` | no, only for a check | `error` lets the check report errors also about `SHOULD` rules, `warning` never lets it report one; by default an error counts only about a `MUST` rule. |
 
 ### Parameters
 
@@ -109,6 +112,7 @@ licence = "Apache-2.0"
 applies_to = { kind = ["docs"], visibility = ["all"] }
 implements = ["X-DOC-3"]
 run = "check.py"
+requirements = ["markdown-it-py>=3"]   # installed by the auditor, never taken from a repository
 
 [options.sections]
 description = "Sections that the minutes template must have."
@@ -120,10 +124,24 @@ default = ["Attendees", "Decisions", "Tasks"]
   has no targets of its own.
 - It follows the interface of [checks in tooling][common-tooling-checks]: it gets the absolute path
   of the repository and `--options` with the values of its options, prints exactly one findings
-  object with `where` relative to the repository, exits with 0, 1 or 2, uses no network and writes
-  nothing.
+  object with `where` relative to the repository, exits with 0, 1 or 2 and writes nothing. A
+  finding about one rule names it in `rule`, one of the rules in `implements`.
 - It reports an error where the rule it checks is a `MUST` rule and a warning where it is a
-  `SHOULD` rule, since a deviation from a `SHOULD` rule needs only an explanation.
+  `SHOULD` rule, since a deviation from a `SHOULD` rule needs only an explanation. The audit holds
+  it to that: an error about a rule that is no `MUST` rule (the rule the finding names, else every
+  rule in `implements`) becomes a warning, unless the organisation says `level = "error"` in the
+  component; `level = "warning"` turns every error into a warning. A check that implements no rule
+  keeps its errors.
+- A Python check SHOULD need only the standard library. One that needs more lists the packages in
+  `requirements`. The auditor installs them into the environment of the Python that runs the
+  audit, such as a virtual environment or a Nix `python3.withPackages`, never through
+  `PYTHONPATH`, which the isolated check ignores; nothing is ever installed from or taken out of an
+  audited repository. Before it starts the check, the audit asks that interpreter, isolated like
+  the check, whether it has them; a check whose requirements are missing could not run, an error
+  that names them.
+- A check uses no network unless it says `network = true`; the audit runs such a check only with
+  `audit --network` and skips it otherwise. It runs like every other check, with the same small
+  environment, which passes no proxy settings.
 
 A check is code of the organisation, and the audit runs it on the auditor's machine, so it runs
 only checks of its own handbook release: when it audits from the profile, the release it builds
@@ -139,7 +157,9 @@ from the handbook.
 
 The audit runs a check when it applies to the repository and the repository does not deselect it,
 and skips it when the repository deviates from every rule in `implements` (an explanation or
-exception, or rules that do not apply); `audit --no-checks` skips every check. It starts the check
+exception, or rules that do not apply), or when it needs the network and `audit --network` is not
+given; `audit --no-checks` skips every check. A finding that names a rule from which the repository
+deviates becomes a note and does not count. It starts the check
 with the repository as working directory and a small environment: a search path of only the
 absolute folders outside the repository, the home and temporary folders, the language settings,
 `PYTHONUTF8=1` and, on Windows, `NoDefaultCurrentDirectoryInExePath=1`, none of its other
@@ -155,11 +175,13 @@ untrusted input.
 Each finding of a check names the check and starts its `where` with the repository. A check that
 cannot be started, runs out of time, exits with 2, prints more than 1 MiB or anything but one
 valid findings object, names another `tool`, a `command` other than `check` or another `target`
-than the repository's absolute path, or whose exit code disagrees with `ok` becomes one error at
-the repository, and the audit goes on. The conformance report lists every check of the handbook
+than the repository's absolute path, names a rule in `rule` that it does not implement, lacks its
+`requirements`, or whose exit code disagrees with `ok` becomes one error at the repository, and
+the audit goes on. The conformance report lists every check of the handbook
 per repository as passed, failed, could not run or skipped, with the reason of a skip: deselected,
-does not apply, the repository deviates from every rule it checks, `--no-checks`, the release
-lies in an audited repository, or the release could not be built.
+does not apply, the repository deviates from every rule it checks, it needs the network without
+`--network`, `--no-checks`, the release lies in an audited repository, or the release could not be
+built.
 
 ## Delivery
 
@@ -200,7 +222,12 @@ python3 external/handbook-base/tools/handbook.py apply ../website --check
 creates the links of the applicable `reference` components, copies missing `scaffold` targets and
 copies the licence texts that the repository's `LICENSES/` lacks, of the handbook release and of
 every other vendored release it finds next to it and in `external/` (a folder with a
-`manifest.json`, such as the brand's). It never
+`manifest.json`, such as the brand's), and of the repository's own sources: a licence that the
+repository names (in `REUSE.toml`, `.license` files or headers) and keeps as `<licence>.txt`
+elsewhere, such as `src/fonts/OFL-1.1.txt` of a brand. The repository's own files are, in a Git
+working tree, those that Git tracks or would track (`.gitignore` applies; `git ls-files` runs with
+`core.fsmonitor` turned off, so the repository's configuration starts no program), and otherwise
+the files outside tool folders such as `.venv/`, `.direnv/`, `.claude/` and `node_modules/`. It never
 overwrites a file or a link, creates new files exclusively, and judges every path on its resolved
 form: nothing is written through a folder link that leads out of the repository, into `.git/` or
 into the vendored handbook, whatever the spelling or case of the path. A path that already exists

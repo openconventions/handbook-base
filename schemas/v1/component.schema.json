@@ -143,6 +143,27 @@
         "$ref": "#/$defs/relative"
       },
       "description": "Sources that must be executable, such as hooks and scripts."
+    },
+    "requirements": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*( ?>= ?[0-9]+(\\.[0-9]+)*)?$"
+      },
+      "description": "Only for a Python check: the Python packages it needs beyond the standard library, as a distribution name with an optional minimum version (\"pyyaml>=6\"). The auditor installs them into the environment of the Python that runs the audit; never from an audited repository."
+    },
+    "network": {
+      "type": "boolean",
+      "description": "Only for a check: true if it needs the network; the audit runs it only with audit --network and skips it otherwise."
+    },
+    "level": {
+      "enum": [
+        "error",
+        "warning"
+      ],
+      "description": "Only for a check: error lets it report errors also for SHOULD rules, warning never; by default an error counts only for a MUST rule and becomes a warning otherwise."
     }
   },
   "allOf": [
@@ -172,11 +193,36 @@
           "delivery",
           "targets"
         ],
-        "not": {
-          "required": [
-            "run"
-          ]
-        }
+        "allOf": [
+          {
+            "not": {
+              "required": [
+                "run"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "requirements"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "network"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "level"
+              ]
+            }
+          }
+        ]
       }
     }
   ]

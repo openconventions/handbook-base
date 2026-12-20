@@ -56,6 +56,13 @@
           "description": "IDs of kit components this repository does not use."
         }
       }
+    },
+    "params": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "Values of parameters of the handbook's rules for this repository: one at least as strict as the handbook's, by the order the rule declares, needs no deviation; a looser or other value is a deviation from the rules that use it."
     }
   }
 }

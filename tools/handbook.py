@@ -6,7 +6,7 @@
     handbook.py check <profile-dir> [--since <previous dist or a file of old IDs>]
     handbook.py build <profile-dir> [--out <dist>] [--check] [--since <previous dist or a file of old IDs>]
     handbook.py audit <profile-dir or release-dir> [<repo-dir> ...] [--report <file.json>]
-                      [--markdown <file.md>] [--today YYYY-MM-DD]
+                      [--markdown <file.md>] [--today YYYY-MM-DD] [--no-checks] [--network]
     handbook.py apply <repo-dir> [--check]
 
 Every command takes --json: it then prints one findings object (findings.schema.json of common)
@@ -123,10 +123,14 @@ PARAM = re.compile(r"(?<!\$)\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}")  # other {{…}} 
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$")  # SemVer
 LANG = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
-ITEM = re.compile(r"^[-*]\s+(?P<id>[^\s:]+):\s*(?P<reason>.*)$")
+_ITEM_ID = r"[^\s:,()]+(?:\s*\([^()\n]*\))?"  # an ID, optionally with a key in parentheses
+ITEM = re.compile(rf"^[-*]\s+(?P<ids>{_ITEM_ID}(?:\s*,\s*{_ITEM_ID})*)\s*:\s*(?P<reason>.*)$")
+ITEM_ID = re.compile(r"(?P<id>[^\s:,()]+)(?:\s*\((?P<key>[^()\n]*)\))?")
 COMMENT = re.compile(r"^\s*<!--.*-->\s*$")  # a one-line HTML comment, which the deviations list ignores
 
-Finding = namedtuple("Finding", "level where message hint code", defaults=(None, None))
+# label: (key, values) of a finding whose message and hint are labels audit_<key> and audit_<key>_hint,
+# so that the conformance report shows them in the handbook's language.
+Finding = namedtuple("Finding", "level where message hint code label", defaults=(None, None, None))
 PLACEHOLDER = "PLACEHOLDER written by handbook.py init"  # first line of a licence text to replace
 CATALOGUE_HINT = ("The catalogue release in standard.source is broken: vendor an unchanged release of "
                   "handbook-base again (vendir sync).")
@@ -172,8 +176,8 @@ class Findings:
     def __init__(self):
         self.items = []
 
-    def add(self, level, where, message, hint=None, code=None):
-        self.items.append(Finding(level, str(where), message, hint, code))
+    def add(self, level, where, message, hint=None, code=None, label=None):
+        self.items.append(Finding(level, str(where), message, hint, code, label))
 
     def error(self, where, message, hint=None, code=None):
         self.add("error", where, message, hint, code)
@@ -259,6 +263,53 @@ _PICTOGRAPH = ("[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\u0
                "\u2122\u2139\u2194-\u2199\u21A9\u21AA\u3030\u303D\u3297\u3299](?:\uFE0F|[\U0001F3FB-\U0001F3FF])?")
 ONE_EMOJI = re.compile(f"^(?:[0-9#*]\uFE0F?\u20E3|[\U0001F1E6-\U0001F1FF]{{2}}|{_PICTOGRAPH}(?:\u200D{_PICTOGRAPH})*"
                        "(?:[\U000E0020-\U000E007E]+\U000E007F)?)$")
+
+
+# One emoji as decoration may be: a keycap, a flag, or a character that EMOJI matches or that a variation
+# selector shows as an emoji (©️, ↔️, Ⓜ️), with a skin tone, joined parts and a tag sequence.
+_UNIT = ("(?:[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF](?:\uFE0F|[\U0001F3FB-\U0001F3FF])?"
+         "|[^\\s\uFE0F]\uFE0F|\uFE0F)")
+EMOJI_GRAPHEME = (f"(?:[0-9#*]\uFE0F?\u20E3|[\U0001F1E6-\U0001F1FF]{{2}}|{_UNIT}(?:\u200D{_UNIT})*"
+                  "(?:[\U000E0020-\U000E007E]+\U000E007F)?)")
+LEADING_EMOJI = re.compile(rf"^(\s*(?:[-*+]|[0-9]+[.)])\s+){EMOJI_GRAPHEME}\s*")  # of a list item
+CELL_EMOJI = re.compile(rf"^\s*{EMOJI_GRAPHEME}\s*$")  # a table cell that is one emoji
+TABLE_ROW = re.compile(r"^\s*\|")
+
+
+def outside_code(line):
+    """The parts of a line outside its code spans, whose text is content (an emoji in `…` stays)."""
+    spans, parts, start = code_spans(line), [], 0
+    for begin, end in spans:
+        parts.append(line[start:begin])
+        start = end
+    return parts + [line[start:]]
+
+
+def undecorated(line):
+    """A line without the decoration that decision 0020 allows under guided: the emoji that leads a list
+    item and a table cell that is one emoji. Every other emoji stays."""
+    match = LEADING_EMOJI.match(line)
+    if match:
+        return match[1] + line[match.end():]
+    if TABLE_ROW.match(line):
+        return "|".join(" " if CELL_EMOJI.match(cell) else cell for cell in line.split("|"))
+    return line
+
+
+def emoji_lines(text, decorated=False):
+    """The lines of a text with an emoji outside code blocks and code spans; with decorated, the
+    decoration that undecorated() takes away does not count."""
+    found = []
+    for line, in_fence in fenced(text.split("\n")):
+        rest = undecorated(line) if decorated else line
+        if not in_fence and any(EMOJI.search(part) for part in outside_code(rest)):
+            found.append(line)
+    return found
+
+
+def without_decoration(text):
+    """Text without the decoration of list items and table cells, for the files for agents."""
+    return "\n".join(line if in_fence else undecorated(line) for line, in_fence in fenced(text.split("\n")))
 
 
 LINK_DEFINITION = re.compile(r"^ {0,3}\[(?P<label>[^\]\n]+)\]:\s*(?:<(?P<angle>[^>\n]*)>|(?P<target>\S+))")
@@ -551,7 +602,7 @@ class Locale:
         if self.lang != lang:
             findings.note("locales", f"no labels for '{lang}', using '{self.lang}'")
 
-    def __call__(self, key, **values):
+    def __call__(self, key, /, **values):
         label = next((labels[key] for labels in self.chain if key in labels), self.base[key])
         return label.format(**values)
 
@@ -559,6 +610,38 @@ class Locale:
         """Every label with its value in this language, falling back like __call__."""
         return {key: next((labels[key] for labels in self.chain if key in labels), self.base[key])
                 for key in self.base}
+
+    def has(self, key):
+        return key in self.base
+
+
+_ENGLISH = []
+
+
+def english():
+    """The English labels of the release this tool belongs to, which hold the findings of the audit."""
+    if not _ENGLISH:
+        _ENGLISH.append(Locale([TOOL_ROOT / "locales"], CANONICAL, Findings()))
+    return _ENGLISH[0]
+
+
+def say(f, level, where, key, /, **values):
+    """A finding of the audit whose message is the label audit_<key> and whose hint is audit_<key>_hint, if
+    there is one: in English in the findings, in the handbook's language in the conformance report."""
+    en = english()
+    hint = en(f"audit_{key}_hint", **values) if en.has(f"audit_{key}_hint") else None
+    f.add(level, where, en(f"audit_{key}", **values), hint, label=(key, values))
+
+
+def localised_finding(item, t):
+    """(message, hint) of a finding in the language of the labels t."""
+    if item.label is None:
+        return item.message, item.hint
+    key, values = item.label
+    hint, en = item.hint, english()
+    if hint and en.has(f"audit_{key}_hint") and hint == en(f"audit_{key}_hint", **values):
+        hint = t(f"audit_{key}_hint", **values)  # not a hint of the check's own
+    return t(f"audit_{key}", **values), hint
 
 
 class Rule:
@@ -633,6 +716,8 @@ class Handbook:
         self.declared = {}  # parameter name -> declaration, from rules and kit components
         self.rule_params = set()  # names declared by rules
         self.own_area_titles = {}
+        self.pages = {}  # key -> (title, text) of pages/<key>.md
+        self.retitled = []  # catalogue areas with a title of the organisation
         self.executable = set()
         self._localised = {}
         self.loaded = self._load()
@@ -713,6 +798,18 @@ class Handbook:
         value = str(self.param("handbook_dir", DEFAULT_HANDBOOK_DIR))
         return value if value.endswith("/") else value + "/"
 
+    def parameter_table(self):
+        """{name: {value, enum, order, rules}} of the parameters that the rules of the handbook declare,
+        with the handbook's value; enum and order only where declared."""
+        table = {}
+        for rule in self.handbook_rules():
+            for name, spec in rule.meta.get("params", {}).items():
+                entry = table.setdefault(name, {"value": self.param(name, spec["default"]),
+                                                **{key: spec[key] for key in ("enum", "order") if key in spec},
+                                                "rules": []})
+                entry["rules"].append(rule.id)
+        return table
+
     def validate(self, name, data, where):
         return validate(self.schemas, self.registry, name, data, where, self.findings)
 
@@ -743,8 +840,8 @@ class Handbook:
 
     def generated_paths(self):
         """The files of the release that the build writes for rules, which targets may link to."""
-        areas = self.area_keys(self.handbook_rules())
-        return {"agents/handbook.md", "docs/deviations.md", "rules.json",
+        areas = [*self.area_keys(self.handbook_rules()), *getattr(self, "pages", {})]
+        return {"agents/handbook.md", "docs/handbook.md", "docs/deviations.md", "rules.json",
                 *(f"{folder}/{area}.md" for folder in ("agents", "docs") for area in areas)}
 
     # The steps of loading
@@ -803,6 +900,7 @@ class Handbook:
         self._load_components(self.source / "kit", "catalogue")
         self._load_components(self.dir / "kit", "own")
         self._assign_areas()
+        self._load_pages()
         self._check_profile()
         self._check_kit()
         self._check_locales()
@@ -996,6 +1094,10 @@ class Handbook:
             if "enum" in spec and spec["default"] not in spec["enum"]:
                 f.error(where, f"default of parameter {name} is not one of its allowed values",
                         f"Set params.{name}.default in the front matter of {where} to one of its enum values.")
+            if not order_matches(spec):
+                f.error(where, f"order of parameter {name} does not list exactly its allowed values",
+                        f"List every value of params.{name}.enum once in params.{name}.order in the front matter "
+                        f"of {where}, from the loosest to the strictest.")
         if meta["status"] == "deprecated" and not meta.get("replaced_by"):
             f.error(where, "a deprecated rule names its successor in replaced_by",
                     f'Add replaced_by = ["<ID>"] to the front matter of {where}.')
@@ -1121,25 +1223,68 @@ class Handbook:
                 if "enum" in spec and spec["default"] not in spec["enum"]:
                     f.error(where, f"default of option {name} is not one of its allowed values",
                             f"Set options.{name}.default in {where} to one of its enum values.")
+                if not order_matches(spec):
+                    f.error(where, f"order of option {name} does not list exactly its allowed values",
+                            f"List every value of options.{name}.enum once in options.{name}.order in {where}, "
+                            "from the loosest to the strictest.")
+            check_only = [key for key in ("requirements", "network", "level") if key in meta]
+            if check_only and meta["kind"] != "check":
+                f.error(where, f"{', '.join(check_only)}: only a component of kind check has them",
+                        f"Remove {', '.join(check_only)} from {where}.")
+            elif meta.get("requirements") and not (run or "").endswith(".py"):
+                f.error(where, "requirements: only a Python check declares Python packages it needs",
+                        f"Remove requirements from {where}, or make the check a Python file (.py).")
             self.components[cid] = Component(origin, folder, meta)
 
     def _assign_areas(self):
-        own_areas = {}
+        """Own families to areas, and the organisation's titles of areas, which come before the
+        catalogue's: areas.<X-FAMILY> = { key, title } or areas.<area key> = { title }."""
+        own_areas, retitled = {}, []
         for family, value in self.profile.get("areas", {}).items():
+            if not family.startswith("X-"):
+                self.own_area_titles[family] = value["title"]
+                retitled.append(family)
+                continue
             key, titles = (value, {}) if isinstance(value, str) else (value["key"], value["title"])
             own_areas[family] = key
-            if titles and key in self.catalog.get("areas", {}):
-                self.findings.warning("handbook.toml", f"areas.{family}: the area '{key}' takes its "
-                                      "title from the catalogue",
-                                      f'Write areas.{family} = "{key}" in handbook.toml, without a title.')
-            elif titles:
+            if titles:
                 self.own_area_titles.setdefault(key, titles)
         self.own_areas = own_areas
+        self.retitled = retitled
         for rule in self.rules.values():
             if rule.family in self.family_area:
                 rule.area = self.family_area[rule.family]
             else:
                 rule.area = own_areas.get(rule.family, "own")
+
+    def _load_pages(self):
+        """pages/<key>.md: own text that is no rule, such as how a repository is created, in the handbook's
+        language; the build writes it into agents/<key>.md and docs/<key>.md and lists it."""
+        f, root, self.pages = self.findings, self.dir / "pages", {}
+        if not root.is_dir():
+            return
+        areas = set(self.catalog.get("areas", {})) | set(self.own_areas.values()) | {"own"}
+        for path in sorted(root.iterdir()):
+            where, key = self.rel(path), path.stem
+            if path.suffix != ".md" or not re.match(r"^[a-z][a-z0-9-]*$", key) or not path.is_file():
+                f.error(where, "pages are Markdown files pages/<key>.md with a key of lower-case letters, digits "
+                        "and hyphens", "Rename the file to pages/<key>.md, such as pages/new-repository.md, or "
+                        "move it out of pages/.")
+                continue
+            if key in RESERVED_AREAS or key in areas:
+                f.error(where, f"'{key}' is the key of an area or of a generated file",
+                        f"Rename {where} to a key other than an area key and {', '.join(sorted(RESERVED_AREAS))}.")
+                continue
+            try:
+                text = path.read_text(encoding="utf-8").strip("\n")
+            except (OSError, UnicodeDecodeError):
+                f.error(where, "is not a readable UTF-8 text", f"Save {where} as UTF-8 text.")
+                continue
+            if not text.startswith("# "):
+                f.error(where, "does not start with its title, a heading '# …'",
+                        f"Start {where} with a line '# <title>'.")
+                continue
+            self.pages[key] = (text.split("\n", 1)[0][2:].strip(), text)
 
     def _check_profile(self):
         f = self.findings
@@ -1154,22 +1299,22 @@ class Handbook:
             for name, spec in rule.meta.get("params", {}).items():
                 if name not in declared:
                     declared[name], first[name] = spec, rule.id
-                elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum")):
+                elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum", "order")):
                     f.error(self.rel(rule.path), f"parameter {name} is declared differently by "
                             f"{first[name]}; parameters share one namespace, so use another name",
                             f"Rename params.{name} in the front matter of {self.rel(rule.path)}, or declare it "
-                            f"with the default and enum of {first[name]}.")
+                            f"with the default, enum and order of {first[name]}.")
         for component in self.components.values():
             for name, spec in component.meta.get("options", {}).items():
                 if name not in declared:
                     declared[name], first[name] = spec, component.id
-                elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum")):
+                elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum", "order")):
                     where = self.rel(component.folder / "component.toml")
                     f.error(where, f"option {name} is declared "
                             f"differently by {first[name]}; options share one namespace with parameters, "
                             "so use another name",
-                            f"Rename options.{name} in {where}, or declare it with the default and enum of "
-                            f"{first[name]}.")
+                            f"Rename options.{name} in {where}, or declare it with the default, enum and order "
+                            f"of {first[name]}.")
         for name in sorted(set(declared) & set(BUILTIN_PARAMS)):
             owner = self.rules.get(first[name]) or self.components.get(first[name])
             where = self.rel(owner.path if isinstance(owner, Rule) else owner.folder / "component.toml")
@@ -1190,6 +1335,12 @@ class Handbook:
                 f.error("handbook.toml", f"params.{name}: '{value}' is not one of {allowed}",
                         f"Set params.{name} in handbook.toml to one of {allowed}.")
         own_families = {rule.family for rule in self.rules.values() if rule.origin == "own"}
+        used = {rule.area for rule in self.handbook_rules()}
+        for area in self.retitled:
+            if area not in used:
+                f.error("handbook.toml", f"areas.{area}: not an area with rules of this handbook",
+                        f"Correct areas.{area} in handbook.toml to the key of an area with rules, such as "
+                        f"{', '.join(sorted(used))}, or remove it.")
         for family, area in self.own_areas.items():
             if area in RESERVED_AREAS:
                 f.error("handbook.toml", f"areas.{family}: '{area}' is reserved for a generated file",
@@ -1225,7 +1376,8 @@ class Handbook:
         widened = {key: ["all"] if "all" in wider[key] else list(dict.fromkeys([*own[key], *wider[key]]))
                    for key in ("kind", "visibility")}
         rule.meta = {**rule.meta, "applies_to": widened}
-        self.findings.note(where, "applies_to widened to " + "; ".join(", ".join(v) for v in widened.values()))
+        self.findings.note(where, "applies_to widened to " + "; ".join(f"{key} {', '.join(values)}"
+                                                                       for key, values in widened.items()))
 
     def _check_kit(self):
         """Parameters, implemented and replaced components, licences and target paths of the kit."""
@@ -1450,11 +1602,11 @@ class Handbook:
         f, legend = self.findings, self.setting("docs", "emoji", {})
         rules = self.handbook_rules()
         areas = self.area_keys(rules)
-        known = {*areas, *LEGEND_PLACES, "MUST", "SHOULD", "MAY", *(rule.id for rule in rules)}
+        known = {*areas, *LEGEND_PLACES, "handbook", "MUST", "SHOULD", "MAY", *(rule.id for rule in rules)}
         for key, value in legend.items():
             if key not in known:
                 f.error("handbook.toml", f"settings.docs.emoji.{key}: not an area with rules, a rule of the "
-                        "handbook, a level, deviations, exceptions or explanations",
+                        "handbook, a level, handbook, deviations, exceptions or explanations",
                         f"Correct or remove settings.docs.emoji.{key} in handbook.toml; the areas are "
                         f"{', '.join(areas)}.")
             elif not ONE_EMOJI.match(value):
@@ -1475,12 +1627,20 @@ class Handbook:
         # Why sections reach only the pages for people, which take emojis from the legend, not from
         # running text.
         hint = ("Remove the emoji from {where}: the files for agents carry none, and the pages for people take "
-                "theirs from settings.docs.emoji in handbook.toml.")
+                "theirs from settings.docs.emoji in handbook.toml; with emoji_style guided, an emoji may lead a "
+                "list item or stand in a table cell, and one in a code span is text.")
+        guided = self.setting("docs", "emoji_style", "none") == "guided"
+
+        def running(text):
+            """The lines with an emoji in running text: not in code, and under guided not the emoji that
+            leads a list item or fills a table cell, which the pages for people keep and the files for
+            agents drop."""
+            return emoji_lines(text, decorated=guided)
 
         def report(where, texts, why=""):
-            if any(EMOJI.search(text) for text in texts):
+            if any(running(text) for text in texts):
                 f.error(where, "holds an emoji, which the files for agents never carry", hint.format(where=where))
-            elif EMOJI.search(why):
+            elif running(why):
                 f.warning(where, "holds an emoji in its Why section, running text of the pages for people",
                           hint.format(where=where))
 
@@ -1503,6 +1663,8 @@ class Handbook:
         for family, value in self.profile.get("areas", {}).items():
             report(f"handbook.toml: areas.{family}", list(value.get("title", {}).values()) if isinstance(value, dict)
                    else [])
+        for key, (_, text) in self.pages.items():
+            report(f"pages/{key}.md", [text])
         own = self.dir / "locales"
         for path in sorted(own.glob("*.toml")) if own.is_dir() else []:
             try:
@@ -1586,10 +1748,12 @@ class Handbook:
         return self._localised[rule.id]
 
     def area_title(self, area):
-        titles = self.catalog.get("areas", {}).get(area, {}).get("title") or self.own_area_titles.get(area, {})
+        """The title of an area in the handbook's language: the organisation's, else the catalogue's."""
+        own, catalogue = self.own_area_titles.get(area, {}), self.catalog.get("areas", {}).get(area, {}).get("title", {})
         for lang in candidates(self.profile["standard"]["language"]):
-            if lang in titles:
-                return titles[lang]
+            for titles in (own, catalogue):
+                if lang in titles:
+                    return titles[lang]
         return self.text("own_area") if area == "own" else area.replace("-", " ").capitalize()
 
     def scope_text(self, scope):
@@ -1618,6 +1782,8 @@ class Handbook:
         text = "\n\n".join([f"<!-- {header} -->", *blocks])
         if audience == "agents" and self.setting("agents", "local_links", "keep") == "text":
             text = local_links_as_text(text)
+        if audience == "agents":
+            text = without_decoration(text)
         text = "\n".join(line.rstrip() for line in text.split("\n"))
         return re.sub(r"\n{3,}", "\n\n", text).strip("\n") + "\n"
 
@@ -1663,6 +1829,8 @@ class Handbook:
             f"# {t('handbook', organisation=self.organisation)}",
             t("handbook_intro" if full else "handbook_intro_short", deviations=f"{base}docs/deviations.md"),
         ]
+        if self.pages:
+            blocks.append(t("handbook_pages", pages=", ".join(f"`{base}agents/{key}.md`" for key in self.pages)))
         core = [rule for rule in rules if rule.meta.get("core")] if full else []
         if core:
             blocks.append(f"## {t('core_rules')}")
@@ -1677,13 +1845,10 @@ class Handbook:
             mark = f", {t('explained_mark', scope=scopes)}" if scopes else ""
             return f"- **{rule.id}** ({rule.level}{mark}): {self.localised(rule)[2]}"
 
-        for area in self.area_keys(others):
+        for area in self.area_keys(others):  # two lines per area besides its rules: heading and blank line
             lines = [line(rule) for rule in others if rule.area == area]
-            blocks += [
-                f"### {self.area_title(area)}",
-                t("full_text", path=f"{base}agents/{area}.md"),
-                "\n".join(lines),
-            ]
+            blocks += [f"### {self.area_title(area)} ({t('full_text', path=f'{base}agents/{area}.md')})",
+                       "\n".join(lines)]
         return self.document(blocks, "agents")
 
     def render_deviations(self):
@@ -1731,6 +1896,31 @@ class Handbook:
             blocks.append(t("none"))
         return self.document(blocks, "docs")
 
+    def render_overview(self, rules):
+        """docs/handbook.md, the overview for people: the areas with their rules, the deviations, the own
+        pages and, with emoji_style guided, the legend of the emojis."""
+        t, organisation = self.text, self.organisation
+        blocks = [f"# {self.emoji('handbook')}{t('handbook', organisation=organisation)}", t("overview_intro")]
+        areas = [f"- [{self.area_title(area)}]({area}.md): "
+                 + t("overview_rules", count=sum(1 for rule in rules if rule.area == area))
+                 for area in self.area_keys(rules)]
+        areas.append(f"- [{t('deviations', organisation=organisation)}](deviations.md)")
+        blocks += [f"## {t('overview_areas')}", "\n".join(areas)]
+        if self.pages:
+            blocks += [f"## {t('overview_pages')}",
+                       "\n".join(f"- [{title}]({key}.md)" for key, (title, _) in self.pages.items())]
+        legend = self.setting("docs", "emoji", {})
+        if self.setting("docs", "emoji_style", "none") == "guided" and legend:
+            titles = {rule.id: f"{rule.id}: {self.localised(rule)[1]}" for rule in rules}
+            names = {"handbook": t("handbook", organisation=organisation),
+                     "deviations": t("deviations", organisation=organisation), "exceptions": t("exceptions"),
+                     "explanations": t("explanations")}
+            rows = [[emoji, names.get(key) or titles.get(key) or (key if key in ("MUST", "SHOULD", "MAY")
+                                                                    else self.area_title(key))]
+                    for key, emoji in legend.items()]
+            blocks += [f"## {t('overview_legend')}", table([t("overview_emoji"), t("overview_meaning")], rows)]
+        return self.document(blocks, "docs")
+
     def render_rules_json(self, rules):
         entries = []
         for rule in rules:
@@ -1765,6 +1955,7 @@ class Handbook:
             "standard": {"name": STANDARD, "version": self.catalogue_version},
             "language": self.profile["standard"]["language"],
             "packs": self.packs,
+            "parameters": self.parameter_table(),
             "rules": entries,
         }
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -1804,6 +1995,7 @@ class Handbook:
                 entry["replaces"] = meta["replaces"]
             if "run" in meta:
                 entry["run"] = f"kit/{component.id}/{meta['run']}"
+            entry.update({key: meta[key] for key in ("requirements", "network", "level") if key in meta})
             entries.append(entry)
         data = {
             "release": self.release,
@@ -1871,7 +2063,16 @@ class Handbook:
                     blocks += self.render_rule(rule, 2, folder)
                 files[f"{folder}/{area}.md"] = self.document(blocks, folder)
         files["docs/deviations.md"] = self.render_deviations()
+        files["docs/handbook.md"] = self.render_overview(rules)
+        for key, (_, text) in self.pages.items():
+            for folder in ("agents", "docs"):
+                files[f"{folder}/{key}.md"] = self.document([text], folder)
         files["rules.json"] = self.render_rules_json(rules)
+        for rel, text in files.items():  # whatever reached them, the files for agents carry no emoji
+            if rel.startswith("agents/") and emoji_lines(text):
+                self.findings.error(rel, "holds an emoji outside code, which the files for agents never carry",
+                                    "Remove the emoji from the own text that the line comes from (an own rule, "
+                                    "translation, page, amendment, explanation or label) in the handbook repository.")
         files.update(self.render_kit())
         files.update(self.render_tools())
         files.update(self.render_licences())
@@ -1963,7 +2164,11 @@ class ReleaseHandbook:
             return False
         self.components = [Component(entry["origin"], None, entry) for entry in kit["components"]]
         self._handbook_dir = kit["handbook_dir"]
+        self._parameters = rules.get("parameters", {})
         return True
+
+    def parameter_table(self):
+        return self._parameters
 
     def validate(self, name, data, where):
         return validate(self.schemas, self.registry, name, data, where, self.findings)
@@ -1990,6 +2195,14 @@ class ReleaseHandbook:
 
     def explanations_for(self, rule_id):
         return [e for e in self.deviations.get("explanation", []) if e["rule"] == rule_id]
+
+
+def order_matches(spec):
+    """Whether the order of a parameter, if it declares one, lists each of its enum values once."""
+    if "order" not in spec:
+        return True
+    order, allowed = spec["order"], spec.get("enum")
+    return allowed is not None and len(order) == len(allowed) and all(value in order for value in allowed)
 
 
 def version_tuple(version):
@@ -2127,12 +2340,17 @@ def compare_ids(hb, listing):
 # Auditing
 
 
-def parse_deviations(text, headings):
-    """Items '- ID: reason' under a deviations heading of AGENTS.md: ([line, id, reason], problems).
+def parse_deviations(text, headings, empty=()):
+    """Items '- ID: reason' under a deviations heading of AGENTS.md: ([line, id, reason], problems), with
+    problems as (line, level, label key, values) for say().
 
-    A reason continues on indented lines and, as in Markdown, on unindented lines right after it;
-    other text gives one problem per paragraph."""
+    An item may name several rules ('- ID, ID: reason', one entry each) and a key in parentheses after an
+    ID ('- AGT-4 (git_autonomy): …'), which is ignored with a note, as in older formats. A reason continues
+    on indented lines and, as in Markdown, on unindented lines right after it; a line that only says the
+    list is empty (one of empty, such as "None.") is ignored, and other text gives one problem per
+    paragraph."""
     items, problems, inside, level, after = [], [], False, 0, None  # after: "item", "text" or None
+    empty = {text.casefold() for text in empty}
     for number, (line, in_fence) in enumerate(fenced(text.split("\n")), 1):
         heading = HEADING.match(line) if not in_fence else None
         if heading:
@@ -2149,12 +2367,21 @@ def parse_deviations(text, headings):
             continue
         item = ITEM.match(line)
         if item:
-            items.append([number, item["id"], item["reason"].strip()])
+            for match in ITEM_ID.finditer(item["ids"]):
+                items.append([number, match["id"], item["reason"].strip()])
+                if match["key"] is not None:
+                    problems.append((number, "note", "agents_key_ignored", {"key": f"({match['key']})",
+                                                                            "rule": match["id"]}))
             after = "item"
         elif items and (line[:1] in (" ", "\t") or after == "item"):
             items[-1][2] = f"{items[-1][2]} {line.strip()}"
+            for entry in items[:-1]:  # an item that names several rules gives each the whole reason
+                if entry[0] == items[-1][0]:
+                    entry[2] = items[-1][2]
+        elif re.sub(r"^[-*]\s+", "", line.strip()).casefold() in empty:
+            continue
         elif after != "text":
-            problems.append((number, f"not a deviation item '- ID: reason': {line.strip()}"))
+            problems.append((number, "warning", "agents_not_an_item", {"line": line.strip()}))
             after = "text"
     return items, problems
 
@@ -2163,12 +2390,13 @@ def in_scope(scope, name):
     return scope == "*" or any(fnmatch.fnmatchcase(name, pattern) for pattern in scope)
 
 
-def audit(hb, repos, today, checks=True):
+def audit(hb, repos, today, checks=True, network=False):
     """Adds the audit findings to hb.findings and returns the conformance report as a dict; checks
-    False skips every check (audit --no-checks)."""
+    False skips every check (audit --no-checks), network True also runs the checks that need the
+    network (audit --network)."""
     with tempfile.TemporaryDirectory() as tmp:
         release = own_release(hb, tmp, repos) if checks and repos else (None, "--no-checks")
-        return audit_with(hb, repos, today, release)
+        return audit_with(hb, repos, today, (*release, network))
 
 
 def audit_with(hb, repos, today, checks):
@@ -2188,40 +2416,34 @@ def audit_with(hb, repos, today, checks):
         if rule and entry["revision"] < rule.revision:
             status = "outdated revision"
             f.items = [item for item in f.items if item.code != f"outdated:{index}"]
-            f.error(where, f"granted for revision {entry['revision']}, the rule is at revision "
-                    f"{rule.revision}: review it and record the new revision",
-                    f"Review the exception against revision {rule.revision} of {rule.id} and set "
-                    f"revision = {rule.revision} in exceptions.toml, or follow the rule.")
+            say(f, "error", where, "exception_outdated", granted=entry["revision"], current=rule.revision,
+                rule=rule.id)
         if as_date(entry["expires"]) < today:
             status = "expired"
-            f.error(where, f"expired on {entry['expires']}",
-                    f"Renew the exception of {entry['rule']} in exceptions.toml after a review (new granted "
-                    "and expires), or remove it once the rule is followed.")
+            say(f, "error", where, "exception_expired", date=entry["expires"], rule=entry["rule"])
         elif as_date(entry["granted"]) > today:
             status = "not yet granted"
-            f.warning(where, f"counts only from {entry['granted']}")
+            say(f, "warning", where, "exception_not_yet", date=entry["granted"])
         exceptions.append({**entry, "status": status})
     for entry in hb.deviations.get("explanation", []):
         explanations.append(dict(entry))
 
     report_repos = []
     headings = {REPOSITORY_HEADING.casefold(), hb.text("repository_deviations").casefold()}
+    empty = {english()("none"), hb.text("none")}  # "None." under the heading lists nothing
     for repo_dir in repos:
         repo = Path(repo_dir).resolve()
         declaration = read_declaration(repo, hb.schemas, hb.registry, f, repo.name)
         name = declaration["name"] if declaration else repo.name
         report_repos.append(audit_repository(hb, repo, name, declaration, headings, exceptions,
-                                             explanations, checks))
+                                             explanations, checks, empty))
 
     if repos and not isinstance(hb, ReleaseHandbook):  # a repository that audits itself sees only its own
         names = [entry["name"] for entry in report_repos]
         for kind, items in (("exception", exceptions), ("explanation", explanations)):
             for entry in items:
                 if not any(in_scope(entry["scope"], name) for name in names):
-                    f.warning(f"exceptions.toml: {kind} {entry['rule']}",
-                              "matches none of the audited repositories",
-                              f"Audit the repositories its scope names, or correct or remove the {kind} in "
-                              "exceptions.toml.")
+                    say(f, "warning", f"exceptions.toml: {kind} {entry['rule']}", "unmatched")
 
     components = [
         {"id": c.id, "kind": c.meta["kind"], "delivery": c.delivery, "licence": c.meta.get("licence"),
@@ -2256,8 +2478,7 @@ def read_declaration(repo, schemas, registry, findings, where, missing=None):
         if missing:
             findings.error(where, missing, hint)
         else:
-            findings.warning(where, f"has no {REPOSITORY_FILE}; the audit uses the folder name and "
-                             "counts every rule and kit component as applying", hint)
+            say(findings, "warning", where, "no_declaration", repository=where)
         return None
     data = read_toml(path, findings, f"{where}/{REPOSITORY_FILE}")
     if data is None or not validate(schemas, registry, "repository.schema.json", data,
@@ -2344,23 +2565,66 @@ def missing_licences(repo, releases):
     return [found[name] for name in sorted(found)]
 
 
+TOOL_FOLDERS = {".git", "node_modules", ".venv", "venv", ".direnv", ".claude", ".tox", ".nox", "__pycache__",
+                ".cache", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".ds-tools"}  # without Git: not own files
+
+
+def git_files(repo):
+    """The files of a Git working tree below repo that are tracked or untracked and not ignored
+    (.gitignore), relative to it, or None without Git. The repository's own configuration runs no
+    program: core.fsmonitor is turned off and no pager starts."""
+    environment = {key: os.environ[key] for key in (*CHECK_ENVIRONMENT, "PATH") if key in os.environ}
+    environment.update(GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
+    try:
+        done = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(repo), "ls-files", "-z", "-c", "-o",
+                               "--exclude-standard"], capture_output=True, timeout=GIT_SECONDS,
+                              stdin=subprocess.DEVNULL, env=environment)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0:
+        return None
+    return sorted({name for name in done.stdout.decode("utf-8", "replace").split("\0") if name})
+
+
+def repository_files(repo, skip=()):
+    """The repository's own files: with Git those that git ls-files lists (tracked, or untracked and not
+    ignored), without Git those outside the folders of TOOL_FOLDERS; never files in a LICENSES/ folder,
+    symbolic links, or files in the folders of skip (the resolved vendored releases)."""
+    repo, skip = Path(repo).resolve(), [Path(folder) for folder in skip]
+    listed = git_files(repo)
+    if listed is None:
+        listed = []
+        for root, folders, files in os.walk(repo):
+            here = Path(root)
+            folders[:] = sorted(d for d in folders if d not in TOOL_FOLDERS and not (here / d).is_symlink())
+            listed += [(here / name).relative_to(repo).as_posix() for name in sorted(files)]
+    found = []
+    for rel in listed:
+        parts = rel.split("/")
+        path = repo / rel
+        if "LICENSES" in parts[:-1] or ".git" in parts or path.is_symlink() or not path.is_file():
+            continue
+        resolved = path.resolve()
+        if resolved.is_relative_to(repo) and not any(resolved.is_relative_to(folder) for folder in skip):
+            found.append(path)
+    return found
+
+
 def licence_ids(repo, skip):
-    """SPDX identifiers the repository names: in its REUSE.toml files, .license files and file headers,
-    outside the folders in skip (the vendored releases)."""
+    """SPDX identifiers the repository names: in its REUSE.toml files, .license files and file headers of
+    its own files (repository_files), outside the folders in skip (the vendored releases)."""
     # REUSE-IgnoreStart
     found, header = set(), re.compile(r"SPDX-License-Identifier\s*[:=]\s*\"?([^\"\n]+)")
     # REUSE-IgnoreEnd
-    for root, folders, files in os.walk(repo):
-        folders[:] = [d for d in folders if d not in (".git", "node_modules", "LICENSES")
-                      and (Path(root) / d).resolve() not in skip]
-        for name in files:
-            try:
-                with open(Path(root) / name, "rb") as handle:
-                    head = handle.read(None if name == "REUSE.toml" or name.endswith(".license") else 4096)
-            except OSError:
-                continue
-            for match in header.finditer(head.decode("utf-8", "replace")):
-                found.update(re.findall(r"[A-Za-z0-9.+-]+", match[1].replace(" AND ", " ").replace(" OR ", " ")))
+    for path in repository_files(repo, skip):
+        name = path.name
+        try:
+            with open(path, "rb") as handle:
+                head = handle.read(None if name == "REUSE.toml" or name.endswith(".license") else 4096)
+        except OSError:
+            continue
+        for match in header.finditer(head.decode("utf-8", "replace")):
+            found.update(re.findall(r"[A-Za-z0-9.+-]+", match[1].replace(" AND ", " ").replace(" OR ", " ")))
     return found
 
 
@@ -2370,24 +2634,39 @@ def reuse_annotation_glob(pattern):
     return re.compile("".join(".*" if p == "**" else "[^/]*" if p == "*" else re.escape(p) for p in parts) + "$")
 
 
+def source_licences(repo, releases):
+    """Licence texts of the repository's own sources that its LICENSES/ lacks: for every licence that the
+    repository names (REUSE.toml, .license files, headers) and no vendored release ships, a file
+    <licence>.txt elsewhere in the repository, such as the licence of the fonts in src/fonts/OFL-1.1.txt
+    of a brand. [(text, None)], the first in path order for each name."""
+    skip = {release.resolve() for release in releases}
+    shipped = {path.name for release in releases for path in (release / "LICENSES").glob("*.txt")}
+    wanted = {f"{licence}.txt" for licence in licence_ids(repo, skip)} - shipped
+    wanted = {name for name in wanted if not ((repo / "LICENSES" / name).exists()
+                                              or (repo / "LICENSES" / name).is_symlink())}
+    found = {}
+    if not wanted:
+        return []
+    for path in repository_files(repo, skip):
+        if path.name in wanted:
+            found.setdefault(path.name, path)
+    return [(found[name], None) for name in sorted(found)]
+
+
 def audit_licences(f, repo, name, base):
     """Licence texts and root REUSE.toml of a repository with a vendored release (releases.md of common)."""
     releases = vendored_releases(repo, base)
-    for text, release in missing_licences(repo, releases):
-        folder = release.relative_to(repo).as_posix()
-        f.warning(f"{name}/LICENSES/{text.name}", f"is missing: REUSE reads licence texts only from the "
-                  f"repository's LICENSES/, so copy it from {folder}/LICENSES/ (handbook.py apply does)",
-                  f"Run handbook.py apply {name}, which copies missing licence texts into LICENSES/.")
+    for text, release in missing_licences(repo, releases) + source_licences(repo, releases):
+        folder = (release or text.parent).relative_to(repo).as_posix()
+        say(f, "warning", f"{name}/LICENSES/{text.name}", "licence_missing" if release else "licence_in_sources",
+            folder=f"{folder}/LICENSES" if release else folder, repository=name)
     shipped = {path.stem for release in releases for path in (release / "LICENSES").glob("*.txt")}
     present = sorted(path for path in (repo / "LICENSES").glob("*.txt") if path.stem not in shipped)
     if present:
         used = licence_ids(repo, {release.resolve() for release in releases})
         for path in present:
             if path.stem not in used:
-                f.warning(f"{name}/LICENSES/{path.name}", "is not a licence of a vendored release and nothing "
-                          "else in the repository names it, so reuse lint reports it as unused; remove it "
-                          "if a licence change of the handbook left it behind",
-                          f"Delete {name}/LICENSES/{path.name} if no file of the repository uses that licence.")
+                say(f, "warning", f"{name}/LICENSES/{path.name}", "licence_unused", file=f"{name}/LICENSES/{path.name}")
     try:
         reuse = tomllib.loads((repo / "REUSE.toml").read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
@@ -2399,14 +2678,11 @@ def audit_licences(f, repo, name, base):
         paths = [paths] if isinstance(paths, str) else paths
         if precedence in ("aggregate", "override") and any(
                 isinstance(p, str) and reuse_annotation_glob(p).match(probe) for p in paths):
-            f.warning(f"{name}/REUSE.toml", f"an annotation with precedence '{precedence}' covers {base}; "
-                      "the vendored release's own REUSE.toml then no longer decides alone, so leave the "
-                      "folder out or use 'closest'",
-                      f'Set precedence = "closest" in that annotation of {name}/REUSE.toml, or change its '
-                      f"path so that it leaves {base} out.")
+            say(f, "warning", f"{name}/REUSE.toml", "reuse_precedence", precedence=precedence, base=base,
+                repository=name)
 
 
-def audit_repository(hb, repo, name, declaration, headings, exceptions, explanations, checks):
+def audit_repository(hb, repo, name, declaration, headings, exceptions, explanations, checks, empty=()):
     f = hb.findings
     outside = [rule.id for rule in hb.handbook_rules() if not applies(rule.meta["applies_to"], declaration)]
     result = {
@@ -2418,31 +2694,28 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
         "deviations": [],
         "explanations": [e["rule"] for e in explanations if in_scope(e["scope"], name) and e["rule"] not in outside],
         "exceptions": [e["rule"] for e in exceptions if in_scope(e["scope"], name) and e["rule"] not in outside],
+        "params": [],
         "kit": [],
         "checks": [],
     }
     agents, items = repo / "AGENTS.md", []
     if agents.is_file():
-        items, problems = parse_deviations(agents.read_text(encoding="utf-8"), headings)
-        for number, message in problems:
-            f.warning(f"{name}/AGENTS.md:{number}", message,
-                      "Write each deviation as '- ID: reason' under the heading, and move other text out of "
-                      "that section.")
+        items, problems = parse_deviations(agents.read_text(encoding="utf-8"), headings, empty)
+        for number, level, key, values in problems:
+            say(f, level, f"{name}/AGENTS.md:{number}", key, **values)
     else:
-        f.warning(name, "has no AGENTS.md", f"Add {name}/AGENTS.md that starts with an instruction to read "
-                  ".agents/handbook.md (handbook.py init-repository writes one).")
+        say(f, "warning", name, "no_agents", repository=name)
     for number, rule_id, reason in items:
         where = f"{name}/AGENTS.md:{number}"
         rule = hb.rules.get(rule_id)
         entry = {"rule": rule_id, "level": rule.level if rule else None, "reason": reason}
+        values = {"rule": rule_id, "repository": name}
         if rule is None or not hb.in_handbook(rule):
-            f.error(where, f"{rule_id} is not a rule of the handbook",
-                    f"Correct the rule ID {rule_id} in {name}/AGENTS.md, or remove the line.")
+            say(f, "error", where, "unknown_rule", **values)
             entry["status"] = "unknown rule"
         elif rule_id in outside:
-            f.warning(where, f"{rule_id} does not apply to this repository ({', '.join(declaration['kind'])}, "
-                      f"{declaration['visibility']}); it needs no deviation",
-                      f"Remove the line of {rule_id} from {name}/AGENTS.md.")
+            say(f, "warning", where, "rule_does_not_apply", kinds=", ".join(declaration["kind"]),
+                visibility=declaration["visibility"], **values)
             entry["status"] = "does not apply"
         elif rule.level == "MUST":
             covering = [
@@ -2452,51 +2725,45 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
             if covering:
                 entry["status"] = f"exception until {covering[0]['expires']}"
             else:
-                f.error(where, f"{rule_id} is a MUST rule; deviating needs a valid exception for "
-                        f"{name} in the handbook's exceptions.toml",
-                        f"Register an [[exception]] of {rule_id} whose scope covers {name} in the handbook's "
-                        f"exceptions.toml, or follow the rule and remove the line from {name}/AGENTS.md.")
+                say(f, "error", where, "must_without_exception", **values)
                 entry["status"] = "no valid exception"
         elif rule.level == "MAY":
-            f.warning(where, f"{rule_id} is a MAY rule; deviating from it needs no explanation",
-                      f"Remove the line of {rule_id} from {name}/AGENTS.md.")
+            say(f, "warning", where, "may_rule", **values)
             entry["status"] = "not needed"
         else:
             entry["status"] = "explained"
             if "must_from" in rule.meta:
-                f.warning(where, f"{rule_id} becomes a MUST rule in version {rule.meta['must_from']}; then an "
-                          "explanation is no longer enough",
-                          f"Follow {rule_id} in {name} before the handbook updates to that version, or ask for "
-                          "an [[exception]] in the handbook's exceptions.toml.")
+                say(f, "warning", where, "becomes_must", version=rule.meta["must_from"], **values)
         if not is_sentence(reason):
-            f.error(where, f"the reason for {rule_id} must be at least one full sentence",
-                    SENTENCE_HINT.format(file=f"{name}/AGENTS.md", field=f"reason after '{rule_id}:'"))
+            say(f, "error", where, "reason_too_short", **values)
             entry["status"] = "reason too short"
         result["deviations"].append(entry)
 
+    # Deviations that count: items of AGENTS.md that are explained or covered by a valid exception, the
+    # organisation's explanations and its valid exceptions for this repository; an expired exception or a
+    # reason that is too short does not let check findings or a looser parameter pass.
+    deviating = ({entry["rule"] for entry in result["deviations"]
+                  if entry["status"] == "explained" or entry["status"].startswith("exception until")}
+                 | set(result["explanations"])
+                 | {e["rule"] for e in exceptions if in_scope(e["scope"], name) and e["status"] == "valid"})
+    audit_params(hb, name, declaration, deviating, set(outside), result)
     # The checks of the auditor's own release, whatever the repository vendors.
-    deviating = {item[1] for item in items} | set(result["explanations"]) | set(result["exceptions"])
     run_checks(hb, checks, repo, name, declaration, result, deviating | set(outside))
     base = hb.handbook_dir()
     if declaration and declaration.get("handbook_dir", DEFAULT_HANDBOOK_DIR) != base:
         declared = declaration.get("handbook_dir", DEFAULT_HANDBOOK_DIR)
-        default = "" if "handbook_dir" in declaration else " (the default)"
-        f.error(f"{name}/{REPOSITORY_FILE}", f"handbook_dir is {declared}{default}, but the handbook's is "
-                f"{base}; the generated files name the handbook's folder, so both must match",
-                f'Set handbook_dir = "{base}" in {name}/{REPOSITORY_FILE} and vendor the handbook there, or '
-                "change the parameter handbook_dir in handbook.toml for every repository.")
+        say(f, "error", f"{name}/{REPOSITORY_FILE}", "handbook_dir" if "handbook_dir" in declaration
+            else "handbook_dir_default", declared=declared, base=base, repository=name)
         base = declared
     explained = "AGT-3" in {item[1] for item in items} or "AGT-3" in result["explanations"] or "AGT-3" in outside
     manifest = repo / base / oc_release.MANIFEST
     if not manifest.is_file():
         if not explained:
-            f.error(name, f"pins no handbook release: {base}{oc_release.MANIFEST} is missing",
-                    f"Vendor the handbook release into {name}/{base} (vendir sync), or explain AGT-3 in "
-                    f"{name}/AGENTS.md.")
+            say(f, "error", name, "no_release", base=base, repository=name)
         return result
     problems = oc_release.verify(repo / base)
     for problem in problems:
-        f.error(f"{name}/{base}", problem, VENDOR_HINT.format(folder=f"{name}/{base}"))
+        say(f, "error", f"{name}/{base}", "release_problem", problem=problem, folder=f"{name}/{base}")
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
     try:
@@ -2507,13 +2774,50 @@ def audit_repository(hb, repo, name, declaration, headings, exceptions, explanat
         return result
     result["handbook"] = {"name": data.get("name"), "version": data.get("version"), "verified": not problems}
     if data.get("name") != hb.release["name"]:
-        f.error(name, f"pins {data.get('name')}, not {hb.release['name']}",
-                f"Vendor the release {hb.release['name']} into {name}/{base} instead.")
+        say(f, "error", name, "foreign_release", pinned=data.get("name"), release=hb.release["name"],
+            repository=name, base=base)
     elif data.get("version") != hb.release["version"]:
-        f.warning(name, f"pins version {data.get('version')}, the profile is at {hb.release['version']}",
-                  f"Update the vendored handbook in {name} to {hb.release['version']} once it is released "
-                  "(the ref in vendir.yml, then vendir sync and handbook.py apply).")
+        say(f, "warning", name, "other_version", pinned=data.get("version"), version=hb.release["version"],
+            repository=name)
     return result
+
+
+def audit_params(hb, name, declaration, deviating, outside, result):
+    """The parameters a repository sets in its declaration (decision 0027 of the project): a value at
+    least as strict as the handbook's, by the order its rules declare, needs no deviation; a looser or
+    other value is a deviation from every rule that uses the parameter and applies to the repository."""
+    f, table, where = hb.findings, hb.parameter_table(), f"{name}/{REPOSITORY_FILE}"
+    for param, value in sorted((declaration or {}).get("params", {}).items()):
+        spec = table.get(param)
+        values = {"param": param, "value": value, "repository": name}
+        entry = {"name": param, "value": value, "handbook": spec["value"] if spec else None}
+        result["params"].append(entry)
+        if spec is None:
+            say(f, "error", where, "param_unknown", **values)
+            entry["status"] = "unknown"
+            continue
+        values["handbook"] = spec["value"]
+        if "enum" in spec and value not in spec["enum"]:
+            say(f, "error", where, "param_not_allowed", allowed=", ".join(map(str, spec["enum"])), **values)
+            entry["status"] = "not allowed"
+            continue
+        rules = [rule for rule in spec["rules"] if rule not in outside]
+        order = spec.get("order")
+        if value == spec["value"]:
+            entry["status"] = "same"
+            say(f, "note", where, "param_same", **values)
+        elif order and order.index(value) > order.index(spec["value"]):
+            entry["status"] = "stricter"
+            say(f, "note", where, "param_stricter", **values)
+        elif not rules:
+            entry["status"] = "does not apply"
+            say(f, "warning", where, "param_not_applying", **values)
+        else:
+            missing = [rule for rule in rules if rule not in deviating]
+            entry["status"] = "deviation" if not missing else "no deviation recorded"
+            if missing:
+                say(f, "error", where, "param_looser" if order else "param_other", rules=", ".join(missing),
+                    **values)
 
 
 def audit_kit(hb, repo, name, declaration, base, result):
@@ -2522,8 +2826,7 @@ def audit_kit(hb, repo, name, declaration, base, result):
     deselected = set((declaration or {}).get("kit", {}).get("deselect", []))
     components = hb.kit_components()
     for cid in sorted(deselected - {c.id for c in components}):
-        f.warning(f"{name}/{REPOSITORY_FILE}", f"kit.deselect: {cid} is not a component of the handbook",
-                  f"Remove {cid} from kit.deselect in {name}/{REPOSITORY_FILE}.")
+        say(f, "warning", f"{name}/{REPOSITORY_FILE}", "deselect_unknown", component=cid, repository=name)
     for component in components:
         if component.id in deselected or not applies(component.meta["applies_to"], declaration):
             continue
@@ -2532,31 +2835,24 @@ def audit_kit(hb, repo, name, declaration, base, result):
             continue
         for source, path in hb.targets(component):
             problem = target_problem(repo, path, base)
+            values = {"component": component.id, "repository": name, "path": f"{name}/{path}",
+                      "target": f"{base}{source}"}
             if path is None or problem:
                 if path is not None:
-                    f.error(f"{name}/{path}", f"the target of the kit component {component.id} {problem}",
-                            f"Remove or move what lies at {name}/{path}, or add {component.id} to kit.deselect "
-                            f"in {name}/{REPOSITORY_FILE}.")
+                    say(f, "error", f"{name}/{path}", "target_unsafe", problem=problem, **values)
                 continue
             state = link_state(repo / path, repo / base / source)
             result["kit"].append({"component": component.id, "path": path, "status": state})
             where = f"{name}/{path}"
             if state == "missing":
-                f.warning(where, f"the link to the kit component {component.id} is missing; run handbook.py apply",
-                          f"Run handbook.py apply {name}.")
+                say(f, "warning", where, "link_missing", **values)
             elif state == "broken":
-                f.error(where, f"the link to the kit component {component.id} is broken: {base}{source} "
-                        "is missing", f"Vendor the handbook release into {name}/{base} again (vendir sync).")
+                say(f, "error", where, "link_broken", base=base, **values)
             elif state == "not a link" and link_as_text(repo / path, os.path.relpath(
                     repo / base / source, (repo / path).parent.resolve())):
-                f.warning(where, f"is a text file that holds the link to {base}{source}: Git checked the "
-                          "symbolic link out as a file",
-                          SYMLINK_HINT.format(path=where, cid=component.id, declaration=f"{name}/{REPOSITORY_FILE}"))
+                say(f, "warning", where, "link_as_text", **values)
             elif state != "ok":
-                f.warning(where, f"{state} to {base}{source}; link it with handbook.py apply, or deselect "
-                          f"{component.id} in {REPOSITORY_FILE}",
-                          f"Remove {where} and run handbook.py apply, or add {component.id} to kit.deselect "
-                          f"in {name}/{REPOSITORY_FILE}.")
+                say(f, "warning", where, "link_other", state=state, **values)
     audit_stale_links(f, repo, name, base, {path for c in components for _, path in hb.targets(c) if path})
 
 
@@ -2581,8 +2877,7 @@ def own_release(hb, tmp, repos):
         hb.write(folder)
         return folder.resolve(), None
     except Exception as error:  # noqa: BLE001 - reported as one finding, the audit goes on
-        saved.error("kit", f"no check ran: the handbook release could not be built: {type(error).__name__}: "
-                    f"{error}", "Run handbook.py check on the profile, fix its errors and audit again.")
+        say(saved, "error", "kit", "release_not_built", error=f"{type(error).__name__}: {error}")
         return None, "the handbook release could not be built"
     finally:
         hb.findings = saved
@@ -2597,17 +2892,18 @@ def check_components(hb, release):
             return [c for c in kit["components"] if c.get("kind") == "check"]
         except (OSError, ValueError, KeyError, TypeError):
             return []
-    return [{"id": c.id, "applies_to": c.meta["applies_to"], "implements": c.meta.get("implements", [])}
+    return [{"id": c.id, "applies_to": c.meta["applies_to"], "implements": c.meta.get("implements", []),
+             **({"network": True} if c.meta.get("network") else {})}
             for c in hb.kit_components() if c.meta["kind"] == "check"]
 
 
 def run_checks(hb, checks, repo, name, declaration, result, deviating):
     """Runs the checks of the auditor's own release that apply to the repository (spec/kit.md) and
-    adds their findings; checks is (release, reason why none runs). The repository only chooses which
-    checks apply (its kinds, visibility and kit.deselect); it never provides code, and the options
-    come from the handbook. Every check of the handbook appears in the report, a skipped one with
-    its reason."""
-    release, reason = checks
+    adds their findings; checks is (release, reason why none runs, whether checks that need the network
+    run). The repository only chooses which checks apply (its kinds, visibility and kit.deselect); it
+    never provides code, and the options come from the handbook. Every check of the handbook appears in
+    the report, a skipped one with its reason."""
+    release, reason, network = checks
     deselected = set((declaration or {}).get("kit", {}).get("deselect", []))
     for component in check_components(hb, release if reason is None else None):
         implements = component.get("implements", [])
@@ -2615,11 +2911,12 @@ def run_checks(hb, checks, repo, name, declaration, result, deviating):
                "does not apply to the repository" if not applies(component["applies_to"], declaration) else
                reason if reason is not None else
                "the repository deviates from every rule it checks" if implements and set(implements) <= deviating
+               else "needs the network; audit --network runs it" if component.get("network") and not network
                else None)
         if why:
             result["checks"].append({"component": component["id"], "status": "skipped", "reason": why})
         else:
-            result["checks"].append(run_check(hb.findings, release, repo, name, component))
+            result["checks"].append(run_check(hb, release, repo, name, component, deviating))
 
 
 def search_path(repo):
@@ -2644,28 +2941,31 @@ def end_group(process):
         pass
 
 
-def run_check(f, release, repo, name, component):
+def run_check(hb, release, repo, name, component, deviating=frozenset()):
     """Runs one check of the auditor's release on a repository, which is read-only input, and merges
-    its findings; a check that fails to run or misbehaves becomes one error. Returns the entry of the
+    its findings; a check that fails to run or misbehaves becomes one error. A finding that names a rule
+    the repository deviates from becomes a note, and an error becomes a warning unless the rule it is
+    about is a MUST rule or the component says level = "error" (spec/kit.md). Returns the entry of the
     conformance report."""
+    f = hb.findings
     cid, run = component["id"], component.get("run", "")
     path = (release / run).resolve() if safe_path(run) else None
     python = run.endswith(".py")
-    hint = (f"Run the check by hand ({'python3 ' if python else ''}kit/{cid}/{posixpath.basename(run)} "
-            f"<repository>, in the handbook release) and fix kit/{cid}/ in the handbook repository, or add "
-            f"{cid} to kit.deselect in {name}/{REPOSITORY_FILE}.")
+    values = {"check": cid, "repository": name, "run": f"{'python3 ' if python else ''}kit/{cid}/"
+              f"{posixpath.basename(run)}"}
     entry = {"component": cid, "status": "could not run"}
 
-    def failed(message, stderr=b""):
+    def failed(key, stderr=b"", **more):
         tail = stderr.decode("utf-8", "replace").strip().splitlines()[-1:] if stderr else []
-        f.error(name, f"check {cid} {message}" + (f": {tail[0][:200]}" if tail else ""), hint)
+        say(f, "error", name, key, detail=f": {tail[0][:200]}" if tail else "", **values, **more)
         return entry
 
     if path is None or not path.is_relative_to(release) or not path.is_file():
-        return failed(f"could not run: {run} is not a file of the handbook release")
+        return failed("check_not_a_file", file=run)
     # Isolated (-I): neither the repository, the folder of the check nor the user's modules come first;
     # -X utf8 because -I ignores PYTHONUTF8.
-    command = [sys.executable, "-I", "-B", "-X", "utf8", str(path)] if python else [str(path)]
+    isolated = [sys.executable, "-I", "-B", "-X", "utf8"]
+    command = [*isolated, str(path)] if python else [str(path)]
     command += [str(repo), "--options", json.dumps(component.get("options", {}), sort_keys=True)]
     environment = {key: os.environ[key] for key in CHECK_ENVIRONMENT if key in os.environ}
     environment.update(PATH=search_path(repo), PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
@@ -2673,11 +2973,17 @@ def run_check(f, release, repo, name, component):
     if os.name == "nt":  # the working directory is no place to look for commands
         environment["NoDefaultCurrentDirectoryInExePath"] = "1"
         group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    if component.get("requirements"):
+        missing = missing_requirements(isolated, component["requirements"], release, environment)
+        if missing is None:
+            return failed("check_requirements_unknown")
+        if missing:
+            return failed("check_requirements", missing=", ".join(missing))
     try:
         process = subprocess.Popen(command, cwd=repo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, env=environment, **group)
     except OSError as error:
-        return failed(f"could not run: it cannot be started: {error.strerror or error}")
+        return failed("check_cannot_start", error=error.strerror or str(error))
     streams = {"out": bytearray(), "err": bytearray()}
     too_long = threading.Event()
 
@@ -2707,9 +3013,9 @@ def run_check(f, release, repo, name, component):
         reader.join(timeout=5)
     stdout, stderr = bytes(streams["out"]), bytes(streams["err"])
     if timed_out:
-        return failed(f"could not run: it did not finish within {CHECK_SECONDS} seconds")
+        return failed("check_timeout", seconds=CHECK_SECONDS)
     if too_long.is_set():
-        return failed(f"misbehaved: it printed more than {CHECK_OUTPUT // (1 << 20)} MiB", stderr)
+        return failed("check_too_much", stderr, mib=CHECK_OUTPUT // (1 << 20))
     try:
         data = json.loads(stdout.decode("utf-8"))
         schemas, registry = load_schemas(TOOL_ROOT)
@@ -2719,24 +3025,84 @@ def run_check(f, release, repo, name, component):
         valid = False
     if not valid:
         if code == 2:
-            return failed("could not run (exit code 2)", stderr)
-        return failed(f"misbehaved: it printed no valid findings object (exit code {code})", stderr)
+            return failed("check_exit_2", stderr)
+        return failed("check_invalid", stderr, code=code)
+    implements = component.get("implements", [])
     wrong = [f"{key} is {data[key]!r}, not {want!r}" for key, want in
              (("tool", cid), ("command", "check"), ("target", str(repo))) if data[key] != want]
+    wrong += [f"a finding names the rule {rule!r}, which it does not implement" for rule in
+              sorted({item["rule"] for item in data["findings"] if "rule" in item} - set(implements))]
     if wrong:
-        return failed(f"misbehaved: {'; '.join(wrong)}", stderr)
+        return failed("check_wrong", stderr, details="; ".join(wrong))
+    errors = False
     for item in data["findings"]:
-        inner = item["where"].strip("/")
-        f.add(item["level"], f"{name}/{inner}" if inner not in ("", ".") else name, f"check {cid}: {item['message']}",
-              item.get("hint") or (f"See the check {cid} in kit/{cid}/ of the handbook release for what it expects."
-                                   if item["level"] == "error" else None))
-    errors = any(item["level"] == "error" for item in data["findings"])
+        inner, rule = item["where"].strip("/"), item.get("rule")
+        where = f"{name}/{inner}" if inner not in ("", ".") else name
+        level = item["level"]
+        if rule in deviating:
+            level = "note"
+        elif level == "error" and not error_allowed(hb, component, [rule] if rule else implements):
+            level = "warning"
+        errors |= level == "error"
+        key = "check_finding_deviating" if rule in deviating else "check_finding_rule" if rule else "check_finding"
+        hint = item.get("hint")
+        if hint or level != "error":
+            f.add(level, where, english()(f"audit_{key}", message=item["message"], rule=rule, **values), hint,
+                  label=(key, {"message": item["message"], "rule": rule, **values}))
+        else:
+            say(f, level, where, key, message=item["message"], rule=rule, **values)
     if code == 2:
-        return failed("could not run (exit code 2)", stderr)
+        return failed("check_exit_2", stderr)
     if code not in (0, 1) or (code == 1) != (not data["ok"]):
-        return failed(f"misbehaved: exit code {code} with ok = {str(data['ok']).lower()}", stderr)
+        return failed("check_exit_mismatch", stderr, code=code, ok=str(data["ok"]).lower())
     entry["status"] = "failed" if errors else "passed"
     return entry
+
+
+def error_allowed(hb, component, rules):
+    """Whether a check may report an error about rules: when one of them is a MUST rule, or the component
+    says level = "error"; level = "warning" never allows one. A check that implements no rule keeps its
+    errors."""
+    level = component.get("level")
+    if level:
+        return level == "error"
+    if not rules:
+        return True
+    return any(hb.rules[rule].level == "MUST" for rule in rules if rule in hb.rules)
+
+
+REQUIREMENT = re.compile(r"^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:>=\s*(?P<least>[0-9]+(?:\.[0-9]+)*))?\s*$")
+# Runs in the interpreter of the checks, isolated like them: which requirements it lacks, as JSON.
+REQUIREMENTS_PROBE = """import importlib.metadata as metadata, json, re, sys
+def release(version):
+    match = re.match(r"[0-9]+(?:[.][0-9]+)*", version)
+    return [int(part) for part in match[0].split(".")] if match else []
+missing = []
+for name, least in json.loads(sys.argv[1]):
+    try:
+        have = metadata.version(name)
+    except metadata.PackageNotFoundError:
+        missing.append(name + (">=" + least if least else ""))
+        continue
+    if least and release(have) < release(least):
+        missing.append(name + ">=" + least + " (" + have + " is installed)")
+print(json.dumps(missing))
+"""
+
+
+def missing_requirements(isolated, requirements, release, environment):
+    """The requirements of a Python check that the auditor's isolated interpreter lacks, or None if that
+    cannot be found out. The probe is the auditor's own code and runs in its own release folder."""
+    wanted = [[m["name"], m["least"]] for m in map(REQUIREMENT.match, requirements) if m]
+    try:
+        done = subprocess.run([*isolated, "-c", REQUIREMENTS_PROBE, json.dumps(wanted)], cwd=release,
+                              stdin=subprocess.DEVNULL, capture_output=True, env=environment, timeout=CHECK_SECONDS)
+        missing = json.loads(done.stdout.decode("utf-8")) if done.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+    return missing if isinstance(missing, list) else None
+
+
 
 
 def audit_scaffold(f, repo, name, component, targets, base, result):
@@ -2751,8 +3117,7 @@ def audit_scaffold(f, repo, name, component, targets, base, result):
         result["kit"].append({"component": component.id, "path": path,
                               "status": "scaffold changed" if changed else "scaffold"})
         if changed:
-            f.note(f"{name}/{path}", f"differs from the original of the kit component {component.id} in "
-                   f"{base}{source}; the copy belongs to the repository, so compare it when the release changes")
+            say(f, "note", f"{name}/{path}", "scaffold_changed", component=component.id, target=f"{base}{source}")
 
 
 def audit_stale_links(f, repo, name, base, targets):
@@ -2770,10 +3135,8 @@ def audit_stale_links(f, repo, name, base, targets):
             target = os.path.normpath(path.parent / os.readlink(path))
             if rel in targets or path.exists() or not (target == release or target.startswith(release + os.sep)):
                 continue
-            f.warning(f"{name}/{rel}", f"links to {Path(target).relative_to(repo).as_posix()}, which the vendored "
-                      "handbook release no longer ships",
-                      f"Remove {name}/{rel}: the kit component it belonged to is no longer part of the handbook "
-                      "(see the CHANGELOG of the handbook release).")
+            say(f, "warning", f"{name}/{rel}", "link_stale", target=Path(target).relative_to(repo).as_posix(),
+                path=f"{name}/{rel}")
 
 
 def apply(repo, check, out):
@@ -2884,8 +3247,12 @@ def apply(repo, check, out):
             except OSError as error:
                 problem(path, f"cannot be written: {error.strerror or error}", write_hint)
     unsafe = licences_problem(repo)
-    for text, origin in missing_licences(repo, vendored_releases(repo, base)) if not unsafe else []:
-        rel, of = f"LICENSES/{text.name}", f" (licence text of {origin.relative_to(repo).as_posix()}/)"
+    releases = vendored_releases(repo, base)
+    # The licence texts of the vendored releases, and those of the repository's own sources that it names
+    # but keeps elsewhere, such as src/fonts/OFL-1.1.txt of a brand.
+    for text, origin in (missing_licences(repo, releases) + source_licences(repo, releases)) if not unsafe else []:
+        rel = f"LICENSES/{text.name}"
+        of = f" (licence text of {(origin or text.parent).relative_to(repo).as_posix()}/)"
         if check:
             note("would copy", rel, of)
             continue
@@ -2928,9 +3295,16 @@ def status_text(t, status):
     return t(key) if key in t.base else status
 
 
-def render_report(report, t):
-    """The conformance report in Markdown, with the labels of the handbook's language (t, a Locale)."""
+def render_report(report, t, findings=None):
+    """The conformance report in Markdown, with the labels of the handbook's language (t, a Locale);
+    findings, the Finding items of the audit, give its findings and hints in that language too."""
     s, none, nothing = report["summary"], t("none"), t("report_nothing")
+    if findings is None:
+        rows = [[t(f"level_{i['level']}"), i["where"], i["message"], i.get("hint", "")] for i in report["findings"]]
+    else:
+        rows = [[t(f"level_{item.level}"), item.where, *localised_finding(item, t)]
+                for item in findings if item.level in ("error", "warning")]
+        rows = [[*row[:3], row[3] or ""] for row in rows]
     blocks = [
         f"# {t('report_title', organisation=report['organisation'])}",
         "\n".join([
@@ -2941,9 +3315,8 @@ def render_report(report, t):
             f"- {t('report_result', errors=s['errors'], warnings=s['warnings'])}",
         ]),
         f"## {t('report_findings')}",
-        table([t("report_level"), t("report_where"), t("report_finding")],
-              [[t(f"level_{i['level']}"), i["where"], i["message"]] for i in report["findings"]])
-        if report["findings"] else none,
+        table([t("report_level"), t("report_where"), t("report_finding"), t("report_hint")], rows)
+        if rows else none,
         f"## {t('exceptions')}",
         table(
             [t("report_rule"), t("report_revision"), t("scope"), t("granted"), t("expires"), t("report_status"),
@@ -2980,6 +3353,9 @@ def render_report(report, t):
                 f"- {t('report_not_applying')}: {', '.join(repo['rules_not_applying']) or nothing}",
                 f"- {t('report_org_explanations')}: {', '.join(repo['explanations']) or nothing}",
                 f"- {t('report_org_exceptions')}: {', '.join(repo['exceptions']) or nothing}",
+                f"- {t('report_params')}: " + (", ".join(
+                    f"`{p['name']} = {p['value']}` {status_text(t, p['status'])}" for p in repo.get("params", []))
+                    or nothing),
                 f"- {t('report_kit_links')}: {links or nothing}",
                 f"- {t('report_checks')}: "
                 + (", ".join(f"`{c['component']}` {status_text(t, c['status'])}" for c in repo.get("checks", []))
@@ -3064,13 +3440,26 @@ def source_spec(source, ref, folder, what):
                          f"Pass the dist/ folder of {what} or its Git URL with --source.")
     folder = Path(os.path.abspath(folder)).resolve()
     shared = Path(os.path.commonpath([path, folder]))
-    if shared in (Path(shared.anchor), Path.home().resolve()):
-        # Only the root or the home folder in common, such as a temporary copy: a relative path would
-        # break when the repository moves, so the path is absolute and marked as one of this machine.
-        return [f"# A folder of this machine only: replace it with the Git source of the release before\n"
-                f"# others use this repository.\ndirectory:\n  path: {json.dumps(path.as_posix())}"], None
+    if shared in (Path(shared.anchor), Path.home().resolve()) or linked_worktree(path) or linked_worktree(folder):
+        # Only the root or the home folder in common, such as a temporary copy, or a linked Git worktree,
+        # which goes away: a relative path would hold only there, so the path is absolute and marked as
+        # one of this machine.
+        return [f"# A folder of this machine only (a temporary copy or a Git worktree): replace it with the\n"
+                f"# Git source of the release before others use this repository.\n"
+                f"directory:\n  path: {json.dumps(path.as_posix())}"], None
     relative = Path(os.path.relpath(path, folder)).as_posix()
     return [f"directory:\n  path: {json.dumps(relative)}"], None
+
+
+def linked_worktree(path):
+    """Whether path, or the nearest folder above it that exists, lies in a linked Git worktree (git
+    worktree add), whose folder goes away with it."""
+    path = Path(path)
+    while not path.is_dir() and path != path.parent:
+        path = path.parent
+    own = git(path, "rev-parse", "--path-format=absolute", "--git-dir")
+    common = git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return bool(own and common) and Path(own).resolve() != Path(common).resolve()
 
 
 def vendir_yml(entries, comment=""):
@@ -3412,7 +3801,10 @@ def init_repository(args, out):
                              f"{DEFAULT_HANDBOOK_DIR}, or write vendir.yml by hand.")
         contents, _ = source_spec(args.source, args.ref, folder, "the organisation's handbook")
         files["vendir.yml"] = vendir_yml([(parent, leaf, contents)])
-    language = args.language or manifest_language(args.source) or manifest_language(TOOL_ROOT) or CANONICAL
+    # The language: given, else of the handbook release in --source, vendored in the repository or this
+    # tool's, else of the profile in the current folder, from which init-repository usually runs.
+    language = (args.language or manifest_language(args.source) or manifest_language(folder / base)
+                or manifest_language(TOOL_ROOT) or profile_language(Path.cwd()) or CANONICAL)
     if not LANG.match(language):
         raise UsageError(f"--language {language} is not a BCP 47 language tag",
                          "Pass the language of the handbook, such as --language en or de.")
@@ -3427,7 +3819,7 @@ def init_repository(args, out):
         raise UsageError("--copyright is not one line", 'Pass the copyright line, such as --copyright "2026 Example Co".')
     # The handbook release, from --source or as the release of this tool: its labels, such as an own
     # wording of agents_read that a rule of the organisation asks for, and its scaffolds come first.
-    release = next((Path(candidate) for candidate in (args.source, TOOL_ROOT)
+    release = next((Path(candidate) for candidate in (args.source, folder / base, TOOL_ROOT)
                     if candidate and Path(candidate).is_dir() and (Path(candidate) / KIT_FILE).is_file()), None)
     t = base_labels(release or TOOL_ROOT, language, findings)
     scaffolds = release_scaffolds(release, {"kind": kinds, "visibility": args.visibility})
@@ -3458,6 +3850,7 @@ def init_repository(args, out):
                       "which handbook.py apply copies")
     elif args.licence:
         holder = toml_string(args.copyright.strip())
+        others = [] if (folder / "REUSE.toml").exists() else third_party_folders(folder, args.licence)
         files["REUSE.toml"] = "\n".join([
             "# Licences of this repository (REUSE 3.3, https://reuse.software): its own files carry its licence.",
             "# The vendored releases carry their own REUSE.toml, which \"closest\" leaves in charge of their",
@@ -3469,7 +3862,22 @@ def init_repository(args, out):
             'precedence = "closest"',
             f"SPDX-FileCopyrightText = {holder}",
             f"SPDX-License-Identifier = {toml_string(args.licence)}",
+            *(line for rel, licence in others for line in [
+                "",
+                f"# {rel}/ holds its own licence text {licence}.txt, so its files are not the repository's: add",
+                "# their copyright line here (SPDX-FileCopyrightText), as REUSE requires one for every file.",
+                "[[annotations]]",
+                f"path = {toml_string(rel + '/**')}",
+                'precedence = "closest"',
+                f"SPDX-License-Identifier = {toml_string(licence)}",
+            ]),
         ]) + "\n"
+        for rel, licence in others:
+            hint = (f"Add SPDX-FileCopyrightText with the copyright line of the files in {rel}/ to its annotation "
+                    "in REUSE.toml.")
+            findings.warning("REUSE.toml", f"{rel}/ keeps its own licence {licence}, not {args.licence}; its "
+                             "annotation lacks the copyright line", hint)
+            print(f"warning: REUSE.toml: {rel}/ keeps its own licence {licence}\n  hint: {hint}", file=out)
         shipped = TOOL_ROOT / "LICENSES" / f"{args.licence}.txt"
         files[f"LICENSES/{args.licence}.txt"] = (shipped.read_bytes() if shipped.is_file()
                                                  else placeholder_licence(args.licence, "the repository's own files"))
@@ -3483,7 +3891,7 @@ def init_repository(args, out):
         findings.note("REUSE.toml", "not written: pass --licence and --copyright to write it")
     if agents.is_file() and "AGENTS.md" not in files and "AGENTS.md" not in scaffolds:
         text = agents.read_text(encoding="utf-8")
-        headings = {REPOSITORY_HEADING.casefold(), t("repository_deviations").casefold()}
+        headings = {t("repository_deviations").casefold(), *deviation_headings(release, TOOL_ROOT)}
         if not any(heading in headings for heading in
                    (m[2].strip().casefold() for m in (HEADING.match(line) for line in text.split("\n")) if m)):
             with open(agents, "a", encoding="utf-8", newline="\n") as handle:
@@ -3499,6 +3907,75 @@ def init_repository(args, out):
     print(f"init-repository: {args.repo}: {written} file(s) written, {kept} kept; next: {following} "
           f"handbook.py apply {args.repo}", file=out)
     return 0, findings
+
+
+# SPDX identifiers (https://spdx.org/licenses/) of licences that third-party files in a repository often
+# carry, such as fonts, icons or vendored code; with LicenseRef-…, a file <identifier>.txt is a licence text.
+KNOWN_LICENCES = frozenset("""
+0BSD AFL-3.0 AGPL-3.0-only AGPL-3.0-or-later Apache-1.1 Apache-2.0 Artistic-2.0 BlueOak-1.0.0 BSD-1-Clause
+BSD-2-Clause BSD-2-Clause-Patent BSD-3-Clause BSD-3-Clause-Clear BSD-4-Clause BSL-1.0 Bitstream-Vera CC-BY-1.0
+CC-BY-2.0 CC-BY-2.5 CC-BY-3.0 CC-BY-4.0 CC-BY-NC-4.0 CC-BY-NC-ND-4.0 CC-BY-NC-SA-4.0 CC-BY-ND-4.0 CC-BY-SA-3.0
+CC-BY-SA-4.0 CC0-1.0 CDDL-1.0 CECILL-2.1 ECL-2.0 EPL-1.0 EPL-2.0 EUPL-1.1 EUPL-1.2 GFDL-1.3-only
+GFDL-1.3-or-later GPL-2.0-only GPL-2.0-or-later GPL-3.0-only GPL-3.0-or-later ISC LGPL-2.0-only
+LGPL-2.0-or-later LGPL-2.1-only LGPL-2.1-or-later LGPL-3.0-only LGPL-3.0-or-later LPPL-1.3c MIT MIT-0 MPL-1.1
+MPL-2.0 MS-PL MulanPSL-2.0 NCSA ODbL-1.0 ODC-By-1.0 OFL-1.0 OFL-1.1 OFL-1.1-RFN OFL-1.1-no-RFN OSL-3.0 PDDL-1.0
+PSF-2.0 PostgreSQL Python-2.0 Ruby UPL-1.0 Ubuntu-font-1.0 Unicode-3.0 Unicode-DFS-2016 Unlicense Vim W3C WTFPL
+X11 Zlib ZPL-2.1
+""".split())
+
+
+def licence_text_id(name):
+    """The licence identifier of a file name <identifier>.txt that names a known SPDX licence or a
+    LicenseRef-…, else None; minutes-2026.txt or python-3.12.txt are no licence texts."""
+    if not name.endswith(".txt"):
+        return None
+    stem = name[:-4]
+    return stem if stem in KNOWN_LICENCES or re.match(r"^LicenseRef-[A-Za-z0-9.-]+$", stem) else None
+
+
+def third_party_folders(folder, licence):
+    """[(folder, licence)] of the folders of a repository that keep a licence text of their own other than
+    the repository's licence, such as src/fonts/OFL-1.1.txt of a brand: their files are not the
+    repository's own. Only the repository's own files count (repository_files), and releases (a folder
+    with a manifest.json) are left out; a folder inside one that is found already adds nothing."""
+    folder, candidates = Path(folder).resolve(), {}
+    if not folder.is_dir():
+        return []
+    for path in repository_files(folder):
+        rel, found = path.parent.relative_to(folder), licence_text_id(path.name)
+        if not found or found == licence or not rel.parts or any(
+                (folder.joinpath(*rel.parts[:depth]) / oc_release.MANIFEST).is_file()
+                for depth in range(1, len(rel.parts) + 1)):
+            continue
+        candidates.setdefault(rel.as_posix(), found)
+    chosen = {}
+    for rel in sorted(candidates, key=lambda r: (r.count("/"), r)):
+        if not any(rel.startswith(outer + "/") for outer in chosen):
+            chosen[rel] = candidates[rel]
+    return sorted(chosen.items())
+
+
+def profile_language(folder):
+    """The language of the handbook profile in folder, or None."""
+    try:
+        language = tomllib.loads((Path(folder) / "handbook.toml").read_text(encoding="utf-8"))["standard"]["language"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return language if isinstance(language, str) and LANG.match(language) else None
+
+
+def deviation_headings(*folders):
+    """The heading for deviations in every language whose labels lie in folders/locales/, case folded."""
+    found = {REPOSITORY_HEADING.casefold()}
+    for folder in folders:
+        for path in sorted((Path(folder) / "locales").glob("*.toml")) if folder else []:
+            try:
+                label = tomllib.loads(path.read_text(encoding="utf-8")).get("repository_deviations")
+            except (OSError, tomllib.TOMLDecodeError):
+                continue
+            if isinstance(label, str):
+                found.add(label.strip().casefold())
+    return found
 
 
 def release_scaffolds(release, declaration):
@@ -3552,7 +4029,7 @@ def command_build(hb, folder, check, out, err):
             hb.findings.error(f"{where}/{rel}", problem, f"Build again with handbook.py build into {where} "
                               "and commit the result.")
         print(f"build --check: {folder}: {'up to date' if not problems else 'out of date, rebuild it'}", file=out)
-        return 1 if problems else 0
+        return 1 if problems or hb.findings.count("error") else 0
     folder = Path(os.path.abspath(folder))
     problem = oc_release.replace_problem(folder, hb.release["name"])
     if problem:
@@ -3565,6 +4042,9 @@ def command_build(hb, folder, check, out, err):
     try:
         tmp.chmod(0o755)
         hb.write(tmp)
+        if hb.findings.count("error"):
+            hb.findings.print(err)
+            return 1
         if folder.exists():
             shutil.rmtree(folder)
         tmp.rename(folder)
@@ -3649,6 +4129,8 @@ def parser():
                               help="date to check expiry against (default: today)")
     audit_parser.add_argument("--no-checks", action="store_true",
                               help="run no check of the kit; the report lists them as skipped")
+    audit_parser.add_argument("--network", action="store_true",
+                              help="also run the checks of the kit that need the network (network = true)")
     apply_parser = command("apply", "link and copy the kit components into a repository")
     apply_parser.add_argument("repo", type=Path, help="repository folder with repository.toml")
     apply_parser.add_argument("--check", action="store_true", help="report missing or wrong links only")
@@ -3700,8 +4182,8 @@ def run(args, out, err):
     if args.command == "build":
         return command_build(hb, args.out or hb.dir / "dist", args.check, out, err), hb.findings
     hb.text = hb.locale(Findings())
-    report = audit(hb, args.repos, args.today, checks=not args.no_checks)
-    markdown = render_report(report, hb.text)
+    report = audit(hb, args.repos, args.today, checks=not args.no_checks, network=args.network)
+    markdown = render_report(report, hb.text, hb.findings.items)
     out.write(markdown)
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
