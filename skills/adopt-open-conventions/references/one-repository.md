@@ -2,44 +2,65 @@
 
 A small organisation, or one with a single product, can keep the handbook, the brand and the
 design system in one repository with the same files and tools. Nothing is vendored between
-repositories, and the audit covers that one repository.
+repositories, and the audit covers that one repository. This page is the only description of
+this layout; other documents link here.
 
 ## Layout
 
-- The handbook profile at the root: `handbook.toml`, `VERSION`, `exceptions.toml`, `rules/`,
-  built into `dist/handbook/`.
-- `repository.toml` with `handbook_dir = "dist/handbook/"`, and the parameter
-  `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml`, so that the generated files
-  and `apply` use the built release in place.
-- The brand embedded in `design/brand/` and the design system in `design/`, with one
-  `design/VERSION`, built into `dist/brand/` and `dist/design-system/`
-  ([brand](brand.md#an-embedded-brand), [design system](design-system.md#an-embedded-design-system)).
-- The bases vendored into `external/` with one `vendir.yml` (handbook-base, and brand-base and
-  design-system-base if used).
+| What | Where |
+| --- | --- |
+| The bases, vendored with one `vendir.yml` | `external/handbook-base/`, and `external/brand-base/` and `external/design-system-base/` if used |
+| The handbook profile | `handbook.toml`, `VERSION`, `CHANGELOG.md`, `exceptions.toml`, `rules/` at the root |
+| The handbook release, used in place | `dist/handbook/`, named by `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml` and in `repository.toml` |
+| The brand, embedded | `design/brand/`, built into `dist/brand/` ([brand](brand.md#an-embedded-brand)) |
+| The design system, embedded | `design/design-system.json` and `design/*.tokens.json`, built into `dist/design-system/` ([design system](design-system.md#an-embedded-design-system)) |
+| The version of brand and design system | `design/VERSION` with `design/CHANGELOG.md`; the handbook keeps its own `VERSION` and `CHANGELOG.md` at the root |
 
 ## Steps
 
 ```sh
-python3 /tmp/handbook-base/dist/tools/handbook.py init . --force \
-  --name "Example Co" --licence CC-BY-4.0 --copyright "2026 Example Co"
+# From a copy of handbook-base in a temporary folder or next to the repository
+python3 ../handbook-base-v0.1.0/dist/tools/handbook.py init . --force \
+  --name "Example Co" --language en --licence CC-BY-4.0 --copyright "2026 Example Co"
 ```
 
 Then, before the first build:
 
 1. Set `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml` and in
-   `repository.toml`, and set the kind of `repository.toml` to what the repository holds, such as
-   `["code", "docs", "assets"]`.
+   `repository.toml`, and set the repository kinds in `repository.toml` to what the repository
+   holds, such as `["code", "docs", "assets"]`.
 2. Delete the commented `handbook` entry at the end of `vendir.yml`: the release is used where it
-   is built. Add brand-base and design-system-base as in [brand](brand.md) and
-   [design system](design-system.md), then run `vendir sync`.
-3. Check, build and apply:
+   is built. Add brand-base and design-system-base to the same `vendir.yml` as in
+   [brand](brand.md#a-separate-brand-repository) (only the base entries, not a second
+   `init-repository`), then run `vendir sync`.
+3. Check, build and apply the handbook:
 
-```sh
-python3 external/handbook-base/tools/handbook.py check . --json
-python3 external/handbook-base/tools/handbook.py build . --out dist/handbook
-python3 external/handbook-base/tools/handbook.py apply .
-python3 external/handbook-base/tools/handbook.py audit . . --json --markdown conformance.md
-```
+   ```sh
+   python3 external/handbook-base/tools/handbook.py check . --json
+   python3 external/handbook-base/tools/handbook.py build . --out dist/handbook
+   python3 external/handbook-base/tools/handbook.py apply .
+   ```
 
-A design system moves out into its own repository when a second product needs it; the brand
-follows when another product uses it too.
+4. If the organisation has a brand and a design system, add them embedded, brand first:
+
+   ```sh
+   python3 external/brand-base/tools/brand.py init . --embedded --force --slug example \
+     --name "Example Co" --release example-co/brand --layout horizontal \
+     --licence LicenseRef-Example-Co-Brand --copyright "2026 Example Co"
+   python3 external/brand-base/tools/brand.py build .                 # writes dist/brand/
+   python3 external/design-system-base/tools/ds.py init design --embedded --force \
+     --licence CC-BY-4.0 --copyright "2026 Example Co"
+   python3 external/design-system-base/tools/ds.py install design
+   python3 external/design-system-base/tools/ds.py build design       # writes dist/design-system/
+   ```
+
+5. Audit the repository, which is the handbook repository and its only consumer, and run `reuse
+   lint`:
+
+   ```sh
+   mkdir -p audits
+   python3 external/handbook-base/tools/handbook.py audit . . --json --markdown audits/conformance-0.1.0.md
+   ```
+
+Commit `dist/` with the sources. When a second product needs the design system, it moves into a
+repository of its own (placement `separate`); the brand follows when another product uses it too.

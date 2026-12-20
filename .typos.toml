@@ -2,3 +2,7 @@
 # files that are checked at their source.
 [files]
 extend-exclude = ["*.de.md", "*.fr.md", "**/locales/de.toml", "**/locales/fr.toml", "dist/"]
+
+[default.extend-words]
+# The German plural of "Repository", in the German titles of catalog.toml
+Repositorys = "Repositorys"

@@ -21,4 +21,5 @@ Copies drift apart, and then nobody can tell which one is right.
 
 ## Example
 
-The `README.md` links to the commands in `AGENTS.md` instead of listing them a second time.
+The `README.md` links to the commands in `AGENTS.md` instead of listing them a second time. The
+dates of the meetings live in the shared calendar, and the newsletter links to it.

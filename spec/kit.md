@@ -93,9 +93,12 @@ Replacing is not a deviation; deselecting in a single repository works through i
 - **`scaffold`**: the file is copied into the repository once, if the target path does not exist,
   and from then on belongs to the repository. A later release never changes it.
 
-On a system without symbolic links, such as Git on Windows with `core.symlinks=false`, a link
-becomes a text file with the link's target; such a repository deselects the component and keeps
-its own file.
+On a system without symbolic links, a link becomes a small text file that holds the link's
+target. Git on Windows does this unless symbolic links are turned on: Developer Mode (or the right
+to create symbolic links) and `git config core.symlinks true` before the checkout, or work in WSL,
+where links work as on Linux. `apply` and the audit recognise such a file and name the cause in
+their hint; check the file out again once links work, or deselect the component and keep a file
+of your own.
 
 ## In the build and in repositories
 
@@ -119,7 +122,9 @@ python3 external/handbook-base/tools/handbook.py apply ../website --check
 
 `apply` reads `repository.toml`, verifies the vendored release and validates its `kit.json`. It
 creates the links of the applicable `reference` components, copies missing `scaffold` targets and
-copies the licence texts of the release that the repository's `LICENSES/` lacks. It never
+copies the licence texts that the repository's `LICENSES/` lacks, of the handbook release and of
+every other vendored release it finds next to it and in `external/` (a folder with a
+`manifest.json`, such as the brand's). It never
 overwrites a file or a link, creates new files exclusively, and judges every path on its resolved
 form: nothing is written through a folder link that leads out of the repository, into `.git/` or
 into the vendored handbook, whatever the spelling or case of the path. A path that already exists
@@ -132,8 +137,12 @@ nothing and fails when a link is missing or wrong. A deleted scaffold comes back
 `apply`; to stop that, deselect the component.
 
 The [audit](deviations.md#audit-and-conformance-report) lists the components with their licences,
-the rules they implement and what they replace. It reports missing and wrong links and missing
-licence texts as warnings, a broken link and a target outside the repository as errors.
+the rules they implement and what they replace. It reports missing and wrong links, links checked
+out as text files, links into the vendored handbook whose file the release no longer ships (such
+as those of a removed component) and missing licence texts as warnings, a broken link and a
+target outside the repository as errors. A scaffold copy that differs from the original in the
+release is a note: the copy belongs to the repository, and the note says where to compare it when
+the release changes.
 
 ## Licences
 

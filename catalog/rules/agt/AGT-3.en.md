@@ -15,12 +15,13 @@ default = "external/handbook/"
 
 ## Rule
 
-Vendor a release of the organisation's handbook into `{{handbook_dir}}`, check it against its
-manifest, and update it like any other dependency. Link or copy its agents' core to
-`.agents/handbook.md`, and start `AGENTS.md` with an instruction to read it.
+Keep a copy of a release of the organisation's handbook in `{{handbook_dir}}` (vendoring), check
+it against its manifest, and update it on purpose, like any other dependency. Link or copy its
+agents' core to `.agents/handbook.md`, and start `AGENTS.md` with an instruction to read it.
 
 List the repository's deviations in `AGENTS.md` under the heading "Deviations from the handbook",
-one item per rule: `- ID: reason`, with a reason of at least one full sentence.
+or that heading in the handbook's language, one item per rule: `- ID: reason`, with a reason of
+at least one full sentence.
 
 ## Why
 
@@ -32,5 +33,5 @@ place for deviations keeps them visible to people, agents and the audit.
 ```markdown
 ## Deviations from the handbook
 
-- GIT-1: Commits come from the site generator, which writes its own messages.
+- DOC-7: The club records its decisions in the minutes of the general meeting, kept by the board.
 ```

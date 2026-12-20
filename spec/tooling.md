@@ -24,7 +24,9 @@ the results of all of them the same way.
 
 Without options a tool writes text for people: one line per finding,
 `<level>: <where>: <message>`, followed by an indented line `hint: <how to fix it>` when the
-finding has a hint.
+finding has a hint. Findings go to stderr and a closing summary to stdout, as command-line
+tools usually do. Output is UTF-8 on every system, and a hint that points to the specification
+names the file in the vendored release of the base, so it matches the version in use.
 
 With `--json`, every command MUST print exactly one JSON object to stdout, valid against
 [`findings.schema.json`](../schemas/v1/findings.schema.json), and nothing else; diagnostics such
@@ -61,7 +63,7 @@ command line as `where`.
 | `tool`, `version` | The tool's file name and the version of the base release it belongs to. |
 | `command`, `target` | The command and the folder it worked on, as given. |
 | `level` | `error`: must be fixed, the command fails; `warning`: should be looked at; `note`: information, such as a fallback or a file written. |
-| `where` | The file, relative to the target where possible and optionally with `:<line>`, or the area the finding is about. |
+| `where` | The file, relative to the target where possible (never an absolute path when a relative one exists) and optionally with `:<line>`, or the area the finding is about. |
 | `message` | What is wrong or what happened. |
 | `hint` | How to fix it: one sentence that names the file and the field. Every error that an adopter can fix SHOULD carry one. |
 

@@ -1,20 +1,19 @@
 # Handbook (handbook-base)
 
-The details are in the specification of handbook-base:
-[profiles](https://github.com/openconventions/handbook-base/blob/main/spec/profiles.md),
-[deviations](https://github.com/openconventions/handbook-base/blob/main/spec/deviations.md),
-[kit](https://github.com/openconventions/handbook-base/blob/main/spec/kit.md) and
-[tooling](https://github.com/openconventions/handbook-base/blob/main/spec/tooling.md). The
-commands below use `example-co` and `2026 Example Co` where the people's answers go.
+The details are in the specification of handbook-base, which every release carries in `spec/`:
+[profiles](../../../spec/profiles.md), [deviations](../../../spec/deviations.md),
+[kit](../../../spec/kit.md) and [tooling](../../../spec/tooling.md); once vendored, they are in
+`external/handbook-base/spec/`. The commands below use `example-co` and `2026 Example Co` where
+the people's answers go.
 
 ## Start the handbook repository
 
 ```sh
-# A copy of handbook-base to run init from: a release tag, or a folder you already have
-git clone --depth 1 --branch v0.1.0 https://github.com/openconventions/handbook-base /tmp/handbook-base
-python3 /tmp/handbook-base/dist/tools/handbook.py init handbook \
+# A copy of handbook-base to run init from: a release tag in a temporary folder, or a dist/ you have
+git clone --depth 1 --branch v0.1.0 https://github.com/openconventions/handbook-base ../handbook-base-v0.1.0
+python3 ../handbook-base-v0.1.0/dist/tools/handbook.py init handbook \
   --name "Example Co" --language en --licence CC-BY-4.0 --copyright "2026 Example Co" \
-  --packs core,software --release example-co/handbook
+  --packs core,software --release example-co/handbook --visibility private
 cd handbook
 vendir sync                    # vendors handbook-base into external/handbook-base/
 python3 external/handbook-base/tools/handbook.py check . --json
@@ -22,12 +21,26 @@ python3 external/handbook-base/tools/handbook.py build .    # writes dist/
 ```
 
 - `init` pins handbook-base in `vendir.yml` to the tag of its own release; `--source <URL>
-  --ref vX.Y.Z` names another tag, `--source <path to dist/>` a local folder.
-- Without vendir (it is in nixpkgs as `vendir`), copy the `dist/` folder of the tag unchanged into
-  `external/handbook-base/`; `check` verifies it against its manifest.
+  --ref vX.Y.Z` names another tag, `--source <path to dist/>` a local folder, which vendir reads
+  as a `directory:` source (`directory: { path: ../handbook-base-v0.1.0/dist }`).
+- `init` writes `AGENTS.md`, `README.md` and `CHANGELOG.md` in the handbook's language, and
+  `.gitattributes`, which keeps LF line endings so that releases verify on every system.
 - `init` refuses a folder that is not empty; `--force` adds only the missing files.
 - For a licence that handbook-base does not ship (any `LicenseRef-…`), `init` writes a
   placeholder into `LICENSES/`; `check` warns until the people's text replaces it.
+
+### Without vendir
+
+Copy the `dist/` folder of the tag unchanged into `external/handbook-base/`, keeping the
+executable bits (`cp -R` on Linux and macOS keeps them; on Windows the bit does not exist and is
+not checked), then verify it:
+
+```sh
+python3 external/handbook-base/tools/oc_release.py verify external/handbook-base
+```
+
+The same works for every release: the organisation's handbook in `external/handbook/`, the brand
+in `external/brand/`. To update, delete the folder and copy the new release.
 
 ## Fill in the skeleton
 
@@ -35,11 +48,22 @@ Only with the people's answers, running `check . --json` after each change:
 
 - `[params]` in `handbook.toml`: `init` lists the parameters of the chosen packs as comments with
   their defaults; set `git_autonomy` and whatever else the people chose.
-- Own rules in `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, own kit components in `kit/x-<id>/`,
-  labels and translations in `locales/` and `translations/` (profiles, kit).
+- Own rules in `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, written in the handbook's language
+  (`X-HW-1.de.md` for a German handbook); own kit components in `kit/x-<id>/`; labels and
+  translations in `locales/` and `translations/` (profiles, kit).
 - Deviations of the whole organisation in `exceptions.toml`: an explanation for a `SHOULD` rule,
   an exception with approver and expiry for a `MUST` rule (deviations). The approver is a role
-  the people name.
+  the people name. An explanation may record the rule's `revision`, so a later revision is
+  reported.
+- Every release has its section `## [<VERSION>]` in `CHANGELOG.md`; `check` reports a missing one.
+
+### Skills for every agent
+
+Kit components of the kind `skill` are linked into `params.skills_dir`, by default
+`.agents/skills/`. Agents that read another folder, such as Claude Code with `.claude/skills/`,
+find them when the repository links that folder to it (`ln -s ../.agents/skills
+.claude/skills`), or when the organisation sets `skills_dir = ".claude/skills/"` for all
+repositories. Commit the link; on Windows it needs symbolic links (below).
 
 ## The handbook repository follows its own release
 
@@ -62,27 +86,50 @@ From the handbook repository, for each repository the people named:
 
 ```sh
 python3 external/handbook-base/tools/handbook.py init-repository ../website \
-  --kind code,docs --visibility public --source dist
+  --kind code,docs --visibility public --source dist \
+  --licence Apache-2.0 --copyright "2026 Example Co"
 (cd ../website && vendir sync)
 python3 external/handbook-base/tools/handbook.py apply ../website
 ```
 
-- `--source dist` vendors the local build; once the handbook is published, use its Git URL and
-  tag: `--source https://git.example.com/example-co/handbook --ref v1.0.0`.
-- An existing `vendir.yml` or `AGENTS.md` is kept: add the `handbook` entry or the instruction to
-  read `.agents/handbook.md` by hand where the output says so.
-- Deviations of a single repository go under "Deviations from the handbook" in its `AGENTS.md`,
-  one line `- ID: reason` each; a `MUST` rule also needs an exception in `exceptions.toml`.
+- `--source dist` vendors the local build as a `directory:` source; once the handbook is
+  published, use its Git URL and tag: `--source https://git.example.com/example-co/handbook --ref
+  v1.0.0`.
+- `--licence` and `--copyright` name the licence of the repository's own files; `init-repository`
+  then writes `REUSE.toml` and the licence text. It always writes `repository.toml`,
+  `.gitattributes` and an `AGENTS.md` with a section "Commands" and the section for deviations,
+  in the handbook's language.
+- An existing `vendir.yml`, `REUSE.toml` or `AGENTS.md` is kept: add the `handbook` entry, the
+  annotation or the instruction to read `.agents/handbook.md` by hand where the output says so.
+- `apply` copies the licence texts of every vendored release it finds (`external/*/`), so `reuse
+  lint` passes.
+- Deviations of a single repository go under "Deviations from the handbook" (or that heading in
+  the handbook's language) in its `AGENTS.md`, one line `- ID: reason` each; a `MUST` rule also
+  needs an exception in `exceptions.toml`.
+- The release ships `tools/handbook.py`, so the repository checks itself without the handbook
+  repository: `python3 external/handbook/tools/handbook.py apply . --check` and
+  `python3 external/handbook/tools/handbook.py audit external/handbook/ .`.
+
+### Symbolic links on Windows
+
+`reference` kit components are symbolic links. Git on Windows checks them out as small text
+files unless symbolic links are on: turn on Developer Mode (or grant the right to create symbolic
+links), run `git config core.symlinks true` and check the files out again; or work in WSL. `apply`
+and the audit recognise a link that arrived as a text file and say so. A repository that cannot
+use links deselects the component in `repository.toml` and keeps a file of its own.
 
 ## Audit
 
 From the handbook repository, over itself and every repository:
 
 ```sh
+mkdir -p audits
 python3 external/handbook-base/tools/handbook.py audit . . ../website ../app \
-  --json --markdown conformance.md --report audit.json
+  --json --markdown audits/conformance-1.0.0.md --report audits/conformance-1.0.0.json
 ```
 
-The findings object goes to stdout, the conformance report for people to `conformance.md` and as
-data to `audit.json`. Expired exceptions, unknown rule IDs, `MUST` deviations without an
-exception and unpinned or modified releases are errors.
+The findings object goes to stdout. The conformance report, in the handbook's language, goes
+next to the release it audits: commit `audits/conformance-<VERSION>.md` in the handbook repository
+with every release; the JSON form only where a tool reads it. The report names repositories and
+deviations, so it stays as private as the handbook repository. Expired exceptions, unknown rule
+IDs, `MUST` deviations without an exception and unpinned or modified releases are errors.

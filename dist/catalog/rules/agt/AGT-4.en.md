@@ -7,7 +7,7 @@ revision = 1
 status = "active"
 core = true
 title = "What agents may do"
-short = "Git autonomy `{{git_autonomy}}`; deploying, production and publishing only on the operator's explicit order."
+short = "Git autonomy `{{git_autonomy}}`; deploying, live systems and publishing only on the operator's explicit instruction."
 
 [params.git_autonomy]
 description = "How far an agent may go in Git without asking."
@@ -20,21 +20,25 @@ enum = ["propose", "local", "branch", "merge"]
 In Git, an agent works at the level `{{git_autonomy}}` without asking:
 
 - `propose`: it suggests changes; the operator applies them.
-- `local`: it changes files and commits locally; pushing needs a request.
+- `local`: it changes files and commits locally; pushing needs an instruction.
 - `branch`: it also pushes its own branches and opens pull or merge requests.
 - `merge`: it also merges once the required checks are green.
 
-At every level, an agent deploys, changes production systems or reads production data only on
-the operator's explicit order for that task. A merge or tag that deploys by itself counts as
-deploying, so at level `merge` such merges also need that order. An agent publishes anything to
-users, such as releases, messages or posts, only on the operator's explicit request.
+At every level, an agent deploys, changes live systems or reads their data only on the
+operator's explicit instruction for that task. A merge or tag that deploys by itself counts as
+deploying, so at level `merge` such merges also need that instruction. An agent publishes or
+sends anything to other people, such as releases, posts, newsletters or messages to members or
+customers, only on the operator's explicit instruction.
 
 ## Why
 
-Git work can be undone; a deployment, a change in production or a message to users often cannot.
-The organisation sets how much Git work it hands to agents, while the rest stays with people.
+Git work can be undone; a deployment, a change in a live system or a message to people often
+cannot. The organisation sets how much Git work it hands to agents, while the rest stays with
+people.
 
 ## Example
 
 Asked to "ship the fix", an agent at level `local` fixes the code, runs the checks, commits and
-asks before pushing. It runs the deploy script only when the operator asks for the deployment.
+asks before pushing; it runs the deploy script only when the operator gives that instruction.
+Asked to prepare the invitation to the general meeting, it writes the text and the list of
+recipients, and the operator sends it or tells it to.

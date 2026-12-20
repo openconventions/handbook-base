@@ -1,37 +1,45 @@
 # Design system (design-system-base)
 
-The details are in the [README](https://github.com/openconventions/design-system-base/blob/main/README.md)
-and the [specification](https://github.com/openconventions/design-system-base/blob/main/spec/README.md)
-of design-system-base: contents, vocabulary, modes, outputs and checks. `ds.py --help` of the
-vendored release is authoritative for its options. A design system needs a built brand release.
+The details are in the vendored release of design-system-base:
+`external/design-system-base/README.md` and `external/design-system-base/spec/` (contents,
+vocabulary, modes, outputs, checks and the placement), with `spec/products.md` as the page for
+front-end developers. `ds.py --help` of the vendored release is authoritative for its options. A
+design system needs a built brand release.
 
 ## Ask first
 
 - Which products use it, and which outputs they need (CSS, TypeScript, platforms).
-- Which modes: light and dark (`colorScheme`), high contrast, tenant accents.
+- Which modes: light and dark (the modifier `colorScheme`), high contrast, tenant accents.
 - The licence and copyright holder of the release.
 - Own roles the vocabulary lacks: each gets an `x-` name and a reason in `extensions.md`.
+- Placement: `separate` (a repository of its own) or `embedded` (`design/` of the one product
+  that uses it).
 
 ## A separate design-system repository
 
 Declare it from the handbook repository like the brand (`init-repository ../design-system
---kind code --visibility private --source dist`), then add the brand release and
-design-system-base to its `vendir.yml`: the brand's `dist/` into `external/brand/` (a Git tag of
-the brand repository, or `directory: { path: ../brand/dist }` before it is published) and
-design-system-base into `external/design-system-base/` (Git tag, `includePaths: [dist/**/*]`,
-`newRootPath: dist`, as for brand-base).
+--kind code --visibility private --source dist --licence CC-BY-4.0 --copyright "2026 Example
+Co"`), then add the brand release and design-system-base to its `vendir.yml`: the brand's `dist/`
+into `external/brand/` (a Git tag of the brand repository, or `directory: { path: ../brand/dist }`
+before it is published) and design-system-base into `external/design-system-base/` (Git tag,
+`includePaths: [dist/**/*]`, `newRootPath: dist`, as for brand-base).
 
 ```sh
 cd ../design-system && vendir sync
-python3 external/design-system-base/tools/ds.py init . --force \
+python3 external/design-system-base/tools/ds.py init . --force --name example-co/design-system \
   --licence CC-BY-4.0 --copyright "2026 Example Co"
 python3 external/design-system-base/tools/ds.py install .     # once; the only step that needs network
 python3 external/design-system-base/tools/ds.py check . --json
 python3 external/design-system-base/tools/ds.py build .       # writes dist/
 ```
 
-`install` puts the pinned Terrazzo into `.ds-tools/` (git-ignored) with Node.js and npm. Products
-vendor the design system's `dist/` and use its outputs, such as `css/tokens.css`.
+`init` writes `design-system.json` (`"placement": "separate"`), the token files
+`src/*.tokens.json` read from the brand's roles, `VERSION` with its section in `CHANGELOG.md`,
+`.gitattributes` and a section "Commands" in `AGENTS.md`. `install` puts the pinned Terrazzo into
+`.ds-tools/` (git-ignored) with Node.js and npm. Products vendor the design system's `dist/` and
+use its outputs, such as `css/tokens.css`. Before a major version removes a token, mark it
+deprecated (`$deprecated`); `build --since <previous dist>` reports tokens removed without a major
+version or an earlier deprecation.
 
 ## An embedded design system
 
@@ -39,10 +47,13 @@ Next to an embedded brand, in `design/` of the one product: build the brand firs
 `dist/brand/` exists, then:
 
 ```sh
-python3 external/design-system-base/tools/ds.py init design --embedded --force --licence CC-BY-4.0
+python3 external/design-system-base/tools/ds.py init design --embedded --force \
+  --licence CC-BY-4.0 --copyright "2026 Example Co"
 python3 external/design-system-base/tools/ds.py install design
 python3 external/design-system-base/tools/ds.py check design --json
 python3 external/design-system-base/tools/ds.py build design  # writes dist/design-system/
 ```
 
-Brand and design system share one version in `design/VERSION`.
+It writes `design/design-system.json` (`"placement": "embedded"`) and token files such as
+`design/semantic.tokens.json`. Brand and design system share one version in `design/VERSION`,
+with its section in `design/CHANGELOG.md`.

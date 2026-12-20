@@ -9,7 +9,7 @@ short = "Abhängigkeiten sind festgelegt und werden von einem automatischen Upda
 
 Lege Abhängigkeiten über Lockfiles oder exakte Versionen fest und lass einen automatischen Dienst
 Updates als Pull- oder Merge-Requests vorschlagen, mindestens für Sicherheitskorrekturen. Updates
-durchlaufen dieselben Checks und Reviews wie jede andere Änderung.
+durchlaufen dieselben Prüfungen und Reviews wie jede andere Änderung.
 
 ## Why
 
@@ -18,5 +18,5 @@ Sicherheitskorrekturen kommen an, ohne dass jemand danach Ausschau halten muss.
 
 ## Example
 
-Ein Update-Dienst, in der Referenz-Einrichtung etwa Renovate oder Dependabot, bündelt kleinere
-Updates einmal pro Woche und öffnet Sicherheitsupdates sofort.
+Ein Update-Dienst, in der Referenz-Einrichtung etwa Renovate oder Dependabot, bündelt Minor-Updates
+einmal pro Woche und öffnet Sicherheitsupdates sofort.

@@ -1,23 +1,25 @@
 +++
 id = "SEC-4"
 revision = 1
-title = "Material aus Live-Systemen"
-short = "Material aus Live-Systemen oder von Kunden liegt außerhalb des Repos in `{{private_dir}}`."
+title = "Material aus Live-Systemen und über Menschen"
+short = "Material aus Live-Systemen, von Kunden oder Mitgliedern liegt außerhalb des Repositorys in `{{private_dir}}`."
 +++
 
 ## Rule
 
-Bewahre Exporte, Dumps, Logs, Screenshots und Dokumente aus Live-Systemen oder von Kunden außerhalb
-des Repos auf, in `{{private_dir}}`, relativ zum Repo; `<repo>` steht für seinen Namen. Kopiere
-oder verlinke sie nicht ins Repo; ein ignorierter Ordner darin reicht nicht.
+Bewahre Exporte, Datenbankabzüge, Logs, Bildschirmfotos und Dokumente aus Live-Systemen oder über
+echte Menschen, etwa Kunden oder Mitglieder, außerhalb des Repositorys auf, in `{{private_dir}}`,
+relativ zum Repository; `<repo>` steht für seinen Namen. Kopiere oder verlinke sie nicht ins
+Repository; ein ignorierter Ordner darin reicht nicht.
 
 ## Why
 
-Dateien im Arbeitsverzeichnis landen versehentlich in Commits, Archiven und im Kontext von Agents.
-Ein fester Ort neben dem Repo hält sie griffbereit, ohne dieses Risiko.
+Dateien im Arbeitsverzeichnis landen versehentlich in Commits, Archiven und im Kontext von
+KI-Agenten. Ein fester Ort neben dem Repository hält sie griffbereit, ohne dieses Risiko.
 
 ## Example
 
 Um einen Fehler nachzustellen, kommt ein Support-Export in einen Ordner `support` in
 `{{private_dir}}`; der Test, der daraus entsteht, nutzt stattdessen ein kleines, erfundenes
-Beispiel.
+Beispiel. Der Kontoauszug des Kassenwarts für den Jahresabschluss kommt ebenfalls nach
+`{{private_dir}}`, und das Repository enthält nur die Vorlage des Berichts.

@@ -30,7 +30,7 @@ deviations explicit means nobody loses track of which rules really apply.
 
 ## Example
 
-The handbook prefers one commit style, the repository's `AGENTS.md` asks for another and lists the
-rule under its deviations: follow the repository. The operator asks you to commit a real customer
-export as test data: a `MUST` rule excludes that, so you say so, ask, and offer generated data or
-the way through an exception.
+The handbook prefers one layout for minutes, the repository's `AGENTS.md` asks for another and
+lists the rule under its deviations: follow the repository. The operator asks you to add the real
+list of members, or a real customer export, as sample data: a `MUST` rule excludes that, so you
+say so, ask, and offer invented sample data or the way through an exception.

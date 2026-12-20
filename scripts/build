@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds dist/, the release of handbook-base that organisations vendor (spec/releases.md):
-# the catalogue, the locales, the kit, the schemas, the tools and the adoption skill, with the
-# licence texts, a REUSE.toml, manifest.json and SHA256SUMS.
+# the catalogue, the locales, the kit, the schemas, the tools, the adoption skill, the specification
+# and the changelog, with the licence texts, a REUSE.toml, manifest.json and SHA256SUMS.
 # Usage: scripts/build [out-dir]   (default: dist/ of this repository; a relative out-dir is
 # relative to the current folder)
 set -euo pipefail
@@ -15,7 +15,7 @@ if ! problem="$(python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path
 fi
 rm -rf "$out"
 mkdir -p "$out/tools" "$out/LICENSES"
-cp -R catalog locales kit schemas skills VERSION "$out/"
+cp -R catalog locales kit schemas skills spec CHANGELOG.md VERSION "$out/"
 cp tools/handbook.py tools/oc_release.py "$out/tools/"
 cp LICENSES/Apache-2.0.txt LICENSES/CC-BY-4.0.txt LICENSES/CC0-1.0.txt "$out/LICENSES/"
 # REUSE.toml of the release: texts CC-BY-4.0, code Apache-2.0, each kit component by its licence.
@@ -27,7 +27,7 @@ out = Path(sys.argv[1])
 holder = json.dumps("2026 Open Conventions contributors")
 blocks = ["# Licence information of this release of openconventions/handbook-base (https://reuse.software).\nversion = 1"]
 groups = {
-    "CC-BY-4.0": ["catalog/**", "locales/**", "skills/**"],
+    "CC-BY-4.0": ["catalog/**", "locales/**", "skills/**", "spec/**", "CHANGELOG.md"],
     "Apache-2.0": ["schemas/**", "tools/**", "VERSION", "manifest.json", "SHA256SUMS", "REUSE.toml"],
 }
 for component in sorted((out / "kit").glob("*/component.toml")):

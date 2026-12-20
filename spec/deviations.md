@@ -30,7 +30,10 @@ The same list names `MUST` rules the repository does not follow; each of them ne
 exception in the organisation's handbook whose scope covers the repository.
 
 For the whole organisation it is an `[[explanation]]` entry with `rule`, `scope` and `reason` in
-`exceptions.toml` of the handbook repository.
+`exceptions.toml` of the handbook repository. It MAY record the `revision` of the rule the reason
+was given for; `check` then warns once the rule has a newer revision, so the reason is reviewed.
+A rule announced to become `MUST` (`must_from`) makes `check` and the audit warn about every
+explanation of it: from that version on, only an exception allows the deviation.
 
 ## Exceptions
 
@@ -89,8 +92,11 @@ The audit:
   the packs, every deviation with its reason, and the exceptions with their expiry.
 
 The reference implementation (`handbook.py audit`, see [profiles](profiles.md#reference-implementation))
-also audits the repositories it is given. It takes each repository's name, kind and visibility
-from its [declaration](profiles.md#repository-declaration), reads the deviations in its
+also audits the repositories it is given. It takes the profile folder, or a built handbook
+release such as the one vendored in a repository: a repository then audits itself with the tool
+its release ships, and only the exceptions whose scope covers it count. It takes each
+repository's name, repository kinds and visibility from its
+[declaration](profiles.md#repository-declaration), reads the deviations in its
 `AGENTS.md`, checks that it pins a handbook release that verifies against its manifest (rule
 `AGT-3`) and checks the links of the [kit components](kit.md) that apply to it. Rules whose
 `applies_to` does not cover a repository are neither required of it nor listed as its

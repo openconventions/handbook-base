@@ -5,9 +5,9 @@ date: YYYY-MM-DD
 
 # Ein kurzer Titel, der die Entscheidung benennt
 
-Kopiere diese Datei nach `NNNN-<titel-in-kebab-case>.md` mit der nächsten freien Nummer, fülle
-jeden Abschnitt aus und lösche diesen Absatz. Die Vorlage ist gemeinfrei (CC0-1.0): Einträge, die
-aus ihr entstehen, brauchen keine Namensnennung und stehen unter der Lizenz dieses Repos.
+Kopiere diese Datei nach `NNNN-<titel-in-kebab-case>.md` mit der nächsten freien Nummer, fülle jeden
+Abschnitt aus und lösche diesen Absatz. Die Vorlage ist gemeinfrei (CC0-1.0): Entscheidungsnotizen,
+die aus ihr entstehen, brauchen keine Namensnennung und stehen unter der Lizenz dieses Repositorys.
 
 ## Kontext und Problemstellung
 

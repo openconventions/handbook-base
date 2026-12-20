@@ -55,6 +55,11 @@
           },
           "reason": {
             "$ref": "#/$defs/sentence"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional: the revision of the rule the reason was given for; a newer revision of the rule is reported."
           }
         }
       }

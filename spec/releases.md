@@ -6,7 +6,8 @@ organisation builds from them (handbook, brand, design system).
 ## The `dist/` contract
 
 - A release MUST be a tag `vX.Y.Z` (a pre-release `vX.Y.Z-<label>` is allowed) whose `dist/` folder
-  is the only contract with consumers.
+  is the only contract with consumers. Versions follow SemVer without leading zeros (`1.10.0`,
+  never `1.010.0`), in the manifest, in `VERSION` and in every schema.
 - `dist/manifest.json` MUST validate against [`manifest.schema.json`](../schemas/v1/manifest.schema.json)
   and list every file of `dist/` with its SHA-256 and size, except itself and `SHA256SUMS`,
   which is derived from it.
@@ -16,6 +17,20 @@ organisation builds from them (handbook, brand, design system).
   `manifest.json`, so anyone can verify a release without tooling; if present, it MUST match.
 - A consumer SHOULD verify the vendored files against the manifest offline, without access to the
   source repository.
+- A release of a base carries its documentation: `dist/` of every base holds its `VERSION`, its
+  `CHANGELOG.md` and its `spec/`, so that the hints of its tools and the adoption skill point into
+  the vendored release, in the version that is in use, instead of to a moving branch.
+
+### Line endings and executable files
+
+- Every text file of a release is written with `\n` line endings on every system, and every
+  repository that vendors or builds releases keeps them in its checkouts with a `.gitattributes`
+  of `* text=auto eol=lf`, which every `init` writes; otherwise a checkout on Windows changes the
+  bytes and the release no longer verifies.
+- Windows file systems have no executable bit: there, verification checks only that the files
+  listed under `executable` are files of the release. The bit is set again where the release is
+  checked out or unpacked on a system that has it.
+- Tools write their output in UTF-8 on every system.
 
 ## Licences
 
@@ -69,5 +84,7 @@ version before a major removes it.
 
 `CHANGELOG.md` MUST follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) with the
 categories Added, Changed, Deprecated, Removed, Fixed and Security. Organisations MAY translate the
-headings. The release notes of a version are its section of the changelog. Every major version
-MUST come with migration notes.
+headings. The release notes of a version are its section of the changelog, `## [X.Y.Z]`, and every
+release MUST have one: the handbook's `check` and `build` report a `VERSION` without its section.
+Every major version MUST come with migration notes in a subsection `### Migration` of its section:
+what consumers change when they update; `build --since` reports a major version without it.

@@ -14,22 +14,8 @@ capitals, as shown here.
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Catalogue | The versioned set of general rules published by this repository, grouped into packs. |
-| Pack | A named group of rule families that an organisation adopts as a whole, for example `core` or `software`. |
-| Rule | One requirement with a stable ID, a level and a rationale. |
-| Level | `MUST`, `SHOULD` or `MAY`, with the meaning of BCP 14. |
-| Parameter | A declared variable in a rule, set by the organisation (for example a folder name). |
-| Profile | The organisation's selection of packs, parameter values, own rules and deviations, kept in its handbook repository. Same idea as an OSCAL profile. |
-| Own rule | A rule an organisation adds itself; its ID starts with `X-`. |
-| Explanation | The reason an organisation or repository does not follow a `SHOULD` rule ("comply or explain"). |
-| Exception | A registered, time-limited permission not to follow a `MUST` rule. |
-| Operator | The person who instructs an agent or does the work in a repository. |
-| Release | A tagged version of a repository whose contract is the `dist/` folder and its `manifest.json`. |
-| Repository declaration | `repository.toml` of a repository: its name, kind, visibility and deselected kit components. |
-| Kit | The files besides rules that a handbook release carries, one component per folder. |
-| Component | One part of the kit, such as an agent skill, a hook or a template, delivered by reference or as a scaffold. |
+The terms of every base, such as pack, profile, kit component, placement and repository kind, are
+defined once in the [glossary](glossary.md).
 
 ## Documents
 
@@ -45,6 +31,7 @@ capitals, as shown here.
    them.
 7. [Tooling](tooling.md): the exit codes and the machine-readable findings (`--json`) shared by
    the tools of every base.
+8. [Glossary](glossary.md): the terms of every base, one meaning per word.
 
 Machine-readable schemas live in [`schemas/v1/`](../schemas/v1/). Agents that adopt Open
 Conventions for an organisation start with the skill

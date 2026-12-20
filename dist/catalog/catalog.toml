@@ -43,7 +43,7 @@ families = ["DATA"]
 # Areas: one agents/<key>.md and one docs/<key>.md per area, English keys in every language.
 [areas.agents]
 families = ["PRE", "AGT"]
-title = { en = "Agents and permissions", de = "Agents und Befugnisse" }
+title = { en = "Agents and permissions", de = "KI-Agenten und Befugnisse" }
 
 [areas.working]
 families = ["WORK"]
@@ -59,11 +59,11 @@ title = { en = "Documentation", de = "Dokumentation" }
 
 [areas.repositories]
 families = ["REPO"]
-title = { en = "Repositories", de = "Repos" }
+title = { en = "Repositories", de = "Repositorys" }
 
 [areas.code]
 families = ["CODE"]
-title = { en = "Code and checks", de = "Code und Prüfen" }
+title = { en = "Code and checks", de = "Code und Prüfungen" }
 
 [areas.git]
 families = ["GIT"]
@@ -83,7 +83,7 @@ title = { en = "Operation and environments", de = "Betrieb und Umgebungen" }
 
 [areas.user-interfaces]
 families = ["UI"]
-title = { en = "User interfaces", de = "Oberflächen" }
+title = { en = "User interfaces", de = "Benutzeroberflächen" }
 
 [areas.brand]
 families = ["BRAND"]

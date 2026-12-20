@@ -95,9 +95,54 @@ All notable changes to this repository are documented here. The format follows
   - The README starts with the minimal path and lists the extension points as optional.
   - A one-line HTML comment in the deviations section of `AGENTS.md` is ignored.
 
+- The fixes of the overall review of 2026-12-20 (decision 0025 of the project handbook):
+  - `spec/glossary.md`: the terms of every base, one meaning per word (placement, repository,
+    component, asset and collection kind, kit and UI component, mode, modifier, context,
+    permutation, surface, variant); the other documents link to it.
+  - Own rules are canonical in the handbook's language (the one file with the full front
+    matter); `init` and `init-repository` write `AGENTS.md`, `README.md` and `CHANGELOG.md`, and
+    the audit its Markdown conformance report, in the handbook's language through new labels of
+    `locales/`.
+  - `check` requires `CHANGELOG.md` next to `handbook.toml` with a section for `VERSION`; `init`
+    writes it. `check --since` and `build --since <previous dist>` report rule IDs, areas and kit
+    components gone without a major version, a major version without `### Migration`, and new
+    rules.
+  - `retired` in `catalog.toml` is read (`{ id, reason }`); the rule field `must_from` announces a
+    rise to `MUST` one minor version ahead; an explanation may record the rule's `revision`.
+  - A handbook release ships `tools/handbook.py`, `tools/oc_release.py`, the schemas and its
+    resolved labels, so a repository runs `apply --check` and `audit <release> .` with its
+    vendored release; `audit` takes a built release instead of the profile.
+  - The audit notes scaffold copies that differ from the release and warns about links into the
+    handbook release whose file it no longer ships, and about links checked out as text files.
+  - `init-repository` writes `.gitattributes`, an `AGENTS.md` section "Commands" and, with
+    `--licence` and `--copyright`, `REUSE.toml` with the licence text; `init` writes
+    `.gitattributes` and `CHANGELOG.md`; `apply` copies the licence texts of every vendored
+    release.
+  - `dist/` carries `spec/` and `CHANGELOG.md`, and the hints of the tool point into the vendored
+    release instead of the main branch.
+  - `oc_release.SEMVER`; `oc_release.verify` checks executable bits only where the file system
+    has them.
+
 ### Changed
 
 - `handbook.py audit`: `--json FILE` is now `--report FILE` (the conformance report as JSON), and
   `--markdown FILE` writes the Markdown report; `--json` prints the findings object like every
   other command. A `.json` file given where a repository folder belongs is a usage error whose
   hint names `--report`. The report's `findings` carry `hint` instead of the internal `code`.
+- The README starts with who handbook-base is for and what one gets, then a manual path, the agent
+  path and the extension points; it names the requirements.
+- Versions follow SemVer without leading zeros in `VERSION`, release tags and the schemas
+  (`manifest`, `handbook`, `findings`).
+- Every text file is written with `\n` line endings, and output is UTF-8 on every system.
+- Paths in findings are relative to the profile folder, also for the vendored catalogue; a
+  vendored catalogue without `manifest.json` is an error.
+- The seed rules are worded for every field, with examples from clubs (members, minutes, fees)
+  besides software; `AGT-4` speaks of the operator's explicit instruction throughout; the German
+  texts use "Repository", "KI-Agenten", "Entscheidungsnotiz" and "Minor-Updates", and the German
+  area titles fewer anglicisms.
+- The adoption skill after the dry runs: requirements, placement (separate always means a
+  repository of its own), a complete one-repository path, the options of `brand.py init`,
+  `directory:` sources, visibility, fonts and skill folders in the questions, where audit reports
+  go, Renovate's `vendir` manager instead of Dependabot, a recipe without vendir and the steps of
+  an update (raise `VERSION` first, `standard.version` and `parent.version`, every minor before
+  the next major, review new rules per repository); it links into the vendored releases.

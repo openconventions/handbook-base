@@ -1,0 +1,115 @@
+# Rules
+
+## File format
+
+Each rule MUST be one Markdown file per language with a TOML front matter block between two lines
+of `+++`. One file is canonical and carries the full front matter; every other language is a
+translation of it. The catalogue is canonical in English. An organisation writes its
+[own rules](profiles.md#own-rules) canonically in the language of its handbook, so a German
+handbook has `X-HW-1.de.md` and needs no English text.
+
+```text
+catalog/rules/<family>/<ID>.<lang>.md     e.g. catalog/rules/sec/SEC-4.en.md
+```
+
+The folder is the family in lower case; `<lang>` is a BCP 47 language tag.
+
+The front matter of the canonical file MUST validate against
+[`rule.schema.json`](../schemas/v1/rule.schema.json). A translation MUST repeat `id` and
+`revision` and MAY repeat `title` and `short`; it MUST NOT carry other fields, which come from the
+canonical file.
+
+<!-- validate: rule.schema.json -->
+```toml
++++
+id = "SEC-4"
+pack = "core"
+level = "SHOULD"
+applies_to = { kind = ["all"], visibility = ["all"] }
+revision = 1
+status = "active"
+title = "Material from live systems"
+short = "Material from live systems or customers lives outside the repository in `{{private_dir}}`."
+
+[params.private_dir]
+description = "Folder for material that never enters a repository, relative to the repository."
+default = "../_private/<repo>/"
++++
+
+## Rule
+
+…
+
+## Why
+
+…
+
+## Example
+
+…
+```
+
+The body MUST contain the sections `## Rule` and `## Why`, and MAY contain `## Example`; it has no
+other second-level sections and no text before the first one. These headings are markers in every
+language; a build replaces them with localised labels.
+
+## Fields
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | `<FAMILY>-<n>`, for example `SEC-4`. Never reused, never renumbered. |
+| `pack` | yes | The pack the rule belongs to. |
+| `level` | yes | `MUST`, `SHOULD` or `MAY`. |
+| `applies_to.kind` | yes | Repository kinds: `all` or any of `code`, `docs`, `assets`, `data`, `infra`. |
+| `applies_to.visibility` | yes | `all`, `private` or `public`. |
+| `revision` | yes | Increases when the rule is refined, tightened, loosened or changes level; not for wording. |
+| `status` | yes | `active` applies; `draft` is published for comment and does not apply; `deprecated` still applies and names its successor; `retired` no longer applies. |
+| `title`, `short` | yes | A title and a one-line summary (at most 120 characters) that is true on its own. |
+| `replaced_by` | no | IDs that replace a deprecated or retired rule. |
+| `core` | no | `true` if the full text belongs in the agents' core file. |
+| `extensible` | no | `true` if an organisation may add text to the rule without it counting as a deviation. |
+| `checks` | no | Keys of automated checks that test this rule. |
+| `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values. |
+| `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
+| `review_by` | no | Date by which the rule should be reviewed. |
+| `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning](releases.md#versioning) requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
+
+## IDs
+
+- A family is a short upper-case code (`DOC`, `SEC`, `GIT` …); every family belongs to exactly one
+  pack. The catalogue lists families and packs in [`catalog/catalog.toml`](../catalog/catalog.toml).
+- Catalogue IDs MUST NOT start with `X-`. Organisations use `X-` for their own rules
+  (`X-ENV-1`) and own families (`X-HW-1`), so they never collide with a later catalogue version.
+- A rule keeps its ID while it stays about the same subject; refining, tightening, loosening or a
+  new level raises its `revision`. A rule that would cover a different subject MUST get a new ID,
+  and the old one is retired.
+- Retired IDs stay in the catalogue with their reason and are never assigned again: as a rule
+  file with `status = "retired"`, or as an entry `{ id = "DEP-3", reason = "…" }` in `retired` of
+  `catalog.toml` once the file is gone. A rule that uses a retired ID is an error.
+
+## Parameters
+
+A rule MAY declare parameters and use them as `{{name}}` in `title`, `short` and its body, in the
+canonical file and in translations. A parameter name consists of lower-case letters, digits and
+underscores and may have spaces inside the braces (`{{ name }}`); other text in double braces is
+not a parameter and stays as it is. Only declared parameters may be used, and an unknown one is an
+error; there is no other templating. A `default` MUST be one of the `enum` values if the
+parameter has any. Parameters share one namespace across the catalogue and the own rules: two
+rules that use the same name mean the same value, so they MUST declare the same `default` and
+`enum`. Setting a parameter is configuration, not a deviation.
+
+## Translations
+
+- A translation MUST carry the same `revision` as the canonical file; a build MUST fail if it does
+  not, so no translation silently describes an older meaning.
+- A missing translation falls back to the primary subtag of the language and then to English, and
+  finally to the canonical file of an own rule; the build reports it.
+- An organisation MAY translate catalogue rules in its own handbook repository; an outdated one
+  falls back instead of failing the build
+  ([own languages and translations](profiles.md#own-languages-and-translations)).
+
+## Status
+
+The build takes rules whose `status` is `active` or `deprecated`; a `deprecated` rule MUST name
+its successor in `replaced_by`. `draft` and `retired` rules are not part of a handbook, and
+nothing in a profile may refer to them.

@@ -5,6 +5,9 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
+
+from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import oc_release  # noqa: E402
@@ -86,6 +89,41 @@ class ReleaseTest(unittest.TestCase):
         self.build()
         (self.dist / "SHA256SUMS").write_text("0  hook\n")
         self.assertEqual(oc_release.verify(self.dist), ["SHA256SUMS: does not match the files of the release"])
+
+    def test_verify_skips_the_executable_bit_where_the_file_system_has_none(self):
+        self.build()
+        (self.dist / "hook").chmod(0o644)
+        with mock.patch.object(oc_release, "_EXECUTABLE_BITS", False):
+            self.assertEqual(oc_release.verify(self.dist), [])
+            manifest = json.loads((self.dist / "manifest.json").read_text())
+            manifest["executable"] = ["missing"]
+            (self.dist / "manifest.json").write_text(json.dumps(manifest))
+            self.assertIn("executable entry 'missing' is not a file", "\n".join(oc_release.verify(self.dist)))
+
+    def test_text_files_are_written_with_lf_line_endings_on_every_system(self):
+        calls = []
+        original = Path.write_text
+
+        def write_text(path, data, *args, **kwargs):
+            calls.append((path.name, kwargs.get("newline")))
+            return original(path, data, *args, **kwargs)
+
+        with mock.patch.object(Path, "write_text", autospec=True, side_effect=write_text):
+            self.build()
+        self.assertEqual(sorted(calls), [("SHA256SUMS", "\n"), ("manifest.json", "\n")])
+
+    def test_semver_has_no_leading_zeros(self):
+        for version in ("0.1.0", "1.10.0", "10.0.0-rc.1"):
+            self.assertRegex(version, oc_release.SEMVER)
+        for version in ("01.0.0", "1.02.0", "1.0.00", "1.0", "v1.0.0"):
+            self.assertNotRegex(version, oc_release.SEMVER)
+        schema = json.loads((Path(__file__).resolve().parent.parent / "schemas/v1/manifest.schema.json").read_text())
+        self.build()
+        manifest = json.loads((self.dist / "manifest.json").read_text())
+        self.assertFalse(list(Draft202012Validator(schema).iter_errors(manifest)))
+        for field in ({"version": "01.0.0"}, {"standard": {"name": "openconventions/brand-base", "version": "0.01.0"}}):
+            errors = list(Draft202012Validator(schema).iter_errors({**manifest, **field}))
+            self.assertTrue(errors, field)
 
     def test_replace_problem(self):
         self.assertIsNone(oc_release.replace_problem(self.dist.parent / "new", "example-co/brand"))

@@ -23,15 +23,13 @@ every base; each base names its own files for the steps.
 ## How the bases implement the steps
 
 One line per base and step; each base's own table is the authority and has the details:
-[handbook-base](#handbook-base),
-[brand-base](https://github.com/openconventions/brand-base/blob/main/spec/README.md#extension-model)
-and
-[design-system-base](https://github.com/openconventions/design-system-base/blob/main/spec/README.md#extension-points).
+[handbook-base](#handbook-base), and `spec/README.md` of brand-base (extension model) and of
+design-system-base (extension points), in their releases.
 
 | Step | handbook-base | brand-base | design-system-base |
 | --- | --- | --- | --- |
 | Vocabulary and schema | Rules, packs, areas, kit components and their schemas | Name parts, brand roles and contexts, schemas | The role vocabulary and the configuration schema |
-| Selection | Packs; `applies_to` against the repository declaration; deselected components | Platform profiles in `web.profile`; the relation to a parent brand | Roles, modifiers and contexts, outputs, profile `separate` or `embedded` |
+| Selection | Packs; `applies_to` against the repository declaration; deselected kit components | Platform profiles in `web.profile`; the placement; the relation to a parent brand | Roles, modifiers and contexts, outputs, the placement `separate` or `embedded` |
 | Parameters with defaults | Rule parameters and component options in `[params]` | PNG width series, `shortName`, `redistribute` of a font | Contrast level, a pair's `kind` and `over`, CSS prefix, profile |
 | Own additions | `X-` rules and families, own areas, labels, translations, `x-` components | `x-` vocabulary values, own platform profiles, `x-` fields | `x-` categories, roles, scale steps and modifiers, listed in `extensions.md` |
 | Deviation with a reason | Explanations and exceptions | `deviations` for a required variant the brand does not have | None: a missing name is an own name, not a deviation |

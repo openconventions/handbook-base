@@ -19,3 +19,4 @@ Kopien laufen auseinander, und dann weiß niemand mehr, welche stimmt.
 ## Example
 
 Die `README.md` verlinkt auf die Befehle in der `AGENTS.md`, statt sie ein zweites Mal aufzuzählen.
+Die Termine der Sitzungen stehen im gemeinsamen Kalender, und der Rundbrief verlinkt darauf.

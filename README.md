@@ -1,22 +1,50 @@
 # handbook-base
 
-The base for an organisation's handbook: a catalogue of general rules for people and AI agents,
-the format to adopt, adjust and extend it, a kit of components besides rules (agent skills,
-templates, configuration), and the tooling that builds one handbook release that every repository
-of the organisation follows.
+**For** any organisation whose work lives in at least one repository, in any field: a company, a
+club, a school, a research group. **You get** one handbook of rules for the people and the AI
+agents who work in your repositories, built from a shared catalogue that you adopt, adjust and
+extend, plus a kit of files that help to follow it (agent skills, templates, configuration). Every
+repository pins a release of that handbook, lists where it deviates, and an audit shows who
+follows what.
 
-**Agents:** to adopt, update or check Open Conventions for an organisation, follow the skill
-[`adopt-open-conventions`](skills/adopt-open-conventions/SKILL.md), shipped in every release as
-`dist/skills/adopt-open-conventions/`.
-
-**Comply or explain.** An organisation picks packs, sets parameters and adds its own rules. It may
-deviate from any rule: from a `SHOULD` rule with a reason, from a `MUST` rule only through a
-registered, time-limited exception.
+**Comply or explain.** An organisation picks packs, sets parameters and adds its own rules, in its
+own language. It may deviate from any rule: from a `SHOULD` rule with a reason, from a `MUST` rule
+only through a registered, time-limited exception.
 
 > Status: draft 0.1.0. The specification, the schemas, a seed catalogue of general rules and the
 > build tool exist; the catalogue grows towards the first release.
 
-## Minimal path
+**Needs** Python 3.11 or later with `jsonschema` 4.18 or later. [vendir](https://carvel.dev/vendir/)
+and [REUSE](https://reuse.software/) are optional helpers. The brand and the design system need
+more; their READMEs and the [adoption skill](skills/adopt-open-conventions/SKILL.md) name it.
+
+## By hand
+
+Everything is plain text (TOML, Markdown, JSON) that you can edit in any editor, and every tool
+prints findings for people, each error with a line `hint:` that says what to change.
+
+1. Download a release of handbook-base and keep its `dist/` folder.
+2. Start your handbook repository and answer four questions: the name, the language, the licence
+   of your own texts and their copyright holder.
+
+   ```sh
+   python3 dist/tools/handbook.py init ../handbook --name "Example Co" --language en \
+     --licence CC-BY-4.0 --copyright "2026 Example Co"
+   ```
+
+3. Copy that `dist/` folder unchanged to `../handbook/external/handbook-base/`.
+4. In `handbook.toml`, choose your packs and remove the `#` of every parameter you want to set.
+5. In `../handbook`, run `python3 external/handbook-base/tools/handbook.py check .`, fix what it
+   reports, then `build .`: the handbook release is in `dist/`.
+6. For each repository that follows the handbook, see
+   [repositories follow the handbook](#repositories-follow-the-handbook).
+
+## With an agent
+
+Ask your agent to follow the skill [`adopt-open-conventions`](skills/adopt-open-conventions/SKILL.md),
+shipped in every release as `dist/skills/adopt-open-conventions/`, for example: "Adopt Open
+Conventions for our organisation with the skill in handbook-base/dist/skills/". It asks you the
+decisions that are yours, then runs the commands and proves the result. The minimal commands:
 
 ```sh
 python3 dist/tools/handbook.py init ../handbook --name "Example Co" \
@@ -27,8 +55,8 @@ python3 external/handbook-base/tools/handbook.py check . --json
 python3 external/handbook-base/tools/handbook.py build .     # the release in dist/
 ```
 
-The tool needs Python 3.11 or later with `jsonschema`; without vendir, copy `dist/` of a tag
-into `external/handbook-base/`.
+Every command takes `--json` and prints one findings object; the format and the exit codes are
+defined in [tooling](spec/tooling.md).
 
 ## Extension points (optional)
 
@@ -38,7 +66,7 @@ Everything here has a default; add it when the organisation needs it
 | Extension | Where | Read |
 | --- | --- | --- |
 | More packs, parameter values (`git_autonomy`, folders) | `handbook.toml` | [profiles](spec/profiles.md#profile-file) |
-| Own rules and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](spec/profiles.md#own-rules) |
+| Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](spec/profiles.md#own-rules) |
 | Text added to an extensible rule | `[[amend]]` in `handbook.toml` | [amendments](spec/profiles.md#amendments) |
 | Own labels, languages and translations | `locales/`, `translations/` | [own languages](spec/profiles.md#own-languages-and-translations) |
 | Own kit components, replacing a catalogue one | `kit/x-<id>/` | [kit](spec/kit.md) |
@@ -55,7 +83,8 @@ declaration, the `AGENTS.md` section and a `vendir.yml`; `apply` links the agent
 
 ```sh
 python3 external/handbook-base/tools/handbook.py init-repository ../website \
-  --kind code,docs --visibility public --source dist
+  --kind code,docs --visibility public --source dist \
+  --licence Apache-2.0 --copyright "2026 Example Co"   # the website's own licence, for REUSE.toml
 (cd ../website && vendir sync)
 python3 external/handbook-base/tools/handbook.py apply ../website
 ```
@@ -67,8 +96,8 @@ a file:
 python3 external/handbook-base/tools/handbook.py audit . . ../website --json --markdown conformance.md
 ```
 
-Every command takes `--json` and prints one findings object with a hint for every error; exit
-code 0 means no errors, 1 errors, 2 a usage error ([tooling](spec/tooling.md)). A complete example
+A repository can also audit itself with the tool its vendored release ships:
+`python3 external/handbook/tools/handbook.py audit external/handbook/ .`. A complete example
 organisation lives in [`tests/fixtures/example-co/`](tests/fixtures/example-co/).
 
 ## Documentation
@@ -76,7 +105,8 @@ organisation lives in [`tests/fixtures/example-co/`](tests/fixtures/example-co/)
 | I want to … | Read |
 | --- | --- |
 | adopt Open Conventions with an agent | [skills/adopt-open-conventions/](skills/adopt-open-conventions/SKILL.md) |
-| understand the terms and the structure | [spec/README.md](spec/README.md) |
+| look up a term | [spec/glossary.md](spec/glossary.md) |
+| understand the structure | [spec/README.md](spec/README.md) |
 | write or translate a rule | [spec/rules.md](spec/rules.md) |
 | set up my organisation's handbook | [spec/profiles.md](spec/profiles.md) |
 | deviate from a rule | [spec/deviations.md](spec/deviations.md) |

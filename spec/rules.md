@@ -3,7 +3,10 @@
 ## File format
 
 Each rule MUST be one Markdown file per language with a TOML front matter block between two lines
-of `+++`. The English file is canonical; every other language is a translation of it.
+of `+++`. One file is canonical and carries the full front matter; every other language is a
+translation of it. The catalogue is canonical in English. An organisation writes its
+[own rules](profiles.md#own-rules) canonically in the language of its handbook, so a German
+handbook has `X-HW-1.de.md` and needs no English text.
 
 ```text
 catalog/rules/<family>/<ID>.<lang>.md     e.g. catalog/rules/sec/SEC-4.en.md
@@ -69,6 +72,7 @@ language; a build replaces them with localised labels.
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values. |
 | `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
 | `review_by` | no | Date by which the rule should be reviewed. |
+| `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning](releases.md#versioning) requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
 
 ## IDs
 
@@ -79,7 +83,9 @@ language; a build replaces them with localised labels.
 - A rule keeps its ID while it stays about the same subject; refining, tightening, loosening or a
   new level raises its `revision`. A rule that would cover a different subject MUST get a new ID,
   and the old one is retired.
-- Retired IDs stay in the catalogue with their reason and are never assigned again.
+- Retired IDs stay in the catalogue with their reason and are never assigned again: as a rule
+  file with `status = "retired"`, or as an entry `{ id = "DEP-3", reason = "…" }` in `retired` of
+  `catalog.toml` once the file is gone. A rule that uses a retired ID is an error.
 
 ## Parameters
 
@@ -96,7 +102,8 @@ rules that use the same name mean the same value, so they MUST declare the same 
 
 - A translation MUST carry the same `revision` as the canonical file; a build MUST fail if it does
   not, so no translation silently describes an older meaning.
-- A missing translation falls back to English, and the build reports it.
+- A missing translation falls back to the primary subtag of the language and then to English, and
+  finally to the canonical file of an own rule; the build reports it.
 - An organisation MAY translate catalogue rules in its own handbook repository; an outdated one
   falls back instead of failing the build
   ([own languages and translations](profiles.md#own-languages-and-translations)).
