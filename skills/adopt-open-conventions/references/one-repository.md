@@ -19,8 +19,9 @@ this layout; other documents link here.
 ## Steps
 
 ```sh
-# From a copy of handbook-base in a temporary folder or next to the repository
-python3 ../handbook-base-v0.1.0/dist/tools/handbook.py init . --force \
+# From a copy of the latest release of handbook-base in a temporary folder or next to the
+# repository, cloned as references/handbook.md shows ($tag)
+python3 "../handbook-base-$tag/dist/tools/handbook.py" init . --force \
   --name "Example Co" --language en --licence CC-BY-4.0 --copyright "2026 Example Co"
 ```
 

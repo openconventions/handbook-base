@@ -388,6 +388,16 @@ class MigrationTest(Case):
         self.assertNotIn("DOC-7", new)
         self.assertIn("AGT-4", new)
 
+    def test_a_mapping_to_a_retired_rule_still_holds(self):
+        self.migration_notes()
+        listing = self.ids("OPS-4 -> REPO-4\nREPO-4\n")
+        code, data = run_json(self, "check", self.org.profile, "--since", listing)
+        self.assertEqual(code, 0, data)
+        messages = [(f["level"], f["message"]) for f in data["findings"]]
+        self.assertIn(("note", "OPS-4 is mapped to REPO-4, which is retired now; AGT-1, AGT-3, DOC-6, OSS-1 replace it"),
+                      messages)
+        self.assertIn(("note", "2 old ID(s): 0 kept, 1 mapped, 1 retired"), messages)
+
     def test_an_own_rule_beside_a_catalogue_rule_is_kept_and_the_release_is_a_major(self):
         self.migration_notes()
         self.org.write("rules/doc/X-DOC-7.de.md", (FIXTURE / "handbook/rules/hw/X-HW-1.de.md").read_text()
@@ -399,11 +409,11 @@ class MigrationTest(Case):
         self.org.write("VERSION", "1.1.0\n")
         self.org.write("CHANGELOG.md", "# Changelog\n\n## [1.1.0]\n\n### Migration\n\n- IDs.\n")
         code, data = run_json(self, "check", self.org.profile, "--since", self.ids("DOC-7\nHW-1\n"))
-        self.assertEqual(code, 1, data)
-        self.assertIn(("VERSION", "1.1.0 is no major version; the first release on the bases is one for every "
-                       "repository"), [(f["where"], f["message"]) for f in data["findings"] if f["level"] == "error"])
+        self.assertEqual(code, 0, data)  # advice: the IDs change for every repository
+        self.assertIn(("VERSION", "1.1.0 is no major version; the first release on the bases changes the IDs for "
+                       "every repository"), [(f["where"], f["message"]) for f in data["findings"] if f["level"] == "warning"])
 
-    def test_unknown_ids_and_missing_migration_notes_are_errors(self):
+    def test_unknown_ids_are_errors_and_missing_migration_notes_warnings(self):
         listing = self.ids("OPS-9\nOPS-1 X-OPS-1\n")
         code, data = run_json(self, "build", self.org.profile, "--out", self.org.root / "dist", "--since", listing)
         self.assertEqual(code, 1, data)
@@ -411,8 +421,9 @@ class MigrationTest(Case):
         self.assertIn((f"{listing}:1", "the old ID OPS-9 is neither a rule of the handbook (as OPS-9 or X-OPS-9), "
                                        "nor mapped, nor retired"), errors)
         self.assertIn((f"{listing}:2", "OPS-1 is mapped to X-OPS-1, which is not a rule of this handbook"), errors)
+        warnings = [(f["where"], f["message"]) for f in data["findings"] if f["level"] == "warning"]
         self.assertIn(("CHANGELOG.md", "the first release on the bases, 1.0.0, has no section '### Migration'"),
-                      errors)
+                      warnings)
 
     def test_a_retired_own_id_needs_no_rule_file(self):
         self.org.edit("handbook.toml", r"^\[params\]$", '[[retired]]\nid = "X-HW-1"\nreason = "Too short."\n\n[params]')
@@ -420,7 +431,50 @@ class MigrationTest(Case):
         self.assertEqual(code, 1, out)
         self.assertIn("X-HW-1 is retired (Too short.) and never assigned again", out)
         self.assertIn("Give the rule in rules/hw/X-HW-1.de.md a new ID", out)
-        self.assertIn("handbook.toml: retired X-HW-1: the reason must be at least one full sentence", out)
+        self.assertNotIn("handbook.toml: retired X-HW-1: the reason", out)  # a short reason is enough
+        self.org.edit("handbook.toml", r'^reason = "Too short."$', 'reason = " "')
+        self.assertIn("handbook.toml: retired X-HW-1: the reason is empty", self.check()[1])
+
+
+class RetiredRuleTest(Case):
+    """An organisation that amended, explained or mapped a rule the catalogue retires (REPO-4 in 0.4.0)
+    updates in a minor version: nothing of it becomes an error."""
+
+    SUCCESSORS = "AGT-1, AGT-3, DOC-6, OSS-1"
+
+    def test_an_amendment_of_a_retired_rule_is_a_note_and_left_out(self):
+        self.org.write("amend/REPO-4.de.md", '+++\nrule = "REPO-4"\nshort = "Dazu eine CODEOWNERS-Datei."\n+++\n\n'
+                       "Jedes Repository hat auch eine CODEOWNERS-Datei.\n")
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 0, data)
+        [note] = [f for f in data["findings"] if f["where"] == "amend/REPO-4.de.md"]
+        self.assertEqual(note["level"], "note")
+        self.assertIn("REPO-4 is retired, so the entry does nothing and the build leaves it out", note["message"])
+        self.assertIn(f"Remove the file from amend/REPO-4.de.md, or move what it says to {self.SUCCESSORS}",
+                      note["hint"])
+        dist = self.build()
+        for rel in ("agents/handbook.md", "agents/repositories.md", "docs/repositories.md", "rules.json"):
+            self.assertNotIn("CODEOWNERS", (dist / rel).read_text(), rel)
+        self.assertNotIn("**REPO-4**", (dist / "agents/handbook.md").read_text())
+        rules = json.loads((dist / "rules.json").read_text())
+        self.assertNotIn("REPO-4", [rule["id"] for rule in rules["rules"]])
+        self.assertIn("REPO-4", rules["retired"])
+
+    def test_explanations_and_exceptions_of_a_retired_rule_are_notes(self):
+        self.org.append("exceptions.toml", '\n[[explanation]]\nrule = "REPO-4"\nscope = "*"\n'
+                        'reason = "Archived repositories keep their files."\nchecks = ["agents-entry"]\n'
+                        '\n[[exception]]\nrule = "REPO-4"\nscope = ["website"]\nreason = "The old website has no '
+                        'ignore file."\nexpires = 2025-12-31\n')
+        code, data = run_json(self, "check", self.org.profile)
+        self.assertEqual(code, 0, data)
+        levels = {(f["where"], f["level"]) for f in data["findings"] if "REPO-4" in f["where"]}
+        self.assertEqual(levels, {("exceptions.toml: explanation REPO-4", "note"),
+                                  ("exceptions.toml: exception REPO-4", "note")})
+        dist = self.build()
+        self.assertNotIn("REPO-4", (dist / "docs/deviations.md").read_text())
+        self.pin("website")
+        code, data, findings, _ = self.audit("website", strict=True)
+        self.assertFalse([f for f in findings if "REPO-4" in f[1] or "REPO-4" in f[2]], findings)
 
 
 class CoreTest(Case):
@@ -451,8 +505,9 @@ class CoreTest(Case):
     def test_budget(self):
         self.org.edit("handbook.toml", r"^\[params\]$", "[settings.core]\nmax_lines = 10\nmax_words = 100000\n\n[params]")
         code, data = run_json(self, "check", self.org.profile)
-        self.assertEqual(code, 1, data)
-        messages = [f["message"] for f in data["findings"] if f["where"] == "agents/handbook.md"]
+        self.assertEqual(code, 0, data)  # a budget is advice
+        messages = [f["message"] for f in data["findings"] if f["where"] == "agents/handbook.md"
+                    and f["level"] in ("warning", "note")]
         self.assertTrue(any(m.startswith("the agents' core has ") and "more than settings.core.max_lines (10)" in m
                             for m in messages), messages)
         self.assertFalse(any("max_words" in m for m in messages))
@@ -494,9 +549,9 @@ class AudienceTest(Case):
     def test_legend_problems(self):
         self.settings('[settings.docs]\nemoji_style = "guided"\n[settings.docs.emoji]\nweather = "☀️"\nagents = "AI"\n')
         code, out = self.check()
-        self.assertEqual(code, 1, out)
-        self.assertIn("settings.docs.emoji.weather: not an area with rules", out)
-        self.assertIn("settings.docs.emoji.agents: 'AI' is not one emoji", out)
+        self.assertEqual(code, 0, out)  # style, so warnings
+        self.assertIn("warning: handbook.toml: settings.docs.emoji.weather: not an area with rules", out)
+        self.assertIn("warning: handbook.toml: settings.docs.emoji.agents: 'AI' is not one emoji", out)
         self.assertRegex(out, r"emoji_style is guided, but the legend has no emoji for [^\n]*\bsecurity\b")
 
     def test_one_emoji_is_one_grapheme(self):
@@ -506,7 +561,7 @@ class AudienceTest(Case):
             self.assertNotRegex(value, handbook.ONE_EMOJI)
         self.settings('[settings.docs.emoji]\nagents = "🔒🔒"\nsecurity = "1️⃣"\n')
         code, out = self.check()
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 0, out)
         self.assertIn("settings.docs.emoji.agents: '🔒🔒' is not one emoji", out)
         self.assertNotIn("settings.docs.emoji.security", out.split("is not used")[0])
 
@@ -518,7 +573,7 @@ class AudienceTest(Case):
         self.assertIn("settings.docs.emoji is not used, because params.emoji_style is none", out)
         self.assertIn("warning: rules/hw/X-HW-1.de.md: holds an emoji in its Why section", out)
 
-    def test_emojis_that_would_reach_the_files_for_agents_are_errors(self):
+    def test_emojis_that_would_reach_the_files_for_agents_are_warnings(self):
         self.org.edit("rules/hw/X-HW-1.de.md", r"^## Rule$", "## Rule\n\n🔧 Werkzeug.")
         self.org.edit("handbook.toml", r'title = \{ en = "Hardware"', 'title = { en = "🖥️ Hardware"')
         self.org.edit("exceptions.toml", r"^reason = \"Decisions for the website", 'reason = "📌 Decisions for the website')
@@ -527,10 +582,10 @@ class AudienceTest(Case):
         self.org.write("locales/de.toml", 'all_rules = "➕ Regeln"\n')
         self.org.edit("translations/fr/doc/DOC-7.fr.md", r"^## Rule$", "## Rule\n\n📝 Note.")
         code, out = self.check()
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 0, out)  # style, so warnings; the files for agents keep working
         for where in ("rules/hw/X-HW-1.de.md", "handbook.toml: areas.X-HW", "exceptions.toml: explanation DOC-7",
                       "amend/DEP-1.de.md", "amend/DEP-1.fr.md", "locales/de.toml", "translations/fr/doc/DOC-7.fr.md"):
-            self.assertIn(f"error: {where}: holds an emoji, which the files for agents never carry", out)
+            self.assertIn(f"warning: {where}: holds an emoji, which the files for agents should not carry", out)
 
     def test_links_stay_as_written_for_agents(self):
         self.org.edit("rules/hw/X-HW-1.de.md", r"^## Rule$", "## Rule\n\nSiehe [die Regel](security.md#sec-2).")
@@ -585,9 +640,9 @@ class FrictionTest(Case):
         self.assertNotIn("editorconfig", [c["id"] for c in kit["components"]])
         self.org.edit("handbook.toml", r'^deselect = \["editorconfig"\]$', 'deselect = ["x-device-register", "nothing"]')
         code, out = self.check()
-        self.assertEqual(code, 1, out)
-        self.assertIn("kit.deselect: x-device-register is not a component of the catalogue", out)
-        self.assertIn("kit.deselect: nothing is not a component of the catalogue", out)
+        self.assertEqual(code, 0, out)  # it leaves nothing out, which breaks nothing
+        self.assertIn("warning: handbook.toml: kit.deselect: x-device-register is not a component of the catalogue", out)
+        self.assertIn("warning: handbook.toml: kit.deselect: nothing is not a component of the catalogue", out)
 
     def test_release_version_is_built_in(self):
         self.org.edit("kit/x-device-register/devices.md", r"\A", "Handbook {{release_version}}\n\n")

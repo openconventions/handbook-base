@@ -16,8 +16,11 @@ component, asset kind …).
 
 Use this skill for four jobs: **adopt** (nothing exists yet), **migrate** (the organisation has a
 handbook of its own and moves it onto the bases: follow
-[references/migrate.md](references/migrate.md) as well), **update** (a vendored release has a new
-version) and **check** (run the checks and the audit, fix the findings).
+[references/migrate.md](references/migrate.md) as well; an existing brand or token set moves as
+[references/brand.md](references/brand.md#an-existing-brand) and
+[references/design-system.md](references/design-system.md#an-existing-token-set) say),
+**update** (a vendored release has a new version) and **check** (run the checks and the audit,
+fix the findings).
 
 | Job | Sections |
 | --- | --- |
@@ -64,9 +67,12 @@ version) and **check** (run the checks and the audit, fix the findings).
      [references/one-repository.md](references/one-repository.md), the only description of that
      layout.
 3. **Placement of brand and design system.** `separate` always means a repository of its own;
-   `embedded` means `design/` of the one product that uses it. Separate when more than one
-   product uses them, embedded otherwise. A design system moves from embedded to separate when a
-   second product needs it, and the brand follows when another product uses it too.
+   `embedded` means `design/` of the one product that uses it. The brand is separate when more
+   than one consumer uses it: a product, an organisation profile, a website or documents. The
+   design system is separate when more than one product with a user interface uses it. Either is
+   embedded otherwise; an embedded design system may sit on a separate, vendored brand. A design
+   system moves from embedded to separate when a second product needs it, and the brand follows
+   when another consumer uses it too.
 
 ## 2. Ask the operator
 
@@ -139,10 +145,12 @@ system that reads it.
    `CHANGELOG.md`, with `### Migration` for a major version.
 4. Run `check --json`, then `build --since <previous dist>`: it reports rules, areas, kit
    components (and in the design system, tokens) that are gone without a major version, and it
-   lists the new rules. Review each new rule with the operator, repository by repository: follow
-   it, or record an explanation or exception.
-5. Exceptions and explanations for a rule with a new revision need a review (a warning; they still
-   count): record the new revision once the operator confirms them.
+   lists the new rules. Review each new rule with the operator: follow it, or record an
+   explanation only for a lasting departure (an exception for a `MUST` rule). A rule the update
+   retires, such as REPO-4 (replaced by AGT-1, AGT-3, DOC-6 and OSS-1), needs no major version of
+   the organisation; delete its explanations and amendments, which the audit shows as notes.
+5. Exceptions and explanations for a rule with a new revision get a review warning and still count;
+   record the new revision once the operator confirms them.
 6. Run `apply` and the `audit`, fix the findings, and let the repositories update their vendored
    copy the same way.
 

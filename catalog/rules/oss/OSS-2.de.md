@@ -1,30 +1,30 @@
 +++
 id = "OSS-2"
-revision = 1
+revision = 2
 title = "Leitfaden für Beiträge und Verhaltenskodex"
-short = "Ein öffentliches Repository hat einen Leitfaden für Beiträge, einen Verhaltenskodex mit Kontakt und einen Weg zu Hilfe."
+short = "Ein öffentliches Repository sagt, wie man beiträgt und wohin Fragen gehen; mit Gemeinschaft, wie man Verhalten meldet."
 +++
 
 ## Rule
 
-Gib einem öffentlichen Repository:
+Sag denen, die ein öffentliches Repository finden, wie sie mitmachen können:
 
-- einen Leitfaden für Beiträge, `CONTRIBUTING.md`, der sagt, wie man das Repository einrichtet, das
-  Prüftor ausführt (siehe CODE-1) und eine Änderung vorschlägt, was eine Änderung braucht, um
-  angenommen zu werden, und wie Releases entstehen (siehe REL-3);
-- einen Verhaltenskodex, `CODE_OF_CONDUCT.md`, mit einem Kontakt für Meldungen, der nicht die
-  gemeldete Person ist und der antwortet;
-- einen genannten Ort für Fragen und Hilfe, etwa ein Forum, Discussions oder eine Mailadresse,
-  damit Issues für Fehler und geplante Arbeit bleiben.
-
-Verlinke alle drei aus dem README.
+- Wo es Beiträge annimmt, sagt ein Leitfaden für Beiträge, `CONTRIBUTING.md`, wie man das
+  Repository einrichtet, das Prüftor ausführt (siehe CODE-1) und eine Änderung vorschlägt, und was
+  eine Änderung braucht, um angenommen zu werden. Ein Repository, das keine annimmt, sagt das in
+  seinem README.
+- Wo Menschen über die Maintainer hinaus mitmachen, sagt ein Verhaltenskodex,
+  `CODE_OF_CONDUCT.md`, wie man ein Problem meldet; eine Adresse, die mehr als eine Person liest,
+  erspart es Meldenden, an die gemeldete Person zu schreiben.
+- Das README sagt, wohin Fragen gehen; für ein kleines Projekt ist der Issue-Tracker ein guter
+  Standard.
 
 ## Why
 
 Wer die Schritte und die Hürde für die Annahme kennt, schickt eine Änderung, die sich mergen lässt,
 und die Maintainer erklären nicht in jedem Pull-Request dasselbe. Ein Verhaltenskodex schützt
-Menschen erst, wenn sie wissen, wem sie etwas sagen können. Ein genannter Weg zu Hilfe hält Fragen
-aus dem Issue-Tracker heraus und sorgt dafür, dass sie beantwortet werden.
+Menschen erst, wenn sie wissen, wem sie etwas sagen können. Ein kleines Projekt ohne Beiträge von
+außen gewinnt durch diese Dateien nichts als ihre Pflege.
 
 ## Example
 

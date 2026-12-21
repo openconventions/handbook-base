@@ -3,7 +3,7 @@ id = "REL-2"
 pack = "release"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Release notes are the changelog section"
 short = "The release notes of a version are its section of CHANGELOG.md, with what consumers must change first."
@@ -15,7 +15,7 @@ Take the release notes of a version from its section of `CHANGELOG.md`, `## [X.Y
 instead of writing them separately (see DOC-5). Collect changes under `## [Unreleased]` as they are
 made, and turn that section into the version's section when you release.
 
-Start the section with one or two sentences of summary, then use these categories in this order,
+A section may start with one or two sentences of summary. Use these categories in this order,
 Migration first and then those of [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 leaving out empty ones:
 

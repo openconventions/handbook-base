@@ -10,7 +10,7 @@ import oc_release
 
 from .base import (
     AMENDMENT_HINT, APPLIES, BUILTIN_PARAMS, CANONICAL, CATALOGUE_HINT, DEFAULT_HANDBOOK_DIR, DEFAULT_REFERENCE,
-    KIT_FILE, PARAM, QUOTED_PARAM, RESERVED_AREAS, RULE_FILE, RULE_FORMAT_HINT, RULE_ID, SENTENCE_HINT, TOOL_ROOT,
+    KIT_FILE, PARAM, QUOTED_PARAM, RESERVED_AREAS, RULE_FILE, RULE_FORMAT_HINT, RULE_ID, SHORT_LENGTH, TOOL_ROOT,
     TRANSLATION_KEYS, VENDOR_HINT, VERSION, Findings, spec_doc,
 )
 from .build import Rendering
@@ -70,10 +70,28 @@ class Handbook(ProfileChecks, Rendering):
     def in_handbook(self, rule):
         return rule.meta["pack"] in self.packs and rule.meta["status"] in APPLIES
 
+    def retired_ids(self):
+        """{ID: reason} of every retired ID: those of catalog.toml and of retired in handbook.toml, and the
+        rules whose status is retired (their reason is empty), so that an entry about one is a note."""
+        found = {rule.id: "" for rule in self.rules.values() if rule.meta["status"] == "retired"}
+        found.update(self.retired)
+        return dict(sorted(found.items()))
+
     def handbook_rule(self, rule_id, where, entry="the entry"):
-        """The rule if it is part of this handbook; reports an error otherwise."""
+        """The rule if it is part of this handbook; reports an error for an unknown ID, a note for a retired
+        rule, whose entry an update leaves behind and which breaks nothing, and a warning for another rule
+        outside the handbook, such as one of a pack it does not adopt."""
         rule = self.rules.get(rule_id)
         file = where.split(":")[0]
+        retired = rule_id in self.retired or (rule is not None and rule.meta["status"] == "retired")
+        if retired:
+            successors = (rule.meta.get("replaced_by", []) if rule is not None else [])
+            reason = f" ({self.retired[rule_id]})" if self.retired.get(rule_id) else ""
+            self.findings.note(where, f"{rule_id} is retired{reason}, so the entry does nothing and the build leaves "
+                               "it out", f"Remove {entry} from {file}"
+                               + (f", or move what it says to {', '.join(successors)}, which replace "
+                                  f"{rule_id}." if successors else "."))
+            return None
         if rule is None:
             self.findings.error(where, f"{rule_id} is not a rule of the catalogue or of the profile",
                                 f"Correct the rule ID {rule_id} in {file}, or remove {entry}.")
@@ -86,7 +104,8 @@ class Handbook(ProfileChecks, Rendering):
             )
             hint = (f"Add '{rule.meta['pack']}' to packs in handbook.toml, or remove {entry} from {file}."
                     if not adopted else f"Remove {entry} from {file}; the rule is no longer part of a handbook.")
-            self.findings.error(where, f"{rule_id} is not part of this handbook: {reason}", hint)
+            self.findings.warning(where, f"{rule_id} is not part of this handbook: {reason}, so the entry does "
+                                  "nothing", hint)
             rule = None
         return rule
 
@@ -284,9 +303,9 @@ class Handbook(ProfileChecks, Rendering):
             self.retired[entry["id"]] = entry["reason"]
         for entry in self.profile.get("retired", []):
             where = f"handbook.toml: retired {entry['id']}"
-            if not is_sentence(entry["reason"]):
-                f.error(where, "the reason must be at least one full sentence",
-                        SENTENCE_HINT.format(file="handbook.toml", field=f"reason of the retired ID {entry['id']}"))
+            if not entry["reason"].strip():
+                f.error(where, "the reason is empty",
+                        f"Write in reason of the retired ID {entry['id']} in handbook.toml why the rule is given up.")
             if entry["id"] in self.retired:
                 f.error(where, f"{entry['id']} is retired twice",
                         f"Keep one entry of {entry['id']} in retired of handbook.toml.")
@@ -584,6 +603,9 @@ class Handbook(ProfileChecks, Rendering):
             short = (meta.get("short") or "").strip()
             if "short" in meta and not short:
                 f.error(where, "short is empty", f"Write in short of {where} the addition in one line, or leave it out.")
+            elif len(short) > SHORT_LENGTH:
+                f.warning(where, f"short has {len(short)} characters, more than the recommended {SHORT_LENGTH}",
+                          f"Shorten short in the front matter of {where}.")
             if (body or short) and rule.level == "MUST":
                 f.note(where, f"{rule_id} is a MUST rule: its amendment may only add obligations; loosening the "
                        "rule needs an exception in exceptions.toml")
@@ -747,7 +769,11 @@ class ReleaseHandbook:
         self.components = [Component(entry["origin"], None, entry) for entry in kit["components"]]
         self._handbook_dir = kit["handbook_dir"]
         self._parameters = rules.get("parameters", {})
+        self.retired = dict(rules.get("retired", {}))  # a release before 0.4.0 lists none
         return True
+
+    def retired_ids(self):
+        return self.retired
 
     def parameter_table(self):
         return self._parameters

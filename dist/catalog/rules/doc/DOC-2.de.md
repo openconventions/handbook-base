@@ -1,6 +1,6 @@
 +++
 id = "DOC-2"
-revision = 1
+revision = 2
 title = "Seiten für Menschen haben einen Aufbau"
 short = "Jede Seite für Menschen hat einen Titel, einen Satz zu ihrem Zweck und Abschnitte zweiter Ebene."
 +++
@@ -10,8 +10,9 @@ short = "Jede Seite für Menschen hat einen Titel, einen Satz zu ihrem Zweck und
 Gib jeder Seite, die für Menschen geschrieben ist, etwa einem README, einer Seite in `docs/` oder
 einer Anleitung zum Mitwirken, denselben Aufbau:
 
-- Eine Überschrift erster Ebene als Titel. Eine Unterseite hat darunter eine Navigationszeile, die
-  zur Startseite und zur Übersicht zurückführt; das README ist die Startseite und braucht keine.
+- Eine Überschrift erster Ebene als Titel. Eine Unterseite darf darunter eine Navigationszeile
+  haben, die zur Startseite und zur Übersicht zurückführt; das README ist die Startseite und braucht
+  keine.
 - Ein bis zwei Sätze, wofür die Seite da ist. Eine längere Seite darf stattdessen mit einer kurzen
   Zusammenfassung beginnen, etwa einem Zitatblock, der mit `**Kurz gesagt:**` anfängt.
 - Überschriften zweiter Ebene für die Abschnitte; tiefere Ebenen nur, wo ein Abschnitt sie braucht.

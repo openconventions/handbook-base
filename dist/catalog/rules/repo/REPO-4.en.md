@@ -4,7 +4,8 @@ pack = "core"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
-status = "active"
+status = "retired"
+replaced_by = ["AGT-1", "AGT-3", "DOC-6", "OSS-1"]
 title = "Every repository has the same base files"
 short = "Every repository has a README, AGENTS.md, its rights, an ignore file, its declaration and the pinned handbook release."
 +++

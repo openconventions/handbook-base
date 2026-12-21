@@ -1,6 +1,6 @@
 +++
 id = "REL-2"
-revision = 1
+revision = 2
 title = "Release-Notes sind der Abschnitt im Changelog"
 short = "Die Release-Notes einer Version sind ihr Abschnitt im CHANGELOG.md, mit dem, was Verbraucher ändern müssen, zuerst."
 +++
@@ -12,7 +12,7 @@ Nimm die Release-Notes einer Version aus ihrem Abschnitt im `CHANGELOG.md`,
 `## [Unreleased]`, während sie entstehen, und mach daraus beim Veröffentlichen den Abschnitt der
 Version.
 
-Beginne den Abschnitt mit ein, zwei Sätzen Zusammenfassung und nutze dann diese Kategorien in
+Ein Abschnitt darf mit ein, zwei Sätzen Zusammenfassung beginnen. Nutze diese Kategorien in
 dieser Reihenfolge, zuerst Migration und dann die von
 [Keep a Changelog 1.1.0](https://keepachangelog.com/de/1.1.0/); leere entfallen:
 

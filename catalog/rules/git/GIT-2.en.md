@@ -3,17 +3,18 @@ id = "GIT-2"
 pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "The main branch stays green; branches are short-lived"
-short = "The main branch is always green; work happens on short-lived branches named `<type>/<short-name>`."
+short = "The main branch is always green; work happens on short-lived branches, by default named `<type>/<short-name>`."
 +++
 
 ## Rule
 
 Keep the main branch green: every state on it passes the repository's checks. Work on
-short-lived branches named `<type>/<short-name>`, with the types of GIT-1, and bring them back
-soon (GIT-3). Branches of the update service keep the names it gives them.
+short-lived branches and bring them back soon (GIT-3). A good default for their names is
+`<type>/<short-name>`, with the types of GIT-1; branches of the update service keep the names it
+gives them.
 
 Small changes, such as a typo, may go directly to the main branch when the checks are green and
 the repository does not forbid it. A repository may be stricter and refuse commits directly on

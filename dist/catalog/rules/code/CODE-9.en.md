@@ -3,7 +3,7 @@ id = "CODE-9"
 pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "One declared environment for the tools"
 short = "A repository's tools come from one declared, pinned environment that local work and CI share."
@@ -14,7 +14,7 @@ short = "A repository's tools come from one declared, pinned environment that lo
 Declare every tool that a command of the repository calls, such as runtimes, compilers, linters and
 script interpreters, in one environment that is part of the repository and pinned by its lockfile
 (CODE-2). Name the platforms it works on in the environment itself and test those; a repository that
-only makes sense on one platform, such as a host configuration, says so as a deviation. Nothing
+only makes sense on one platform, such as a host configuration, names just that one. Nothing
 besides that environment and what it needs to start is expected on the machine, and local work and
 CI enter the same environment.
 

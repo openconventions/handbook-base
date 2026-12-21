@@ -82,6 +82,24 @@ class RepositoryParametersTest(Case):
                 self.assertEqual(data["repositories"][0]["params"][0]["status"], status)
         self.assertIn("- Parameter des Repositorys: `colour = blue` unbekannt", out)
 
+    def test_a_looser_value_of_should_rules_is_advice(self):
+        self.pin("website")
+        self.declare("website", 'emoji_style = "guided"')  # DOC-3 and REPO-2, both SHOULD rules
+        message = "params.emoji_style: 'guided' is looser than the handbook's 'none', which is a deviation from DOC-3, REPO-2"
+        _, data, findings, _ = self.audit("website")
+        self.assertIn(("warning", "website/repository.toml", message), findings)
+        _, data, findings, _ = self.audit("website", strict=True)
+        self.assertIn(("error", "website/repository.toml", message), findings)
+
+    def test_an_explanation_of_a_retired_rule_is_a_note(self):
+        self.pin("website")
+        path = self.org.repos / "website/repository.toml"
+        path.write_text(path.read_text() + '\n[[explanation]]\nrule = "REPO-4"\nreason = "No ignore file."\n')
+        _, data, findings, _ = self.audit("website", strict=True)
+        self.assertFalse([f for f in findings if "REPO-4" in f[1] and f[0] != "note"], findings)
+        [entry] = [e for e in data["repositories"][0]["deviations"] if e["rule"] == "REPO-4"]
+        self.assertEqual(entry["status"], "retired rule")
+
     def test_a_looser_value_with_a_deviation_counts(self):
         self.pin()  # deploy-bot lists AGT-4, which an exception covers
         self.declare("deploy-bot", 'git_autonomy = "merge"')
@@ -199,7 +217,7 @@ class CompactCoreTest(unittest.TestCase):
         areas = "\n".join(f'{family} = "area-{family[-1].lower()}"' for family in families)
         org.edit("handbook.toml", r"^X-HW = .*$", f'X-HW = {{ key = "hardware", title = {{ de = "Geräte" }} }}\n{areas}')
         org.append("handbook.toml", '\n[settings.core]\nmax_lines = 120\n')
-        for index in range(9):  # with the 51 rules of the fixture's packs, 60 rules
+        for index in range(10):  # with the 50 rules of the fixture's packs, 60 rules
             family = families[index % 6]
             rule = f"{family}-{index // 6 + 1}"
             org.write(f"rules/{family[2:].lower()}/{rule}.de.md",
@@ -235,8 +253,8 @@ class EmojiTest(unittest.TestCase):
                       "Inventar.\n\n- 🏷️ Etikett mit Nummer\n- ✅ Eintrag im Inventar\n\n| Gerät | Etikett |\n"
                       "| --- | --- |\n| Laptop | ✅ |")
         code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 1, out)  # under none, the pages carry no emojis
-        self.assertIn("holds an emoji, which the files for agents never carry", out)
+        self.assertEqual(code, 0, out)  # under none, the pages carry no emojis: a warning, style
+        self.assertIn("holds an emoji, which the files for agents should not carry", out)
         self.guided()
         dist = self.org.root / "dist"
         code, out, err = run("build", self.org.profile, "--out", dist)
@@ -252,7 +270,8 @@ class EmojiTest(unittest.TestCase):
         self.guided()
         self.org.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar 🏷️.")
         code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 0, out)
+        self.assertIn("warning: rules/hw/X-HW-1.de.md: holds an emoji", out)
 
     def test_the_overview_page_lists_the_areas_and_the_legend(self):
         self.guided()
@@ -352,8 +371,8 @@ class FrictionTest(unittest.TestCase):
         self.org.edit("handbook.toml", r"^(X-HW = .*)$", '\\1\nsecurity = { title = { de = "Sicherheit" } }\n'
                       'nothing = { title = { de = "Nichts" } }')
         code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 1, out)
-        self.assertIn("areas.nothing: not an area with rules of this handbook", out)
+        self.assertEqual(code, 0, out)
+        self.assertIn("warning: handbook.toml: areas.nothing: not an area with rules of this handbook", out)
         self.assertNotIn("takes its title from the catalogue", out)
         self.org.edit("handbook.toml", r"^nothing = .*$", "")
         dist = self.org.root / "dist"
@@ -416,17 +435,16 @@ class ReviewFindingsTest(Case):
             with self.subTest(text):
                 self.rule_text(text)
                 code, out = self.check()
-                self.assertEqual(code, 1, out)
-                self.assertIn("holds an emoji, which the files for agents never carry", out)
+                self.assertEqual(code, 0, out)
+                self.assertIn("holds an emoji, which the files for agents should not carry", out)
                 (self.org.profile / "rules/hw/X-HW-1.de.md").write_text(original)
 
-    def test_the_build_refuses_an_emoji_in_a_file_for_agents(self):
+    def test_the_build_warns_about_an_emoji_in_a_file_for_agents(self):
         self.rule_text("Etikett 🏷️ hilft.")
         with unittest.mock.patch.object(handbook.Handbook, "_check_audiences", lambda self: None):
             code, out, err = run("build", self.org.profile, "--out", self.org.root / "dist")
-        self.assertEqual(code, 1, out)
-        self.assertIn("agents/hardware.md: holds an emoji outside code", err)
-        self.assertFalse((self.org.root / "dist").exists())
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("agents/hardware.md: holds an emoji outside code", out + err)
 
     def test_an_invalid_deviation_does_not_silence_the_findings_of_a_check(self):
         self.own_check("x-secrets", finish("[{'level': 'error', 'where': '.', 'message': 'a token', 'rule': 'SEC-2'}]"),

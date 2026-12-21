@@ -1,6 +1,6 @@
 +++
 id = "OSS-1"
-revision = 1
+revision = 2
 title = "Lizenz, Sicherheitsrichtlinie und vertrauliche Meldung"
 short = "Ein öffentliches Repository nennt die Lizenz jeder Datei und hat eine Sicherheitsrichtlinie mit vertraulichem Meldeweg."
 +++
@@ -11,11 +11,11 @@ Gib jeder Datei eines öffentlichen Repositorys einen klaren Urheberrechtshinwei
 Lizenz, mit dem vollen Text jeder Lizenz, die im Repository vorkommt, damit jeder sie zu bekannten
 Bedingungen weiterverwenden darf.
 
-Leg eine Sicherheitsrichtlinie an, `SECURITY.md`, die sagt:
-
-- wie man eine Sicherheitslücke vertraulich meldet, nie über ein öffentliches Issue;
-- wie schnell eine Meldung beantwortet wird und wie die Korrektur bekannt gemacht wird;
-- welche Versionen Sicherheitskorrekturen bekommen.
+Leg eine Sicherheitsrichtlinie an, `SECURITY.md`, die sagt, wie man eine Sicherheitslücke
+vertraulich meldet, nie über ein öffentliches Issue. Wo das Projekt es zusagen kann, sagt sie auch,
+wie schnell eine Meldung beantwortet wird, wie eine Korrektur bekannt gemacht wird und welche
+Versionen Sicherheitskorrekturen bekommen; ein kleines Projekt, das nichts zusagt, sagt das, statt
+eine Frist zu erfinden.
 
 ## Why
 

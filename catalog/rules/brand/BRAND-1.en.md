@@ -3,7 +3,7 @@ id = "BRAND-1"
 pack = "brand"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "The brand comes only from its release"
 short = "Logos, fonts and tokens come unchanged from a release of the brand; no copied values, logos as the original files."
@@ -22,7 +22,10 @@ In every repository that shows a brand, other than the brand's own:
   from the design system, which takes them from the brand. Where tokens cannot be read, such as in
   a mail template, generate the copy from the release or test it against the release (see CODE-6).
 - Use logos as the original files, scaled proportionally, never cropped, recoloured or redrawn,
-  in the variant made for the surface they sit on.
+  in the variant made for the surface they sit on. An animated form drawn in a product's own code,
+  such as a splash screen, is allowed where the brand's guidelines allow it, when it takes its
+  shapes from the brand's SVG and every colour from the brand's tokens, so it follows the next
+  release; an animation others could use belongs in the brand's release.
 - Fix a defect in the brand and release a new version; never patch the vendored copy. A logo
   variant or link preview that others could use belongs in the brand's release; page copy and
   layout stay with the product.

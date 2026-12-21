@@ -3,7 +3,7 @@ id = "SEC-1"
 pack = "core"
 level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "Secrets stay out of repositories and agents' context"
 short = "Secrets reach programs only from the environment or a secret store, never a repository, a log or an agent's context."
@@ -19,7 +19,8 @@ secrets into logs, output, build outputs or messages.
 
 Agents never read or change files with real secrets and use logins, such as an SSH agent or the
 login of a command-line tool, without reading keys or tokens. Where a tool can block reading such
-files, block it; the block covers only that tool, not a shell or another agent.
+files, that block is the recommended safeguard (DOC-4); it covers only that tool, not a shell or
+another agent.
 
 If a secret was committed or shown anyway, treat it as leaked: revoke or rotate it first, then
 clean up.
@@ -37,4 +38,5 @@ In the reference setup, `.claude/settings.json` denies Claude Code `Read` and `E
 and exempts the templates (`!**/.env.example`, `!**/.env.*.example`, `!**/.env.sample`,
 `!**/.env.template`), so the placeholders stay readable. The denial covers Claude Code's
 own file tools, not a shell or other programs, which is why the secrets never sit in the
-repository in plain text.
+repository in plain text. `.gitignore` keeps `.env` files out of version control and lets the
+templates through, so nobody commits one by accident.

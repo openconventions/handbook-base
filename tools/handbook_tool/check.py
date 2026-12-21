@@ -11,7 +11,8 @@ from oc_tools import breaking, changelog_section, next_breaking, version_tuple
 
 from .base import (
     BUILTIN_PARAMS, DEFAULT_REFERENCE, CANONICAL, CATALOGUE_HINT, CATALOGUE_LICENCE, KIT_FILE, LANG, PARAM, PLACEHOLDER,
-    REQUIRED_SECTIONS, RESERVED_AREAS, RULE_ID, TRANSLATION_KEYS, VENDOR_HINT, Findings, UsageError, spec_doc,
+    REQUIRED_SECTIONS, RESERVED_AREAS, RULE_ID, SHORT_LENGTH, TITLE_LENGTH, TRANSLATION_KEYS, VENDOR_HINT, Findings,
+    UsageError, spec_doc,
 )
 from .files import placeholders, read_toml, reserved_target
 from .model import Rule
@@ -37,7 +38,8 @@ class ProfileChecks:
                                "the handbook repository, used as it is")
 
     def _check_changelog(self):
-        """CHANGELOG.md next to handbook.toml has a section for VERSION (releases.md of common)."""
+        """CHANGELOG.md next to handbook.toml has a section for VERSION (releases.md of common); a missing
+        one is advice, because no tool reads more of it than the migration notes of --since."""
         path, version = self.dir / "CHANGELOG.md", self.version
         hint = (f"Add a section '## [{version}]' with what changed (such as Added, Changed, Deprecated, Removed, "
                 "Fixed, Security, or category names of your own) to CHANGELOG.md next to handbook.toml; a major "
@@ -45,15 +47,19 @@ class ProfileChecks:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:
-            self.findings.error("CHANGELOG.md", "is missing; every release has its section in it", hint)
+            self.findings.warning("CHANGELOG.md", "is missing; the release notes of a version are its section in it",
+                                  hint)
             return
         if changelog_section(text, version) is None:
-            self.findings.error("CHANGELOG.md", f"has no section for version {version} of VERSION", hint)
+            self.findings.warning("CHANGELOG.md", f"has no section for version {version} of VERSION", hint)
 
-    def _check_texts(self, where, meta, sections, declared):
+    def _check_texts(self, where, meta, sections, declared, why=True):
         for name in REQUIRED_SECTIONS:
             if name not in sections:
                 self.findings.error(where, f"section '## {name}' is missing", f"Add a section '## {name}' to {where}.")
+        if why and "Why" not in sections:
+            self.findings.warning(where, "section '## Why' is missing, so the pages for people give no reason",
+                                  f"Add a section '## Why' to {where} with the reason of the rule.")
         texts = [meta.get("title", ""), meta.get("short", ""), *sections.values()]
         for name in sorted({n.strip() for text in texts for n in PARAM.findall(text)}):
             if name not in declared and name not in BUILTIN_PARAMS:
@@ -65,6 +71,10 @@ class ProfileChecks:
         f, where = self.findings, self.rel(path)
         if not self.validate("rule.schema.json", meta, where):
             return None
+        # Optional fields with their defaults (spec/rules.md): everywhere, and in force.
+        meta.setdefault("applies_to", {"kind": ["all"], "visibility": ["all"]})
+        meta.setdefault("status", "active")
+        self._check_lengths(where, meta)
         if meta["id"] != rule_id:
             f.error(where, f"id {meta['id']} does not match the file name",
                     f'Set id = "{rule_id}" in the front matter of {where}, or rename the file.')
@@ -124,6 +134,14 @@ class ProfileChecks:
         self.rules[rule_id] = rule
         return rule
 
+    def _check_lengths(self, where, meta):
+        """Title and short text past their recommended length are advice: the agents' core reads best
+        with short lines, and nothing breaks with a longer one."""
+        for key, limit in (("title", TITLE_LENGTH), ("short", SHORT_LENGTH)):
+            if isinstance(meta.get(key), str) and len(meta[key]) > limit:
+                self.findings.warning(where, f"{key} has {len(meta[key])} characters, more than the recommended "
+                                      f"{limit}", f"Shorten {key} in the front matter of {where}.")
+
     def _check_translation(self, rule, path, meta, sections):
         f, where = self.findings, self.rel(path)
         before = f.count("error")
@@ -134,15 +152,23 @@ class ProfileChecks:
         if meta.get("id") != rule.id:
             f.error(where, f"id {meta.get('id')} does not match the file name",
                     f'Set id = "{rule.id}" in the front matter of {where}.')
+        if meta.get("revision") != rule.revision and rule.origin == "own" and f.count("error") == before:
+            # An own rule's outdated translation falls back to its canonical file, as an own translation of
+            # a catalogue rule does; the catalogue's own translations keep failing its build.
+            f.warning(where, f"revision {meta.get('revision')} differs from revision {rule.revision} of the "
+                      f"canonical file; the build uses {rule.id}.{rule.lang}.md instead",
+                      f"Translate the changes of {rule.id}.{rule.lang}.md into {where} and set revision = {rule.revision}.")
+            return False
         if meta.get("revision") != rule.revision:
             f.error(where, f"revision {meta.get('revision')} differs from revision {rule.revision} of "
                     "the canonical file; update the translation",
                     f"Translate the changes of {rule.id}.{rule.lang}.md into {where} and set revision = {rule.revision}.")
-        for key, limit in (("title", 80), ("short", 120)):
-            if key in meta and not (isinstance(meta[key], str) and 0 < len(meta[key]) <= limit):
-                f.error(where, f"{key} must be a text of 1 to {limit} characters",
-                        f"Write {key} in the front matter of {where} as a text of at most {limit} characters.")
-        self._check_texts(where, meta, sections, rule.meta.get("params", {}))
+        for key in ("title", "short"):
+            if key in meta and not (isinstance(meta[key], str) and meta[key].strip()):
+                f.error(where, f"{key} must be a text that is not empty",
+                        f"Write {key} in the front matter of {where} as a text, or leave it out.")
+        self._check_lengths(where, meta)
+        self._check_texts(where, meta, sections, rule.meta.get("params", {}), why="Why" in rule.sections)
         return f.count("error") == before
 
     def _check_profile(self):
@@ -231,9 +257,10 @@ class ProfileChecks:
         used = {rule.area for rule in self.handbook_rules()}
         for area in self.retitled:
             if area not in used:
-                f.error("handbook.toml", f"areas.{area}: not an area with rules of this handbook",
+                f.warning("handbook.toml", f"areas.{area}: not an area with rules of this handbook, so the title "
+                          "is not used",
                         f"Correct areas.{area} in handbook.toml to the key of an area with rules, such as "
-                        f"{', '.join(sorted(used))}, or remove it.")
+                          f"{', '.join(sorted(used))}, or remove it.")
         for family, area in self.own_areas.items():
             if area in RESERVED_AREAS:
                 f.error("handbook.toml", f"areas.{family}: '{area}' is reserved for a generated file",
@@ -249,9 +276,9 @@ class ProfileChecks:
         for cid in sorted(self.kit_deselected()):
             component = self.components.get(cid)
             if component is None or component.origin != "catalogue":
-                f.error("handbook.toml", f"kit.deselect: {cid} is not a component of the catalogue",
-                        f"Correct or remove {cid} in kit.deselect of handbook.toml; an own component is left "
-                        "out by removing its folder from kit/.")
+                f.warning("handbook.toml", f"kit.deselect: {cid} is not a component of the catalogue, so it "
+                          "leaves nothing out", f"Correct or remove {cid} in kit.deselect of handbook.toml; an own "
+                          "component is left out by removing its folder from kit/.")
             else:
                 f.note("handbook.toml", f"kit.deselect: the catalogue component {cid} is left out of the handbook")
                 must = [rule for rule in component.meta.get("implements", []) if rule in self.rules
@@ -275,20 +302,18 @@ class ProfileChecks:
         for cid in self.kit_strict():
             component = self.components.get(cid)
             if component is None:
-                f.error("handbook.toml", f"kit.strict: {cid} is not a component of the catalogue",
-                        f"Correct or remove {cid} in kit.strict of handbook.toml.")
-            elif component.origin != "catalogue":
-                f.error("handbook.toml", f"kit.strict: {cid} is an own component, which says its level itself",
-                        f'Remove {cid} from kit.strict of handbook.toml and set level = "error" in '
-                        f"{self.rel(component.folder / 'component.toml')}.")
+                # A misspelt entry would silently switch off a gate the organisation configured.
+                f.error("handbook.toml", f"kit.strict: {cid} is not a component of the catalogue or of the "
+                        "profile", f"Correct or remove {cid} in kit.strict of handbook.toml.")
             elif component.meta["kind"] != "check":
-                f.error("handbook.toml", f"kit.strict: {cid} is a component of kind {component.meta['kind']}, not "
-                        "a check", f"Remove {cid} from kit.strict of handbook.toml; only checks report findings.")
+                f.warning("handbook.toml", f"kit.strict: {cid} is a component of kind {component.meta['kind']}, not "
+                          "a check, so it changes nothing",
+                          f"Remove {cid} from kit.strict of handbook.toml; only checks report findings.")
             elif cid not in chosen:
-                f.error("handbook.toml", f"kit.strict: the check {cid} is not part of this handbook (its pack "
-                        f"'{component.meta['pack']}' is not adopted, or kit.deselect leaves it out)",
-                        f"Remove {cid} from kit.strict of handbook.toml, or adopt the pack "
-                        f"'{component.meta['pack']}' and keep the check.")
+                f.warning("handbook.toml", f"kit.strict: the check {cid} is not part of this handbook (its pack "
+                          f"'{component.meta['pack']}' is not adopted, or kit.deselect leaves it out), so it changes "
+                          f"nothing", f"Remove {cid} from kit.strict of handbook.toml, or adopt the pack "
+                          f"'{component.meta['pack']}' and keep the check.")
             else:
                 f.note("handbook.toml", f'kit.strict: the errors of the check {cid} count like level = "error", '
                        "also about SHOULD rules")
@@ -429,9 +454,9 @@ class ProfileChecks:
             where, licence = self.rel(component.folder / "component.toml"), component.meta.get("licence")
             if not component.sources():
                 if licence:
-                    f.error(where, "licence: the component has no files of its own; the release files it "
-                            "links carry the release's licence, so leave licence out",
-                            f"Remove licence from {where}.")
+                    f.warning(where, "licence: the component has no files of its own; the release files it "
+                              "links carry the release's licence, so its licence is not used",
+                              f"Remove licence from {where}.")
             elif not licence:
                 f.error(where, "licence: a component with files of its own names their licence",
                         f'Add licence = "<SPDX identifier>" to {where}, such as "CC0-1.0" for a scaffold template.')
@@ -447,18 +472,17 @@ class ProfileChecks:
             for index, entry in enumerate(self.deviations.get(kind, [])):
                 where = f"exceptions.toml: {kind} {entry['rule']}"
                 rule = self.handbook_rule(entry["rule"], where)
-                if rule and kind == "explanation" and rule.level != "SHOULD":
-                    note = "; a MUST rule needs an exception" if rule.level == "MUST" else ""
-                    fix = ("Record it as an [[exception]] with rule, scope and reason in exceptions.toml instead."
-                           if rule.level == "MUST" else
-                           "Remove the entry from exceptions.toml; a MAY rule needs no explanation.")
-                    f.error(where, f"{rule.id} is a {rule.level} rule, explanations are for SHOULD rules{note}", fix)
-                if rule and kind == "exception" and rule.level != "MUST":
-                    fix = ("Record it as an [[explanation]] with rule, scope and reason in exceptions.toml instead."
-                           if rule.level == "SHOULD" else
-                           "Remove the entry from exceptions.toml; a MAY rule needs no exception.")
-                    f.error(where, f"{rule.id} is a {rule.level} rule, exceptions are for MUST rules"
-                            + ("; a SHOULD rule needs an explanation" if rule.level == "SHOULD" else ""), fix)
+                if entry["rule"] in self.retired_ids():
+                    continue  # noted: the entry of a retired rule does nothing
+                if rule and kind == "explanation" and rule.level == "MUST":  # the MUST rule would stay unmet
+                    f.error(where, f"{rule.id} is a MUST rule, explanations are for SHOULD rules; a MUST rule needs "
+                            "an exception",
+                            "Record it as an [[exception]] with rule, scope and reason in exceptions.toml instead.")
+                elif rule and rule.level == "MAY":
+                    f.warning(where, f"{rule.id} is a MAY rule, which needs no {kind}",
+                              f"Remove the {kind} of {rule.id} from exceptions.toml.")
+                elif rule and kind == "exception" and rule.level == "SHOULD":  # more than it needs, and it counts
+                    f.note(where, f"{rule.id} is a SHOULD rule; its exception counts, an explanation would be enough")
                 checks = {c.id: c.meta for c in self.kit_components()}
                 for named in entry.get("checks", []):
                     cid, _, aspect = named.partition(":")
@@ -508,13 +532,13 @@ class ProfileChecks:
         known = {*areas, *LEGEND_PLACES, *self.pages, "handbook", "MUST", "SHOULD", "MAY", *(rule.id for rule in rules)}
         for key, value in legend.items():
             if key not in known:
-                f.error("handbook.toml", f"settings.docs.emoji.{key}: not an area with rules, an own page, a rule of "
-                        "the handbook, a level, handbook, deviations, exceptions or explanations",
-                        f"Correct or remove settings.docs.emoji.{key} in handbook.toml; the areas are "
-                        f"{', '.join(areas)}.")
+                f.warning("handbook.toml", f"settings.docs.emoji.{key}: not an area with rules, an own page, a rule "
+                          "of the handbook, a level, handbook, deviations, exceptions or explanations, so it is not used",
+                          f"Correct or remove settings.docs.emoji.{key} in handbook.toml; the areas are "
+                          f"{', '.join(areas)}.")
             elif not ONE_EMOJI.match(value):
-                f.error("handbook.toml", f"settings.docs.emoji.{key}: '{value}' is not one emoji",
-                        f'Write one emoji as settings.docs.emoji.{key} in handbook.toml, such as "🔒".')
+                f.warning("handbook.toml", f"settings.docs.emoji.{key}: '{value}' is not one emoji",
+                          f'Write one emoji as settings.docs.emoji.{key} in handbook.toml, such as "🔒".')
         source = ("settings.docs.emoji_style" if "emoji_style" in self.profile.get("settings", {}).get("docs", {})
                   else "params.emoji_style")
         if self.docs_emoji_style() == "guided":
@@ -545,7 +569,8 @@ class ProfileChecks:
 
         def report(where, texts, why=""):
             if any(running(text) for text in texts):
-                f.error(where, "holds an emoji, which the files for agents never carry", hint.format(where=where))
+                f.warning(where, "holds an emoji, which the files for agents should not carry",
+                          hint.format(where=where))
             elif running(why):
                 f.warning(where, "holds an emoji in its Why section, running text of the pages for people",
                           hint.format(where=where))
@@ -594,8 +619,8 @@ class ProfileChecks:
         self.findings.note("agents/handbook.md", f"the agents' core has {size['lines']} lines and {size['words']} words")
         for unit, limit in limits.items():
             if limit and size[unit] > limit:
-                self.findings.error("agents/handbook.md", f"the agents' core has {size[unit]} {unit}, more than "
-                                    f"settings.core.max_{unit} ({limit})",
+                self.findings.warning("agents/handbook.md", f"the agents' core has {size[unit]} {unit}, more than "
+                                      f"settings.core.max_{unit} ({limit})",
                                     "Shorten the core: shorten the short texts of the own rules, leave out "
                                     "packs you do not need, or raise "
                                     f"settings.core.max_{unit} in handbook.toml.")
@@ -643,7 +668,9 @@ def compare_releases(hb, previous):
     gone += [("kit component", cid) for cid in sorted(old_components - {c.id for c in hb.kit_components()})]
     for kind, name in gone:
         retired = f" (retired: {hb.retired[name]})" if kind == "rule" and name in hb.retired else ""
-        if major:
+        if kind == "rule" and not retired and name in hb.rules and hb.rules[name].meta["status"] == "retired":
+            retired = " (retired)"
+        if major or retired:  # a retired rule asks nothing of anyone any more, so its going breaks nothing
             f.note("VERSION", f"{kind} {name} of {old_version} is gone{retired}")
         else:
             f.error("VERSION", f"{kind} {name} of {old_version} is gone{retired}: removed or renumbered without "
@@ -659,9 +686,9 @@ def compare_releases(hb, previous):
         except OSError:
             section = None  # reported by check
         if section is not None and not has_migration(hb, section):
-            f.error("CHANGELOG.md", f"the major version {hb.version} has no section '### Migration'",
-                    f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: what organisations "
-                    "and repositories change when they update.")
+            f.warning("CHANGELOG.md", f"the major version {hb.version} has no section '### Migration'",
+                      f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: what organisations "
+                      "and repositories change when they update.")
 
 
 def is_reference(default):
@@ -706,12 +733,14 @@ def compare_ids(hb, listing):
         raise UsageError(f"--since {listing} cannot be read: {error}",
                          "Pass the dist/ folder of the previous release, or a text file with one old ID per line.") from None
     rules = {rule.id: rule for rule in hb.handbook_rules()}
+    retired_ids = hb.retired_ids()  # known IDs that a later catalogue retired: a mapping to one still holds
     seen, covered, counts = {}, set(), {"kept": 0, "mapped": 0, "retired": 0}
     major, minor, patch = version_tuple(hb.version)
     if major == 0 or minor or patch:
-        f.error("VERSION", f"{hb.version} is no major version; the first release on the bases is one for every "
-                "repository", f"Raise VERSION to a major version above the old handbook's, such as "
-                f"{max(major + (1 if minor or patch else 0), 1)}.0.0, and describe the migration under '### Migration'.")
+        f.warning("VERSION", f"{hb.version} is no major version; the first release on the bases changes the IDs "
+                  "for every repository", f"Raise VERSION to a major version above the old handbook's, such as "
+                  f"{max(major + (1 if minor or patch else 0), 1)}.0.0, and describe the migration under "
+                  "'### Migration'.")
     for number, line in enumerate(text.split("\n"), 1):
         tokens = [token for token in re.split(r"[\s,]+", line.split("#", 1)[0]) if token and token != "->"]
         if not tokens:
@@ -725,7 +754,14 @@ def compare_ids(hb, listing):
             counts["retired"] += 1
             continue
         if new:
-            missing = [rule_id for rule_id in new if rule_id not in rules]
+            missing = [rule_id for rule_id in new if rule_id not in rules and rule_id not in retired_ids]
+            gone = [rule_id for rule_id in new if rule_id in retired_ids]
+            if gone and not missing:
+                successors = sorted({s for rule_id in gone if rule_id in hb.rules
+                                     for s in hb.rules[rule_id].meta.get("replaced_by", [])})
+                f.note(at, f"{old} is mapped to {', '.join(gone)}, which {'is' if len(gone) == 1 else 'are'} retired now"
+                       + (f"; {', '.join(successors)} replace {'it' if len(gone) == 1 else 'them'}" if successors
+                          else ""))
             if missing:
                 f.error(at, f"{old} is mapped to {', '.join(missing)}, which {'is' if len(missing) == 1 else 'are'} "
                         "not a rule of this handbook",
@@ -735,7 +771,7 @@ def compare_ids(hb, listing):
                 counts["mapped"] += 1
             continue
         kept = {rule_id for rule_id in (old, f"X-{old}") if rule_id in rules}  # X-DOC-7 beside DOC-7 too
-        retired = next((rule_id for rule_id in (old, f"X-{old}") if rule_id in hb.retired), None)
+        retired = next((rule_id for rule_id in (old, f"X-{old}") if rule_id in retired_ids), None)
         if kept:
             covered |= kept
             counts["kept"] += 1
@@ -760,6 +796,6 @@ def compare_ids(hb, listing):
     except OSError:
         section = None  # reported by check
     if section is not None and not has_migration(hb, section):
-        f.error("CHANGELOG.md", f"the first release on the bases, {hb.version}, has no section '### Migration'",
-                f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: the old and new IDs, and what "
-                "every repository changes when it moves to the new release.")
+        f.warning("CHANGELOG.md", f"the first release on the bases, {hb.version}, has no section '### Migration'",
+                  f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: the old and new IDs, and "
+                  "what every repository changes when it moves to the new release.")

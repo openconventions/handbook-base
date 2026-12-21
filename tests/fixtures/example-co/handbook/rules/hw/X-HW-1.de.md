@@ -2,7 +2,6 @@
 id = "X-HW-1"
 pack = "core"
 level = "SHOULD"
-applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"
 title = "Testgeräte tragen ein Etikett"

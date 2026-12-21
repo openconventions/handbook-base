@@ -14,8 +14,14 @@ capitals, as shown here.
 
 ## Principles
 
-- **Comply or explain.** Every rule can be deviated from with a reason: an explanation for a
-  `SHOULD` rule, a registered exception for a `MUST` rule ([deviations](deviations.md)).
+- **Comply or explain.** Every rule can be deviated from: a lasting departure from a `SHOULD` rule
+  is explained with one reason, a `MUST` rule needs a registered exception
+  ([deviations](deviations.md)).
+- **Strict only where it matters.** `MUST`, and an error of a tool, are kept for what breaks or
+  causes harm without them: the formats and fields that tools read, secrets and personal data,
+  what agents do on live systems, releases that do not verify, licence texts that travel with a
+  release. Everything else is a recommendation with a good default, and a tool reports it as a
+  warning or a note.
 - **Rules with reasons.** Every rule has a stable ID, a level, a revision and a reason, and may
   have an example ([rules](rules.md)).
 - **Two audiences.** Agents read one line per rule in the agents' core; people read the full text

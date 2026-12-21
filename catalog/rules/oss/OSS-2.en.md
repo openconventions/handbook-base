@@ -3,32 +3,30 @@ id = "OSS-2"
 pack = "oss"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["public"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Contributing guide and code of conduct"
-short = "A public repository has a contributing guide, a code of conduct with a contact, and names where to get support."
+short = "A public repository says how to contribute and where questions go; with a community, how to report conduct."
 +++
 
 ## Rule
 
-Give a public repository:
+Tell the people who find a public repository how to take part:
 
-- a contributing guide, `CONTRIBUTING.md`, that says how to set up the repository, run the check
-  gate (see CODE-1) and propose a change, what a change needs to be accepted, and how releases
-  are made (see REL-3);
-- a code of conduct, `CODE_OF_CONDUCT.md`, with a contact for reports that is not the person
-  reported and that answers;
-- a named place for questions and support, such as a forum, discussions or a mail address, so
-  that issues stay for bugs and planned work.
-
-Link all three from the README.
+- Where it takes contributions, a contributing guide, `CONTRIBUTING.md`, says how to set up the
+  repository, run the check gate (see CODE-1) and propose a change, and what a change needs to be
+  accepted. A repository that takes none says so in its README.
+- Where people beyond its maintainers take part, a code of conduct, `CODE_OF_CONDUCT.md`, says how
+  to report a problem; an address that more than one person reads spares reporters from writing
+  to the person they report.
+- The README says where questions go; the issue tracker is a good default for a small project.
 
 ## Why
 
 A contributor who knows the steps and the bar for acceptance sends a change that can be merged,
 and the maintainers do not explain the same things in every pull request. A code of conduct only
-protects people when they know whom to tell. A named support channel keeps questions out of the
-issue tracker and gets them answered.
+protects people when they know whom to tell. A small project without outside contributors gains
+nothing from these files but their upkeep.
 
 ## Example
 

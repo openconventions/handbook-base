@@ -61,6 +61,8 @@ def audit_with(hb, repos, today, checks):
     for kind in ("exception", "explanation"):
         for index, entry in enumerate(hb.deviations.get(kind, [])):
             rule, where = hb.rules.get(entry["rule"]), f"exceptions.toml: {kind} {entry['rule']}"
+            if entry["rule"] in hb.retired_ids() or (rule is not None and rule.meta["status"] == "retired"):
+                continue  # check notes it; a retired rule asks nothing, so neither its expiry nor its scope counts
             revision = entry.get("revision")
             if rule and revision is not None and revision < rule.revision:  # still counts, asks for a review
                 f.items = [item for item in f.items if item.code != f"review:{kind}:{index}"]
@@ -72,9 +74,11 @@ def audit_with(hb, repos, today, checks):
             status = "valid"
             expires, granted = entry.get("expires"), entry.get("granted")
             if expires is not None and as_date(expires) < today:
-                status = "expired"  # the MUST rule is unmet again where the exception covered it
+                status = "expired"  # a MUST rule is unmet again where the exception covered it
                 covers = getattr(hb, "complete", False) or any(in_scope(entry["scope"], name) for name in audited)
-                say(f, "error" if covers else "warning", where, "exception_expired", date=expires, rule=entry["rule"])
+                must = rule is not None and rule.level == "MUST"  # an expired exception of a SHOULD rule is advice
+                say(f, "error" if covers and must else "warning", where, "exception_expired", date=expires,
+                    rule=entry["rule"])
             elif granted is not None and as_date(granted) > today:
                 status = "not yet granted"
                 say(f, "warning", where, "exception_not_yet", date=granted)
@@ -113,7 +117,8 @@ def audit_with(hb, repos, today, checks):
                         f"exceptions.toml: {kind} {entry['rule']}", "unmatched")
 
     components = [
-        {"id": c.id, "kind": c.meta["kind"], "delivery": c.delivery, "licence": c.meta.get("licence"),
+        {"id": c.id, "kind": c.meta["kind"], "delivery": c.delivery,
+         "licence": c.meta.get("licence") if c.sources() else None,
          "implements": c.meta.get("implements", []), "replaces": c.meta.get("replaces")}
         for c in hb.kit_components()
     ]
@@ -198,7 +203,10 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
         entry = {"rule": rule_id, "level": rule.level if rule else None, "reason": reason,
                  **({"checks": item["checks"]} if item.get("checks") else {})}
         values = {"rule": rule_id, "repository": name}
-        if rule is None or not hb.in_handbook(rule):
+        if rule_id in hb.retired_ids() or (rule is not None and rule.meta["status"] == "retired"):
+            say(f, "note", where, "rule_retired", **values)  # an update that retires a rule breaks nothing
+            entry["status"] = "retired rule"
+        elif rule is None or not hb.in_handbook(rule):
             say(f, advice(hb), where, "unknown_rule", **values)
             entry["status"] = "unknown rule"
         elif rule_id in outside:
@@ -396,8 +404,9 @@ def audit_params(hb, name, declaration, deviating, outside, result):
         else:
             missing = [rule for rule in rules if rule not in deviating]
             entry["status"] = "deviation" if not missing else "no deviation recorded"
-            if missing:
-                say(f, "error" if order else advice(hb), where, "param_looser" if order else "param_other",
+            if missing:  # looser than a MUST rule allows is an error; than a SHOULD rule, advice
+                must = order and any(hb.rules[rule].level == "MUST" for rule in missing if rule in hb.rules)
+                say(f, "error" if must else advice(hb), where, "param_looser" if order else "param_other",
                     rules=", ".join(missing), **values)
 
 

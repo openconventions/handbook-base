@@ -119,13 +119,34 @@ release, and a line that says the repository's deviations are in `repository.tom
 the same checks first, stops on an error and writes to `dist/` next to `handbook.toml` unless
 `--out` names another folder. `build --check` rebuilds and compares with `dist/`.
 
+An error means that something breaks: a file the tool cannot read, a format or field it relies on,
+a reference that leads nowhere, a vendored release that does not verify, a licence text that is
+missing, an explanation of a `MUST` rule. What breaks nothing is a warning or a note, and `check`
+and `build` pass with it, among them:
+
+- a missing `CHANGELOG.md` or a missing section for `VERSION`;
+- a rule without `## Why`, a title over 80 or a short text over 120 characters (also of an
+  amendment), and a core over its budget in `[settings.core]`;
+- an emoji in an own text that reaches the files for agents, a legend key the build does not use
+  and a legend value that is not one emoji;
+- an entry in `kit.deselect` or `[areas]` that changes nothing, an entry in `kit.strict` for a
+  component that is no check or not part of the handbook (one that names no component at all is an
+  error, since it would silently switch off a gate), a licence on a
+  component without files of its own, and an entry of `exceptions.toml` about a `MAY` rule or a
+  rule outside the adopted packs (an exception of a `SHOULD` rule counts, with a note);
+- an amendment, explanation or exception of a retired rule, and an old ID that `--since` maps to
+  one: notes, which the build leaves out, with the rules that replace it in the hint;
+- an own rule's translation of another revision, which the build skips for the canonical file.
+
+A rule's `applies_to` defaults to every repository and its `status` to `active`.
+
 With `--since <previous dist>` both compare with the previous release: a rule ID, area or kit
-component that is gone without a major version (in `0.x`, a minor version) is an error, as is a
-major version whose changelog section has no `### Migration`; new rules, and what is gone with a
-major version, are notes; a `VERSION` that is not later is a warning. The migration heading is
-found as `Migration` or as the label `changelog_migration` of the handbook's language, each
-optionally after one emoji, such as `### 🧭 Migration`; `#### Migration` or `### Migrations` is
-none.
+component that is gone without a major version (in `0.x`, a minor version) is an error. A rule that
+is gone because it was retired, new rules, and what is gone with a major version, are notes; a
+major version whose changelog section has no `### Migration`, and a `VERSION` that is not later,
+are warnings. The migration heading is found as `Migration` or as the label `changelog_migration`
+of the handbook's language, each optionally after one emoji, such as `### 🧭 Migration`;
+`#### Migration` or `### Migrations` is none.
 
 When an organisation moves its own handbook onto the bases, `--since` takes a text file instead:
 one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 -> SEC-2, X-OPS-1`;
@@ -134,11 +155,11 @@ one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 ->
 - An old ID without new IDs is found as itself or as `X-<old ID>`, or in `retired`; when it is
   found as a catalogue rule, a note names that rule's title, because the same ID may stand for
   another subject in the catalogue.
-- Any other old ID is an error, as is a section of `VERSION` without `### Migration`, because the
-  first release on the bases is a major version for the repositories.
+- Any other old ID is an error. A section of `VERSION` without `### Migration`, and a `VERSION`
+  that is not a major version (`X.0.0`, at least `1.0.0`), are warnings: the first release on the
+  bases changes the IDs for every repository.
 - Every rule that no old ID leads to is noted as new, and an own rule `X-<old ID>` beside the
-  catalogue rule `<old ID>` counts as kept; a `VERSION` that is not a major version (`X.0.0`, at
-  least `1.0.0`) is an error.
+  catalogue rule `<old ID>` counts as kept.
 
 ### How the build writes
 

@@ -6,8 +6,13 @@ follows the "comply or explain" principle of corporate governance codes and the 
 | Level | Deviation | Record |
 | --- | --- | --- |
 | `MUST` | Only through a registered **exception**. | Exception entry of the organisation. |
-| `SHOULD` | Allowed with an **explanation**. | One reason, visible in the audit. |
+| `SHOULD` | Allowed; an **explanation** says why. | One reason, recommended for a lasting departure; visible in the audit. |
 | `MAY` | Free. | None. |
+
+A `SHOULD` rule is a recommendation with a good default: a repository that departs from it for good
+records one reason, so people, agents and the audit see that the departure is deliberate, and a
+check's findings about the rule then say that it is explained. A passing choice, or one that the
+rule itself allows, needs no record.
 
 Setting a parameter in the handbook is never a deviation. A repository that sets a parameter in its
 [declaration](profiles.md#repository-declaration) deviates only when its value is looser than the
@@ -108,8 +113,12 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
 - A rule whose `revision` is higher than the one an exception or explanation records asks for a
   review: `check` and the audit warn, and the entry still counts until someone has reviewed it and
   recorded the new revision. A recorded revision higher than the rule's is an error of `check`.
-- Explanations name `SHOULD` rules and exceptions name `MUST` rules of the handbook; any other
-  entry is an error. Scopes are repository names or globs matched against them.
+- Explanations name `SHOULD` rules and exceptions name `MUST` rules of the handbook. An explanation
+  of a `MUST` rule is an error, because the rule would stay unmet; an exception of a `SHOULD` rule
+  counts, and a note says that an explanation is enough; an entry about a `MAY` rule or a rule
+  outside the adopted packs does nothing and is a warning, one about a retired rule a note, which
+  the build and the audit leave out. Scopes are repository
+  names or globs matched against them.
 
 ## Audit and conformance report
 
@@ -136,8 +145,9 @@ The audit advises; it is no gate of paperwork. By default it reports as errors, 
 only where a rule that must hold is not met or the pinned rules cannot be trusted:
 
 - a `MUST` rule left without a valid exception: an explanation of a `MUST` rule in `repository.toml`
-  that no valid exception covers, and an expired exception whose scope covers an audited repository
-  (any expired exception with `audit --all`; otherwise a warning);
+  that no valid exception covers, and an expired exception of a `MUST` rule whose scope covers an
+  audited repository (any expired one with `audit --all`); an expired exception of a `SHOULD` rule,
+  or one that covers no audited repository, is a warning;
 - an error of a [check](kit.md#checks) about a `MUST` rule, or of a check with `level = "error"` or
   named in `[kit] strict` of the profile, and such a check that could not run or misbehaved;
 - a vendored handbook release that cannot be trusted: one that does not verify against its
@@ -145,9 +155,10 @@ only where a rule that must hold is not met or the pinned rules cannot be truste
   `handbook_dir` that is a symbolic link or resolves outside the repository, a release of another
   name than the organisation's, and a release with the name and version of the auditor's own
   release whose files differ from it by the hashes of the two manifests;
-- a parameter in `repository.toml` looser than the handbook's, by the `order` its rules declare, or
-  outside the allowed values of a parameter with an `order`, without a deviation from the rules that
-  use it, and a `repository.toml` that does not parse, whose parameters the audit cannot see;
+- a parameter in `repository.toml` looser than the handbook's, by the `order` its rules declare,
+  without a deviation from a `MUST` rule that uses it, a value outside the allowed values of a
+  parameter with an `order`, and a `repository.toml` that does not parse, whose parameters the audit
+  cannot see;
 - two audited repositories that declare the same `name`, since the scope of an exception could match
   the wrong one;
 - the profile itself, when `check` would report an error in it, and a handbook release that could
@@ -161,23 +172,25 @@ handbook release of another version, a missing `repository.toml` or one that par
 (the audit goes on with its name, parameters and explanations, else the folder name), a `name` that
 differs from the one of the Git remote `origin` (a note where only the folder gives one), the
 deselection of a check that is the only check of a `MUST` rule, a `handbook_dir` that differs from
-the handbook's, a parameter that no rule declares, outside its allowed values or another value of a
-parameter without `order`, a missing, wrong or broken link to a kit component, a kit target outside
+the handbook's, a parameter looser than the handbook's that only `SHOULD` rules use and no
+explanation covers, a parameter that no rule declares, outside its allowed values or another value
+of a parameter without `order`, a missing, wrong or broken link to a kit component, a kit target outside
 the repository, a licence text that the repository's `LICENSES/` lacks, an explanation of a `MUST`
 rule that an exception already covers, a check about other rules that could not run or misbehaved (a
 note where the repository explains every rule it checks), the errors of a check that implements no
 rule, and the warnings of a check. An entry of `exceptions.toml` that matches none of the audited
 repositories is a note, since not every repository need be audited at once; with `audit --all`,
-which says the repositories given are all of the organisation's, it is a warning. A handbook release
+which says the repositories given are all of the organisation's, it is a warning. An explanation of
+a retired rule is a note, so that an update that retires a rule breaks no gate. A handbook release
 that `vendir.yml` vendors from a folder of this machine (`directory:`), like every other release so
 vendored, is a note too: switch it to a Git tag before merging; it needs no explanation of CODE-8.
 The conformance report lists notes in a section of their own, after the findings.
 `audit --strict` makes the following warnings errors, for a hard gate in continuous integration:
 the unknown rule ID, the empty reason, the missing, foreign or differing release, the invalid
-`repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter and the other value
-of one without `order`, the broken link, the kit target outside the repository, the check that could
-not run or misbehaved and the errors of a check that implements no rule; the other warnings stay
-warnings.
+`repository.toml`, the other `handbook_dir`, the unknown or disallowed parameter, the looser value
+of one that only `SHOULD` rules use and the other value of one without `order`, the broken link,
+the kit target outside the repository, the check that could not run or misbehaved and the errors
+of a check that implements no rule; the other warnings stay warnings.
 
 ### Threat model
 
@@ -189,7 +202,8 @@ them. Review of changes and the permissions of the Git platform (who may push, w
 cover that. What the audit does guarantee, for repositories that are not built to deceive it: a
 `MUST` rule left without a valid exception fails it; a check of a `MUST` rule that cannot run, runs
 out of time or floods its output fails it; a vendored release that differs from the auditor's own
-release of the same name and version fails it; a parameter looser than the handbook's fails it. The
+release of the same name and version fails it; a parameter looser than a `MUST` rule allows fails
+it. The
 audit never runs code of an audited repository ([checks](kit.md#checks)).
 
 The conformance report is written for people in the handbook's language; how the reference

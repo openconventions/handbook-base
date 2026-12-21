@@ -3,7 +3,7 @@ id = "REL-1"
 pack = "release"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Versions follow SemVer and never move"
 short = "Releases get SemVer and an annotated tag `vX.Y.Z`; a published version is never moved, overwritten or deleted."
@@ -20,7 +20,7 @@ everywhere; only the prefix follows the tool:
 | Git tag, annotated | `vX.Y.Z` | `v1.4.0`, `v2.0.0-rc.1` |
 | Release page | `<Name> vX.Y.Z` | `Example Co app v1.4.0` |
 | Package manifest | `X.Y.Z` | `1.4.0` |
-| Container image | `X.Y.Z` and `sha-<commit>` | `registry.example.com/app:1.4.0` |
+| Container image | `X.Y.Z`, optionally also `sha-<commit>` | `registry.example.com/app:1.4.0` |
 
 - Pre-releases are plain SemVer, `X.Y.Z-beta.N` and then `X.Y.Z-rc.N`, marked as pre-releases.
 - A published tag, package version or image tag is never moved, overwritten or deleted; a

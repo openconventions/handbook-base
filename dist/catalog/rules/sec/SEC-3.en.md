@@ -3,7 +3,7 @@ id = "SEC-3"
 pack = "core"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Building needs no private access"
 short = "Builds, checks and CI need no access to private repositories; no personal access tokens in repositories or images."
@@ -22,9 +22,9 @@ Only whoever updates such a shared state needs access, with a credential of thei
 
 Keep personal access tokens out of repositories, configuration files, images and build stores. A
 machine that pulls private images or packages uses a read-only credential per organisation; where
-a registry offers only tokens for a whole account, the repository that runs the machine records
-the token, what it can read and why as a deviation. A build-time fetch from a private source is a
-deviation with its reason, and the checks then use a fixture instead.
+a registry offers only tokens for a whole account, the machine uses the narrowest one it offers,
+and the repository that runs the machine notes what that token can read. A repository whose build
+must fetch from a private source explains that, and its checks use a fixture instead.
 
 ## Why
 

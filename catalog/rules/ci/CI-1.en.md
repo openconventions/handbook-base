@@ -3,7 +3,7 @@ id = "CI-1"
 pack = "release"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "Checks run locally first; CI runs on `{{ci_runs}}`"
 short = "The check gate runs locally before work counts as done; CI runs by itself on `{{ci_runs}}`."
@@ -23,14 +23,14 @@ as done.
 CI runs by itself on `{{ci_runs}}`:
 
 - `every-change`: CI runs the whole gate on every pull or merge request and on version tags.
-- `releases-and-updates`: CI runs by itself only on version tags and on the branches of the
-  update service (see CI-3), so the service can merge routine updates (see DEP-2). Everything
-  else, such as full checks of a branch, long end-to-end tests or builds, runs on demand.
+- `releases-and-updates`: CI runs the gate by itself on version tags and on the branches of the
+  update service (see CI-3), so the service can merge routine updates (see DEP-2), but not on
+  every change; full checks of other branches, long end-to-end tests or builds run on demand.
 
 In both cases, a version tag builds and publishes the release (see REL-3), and a repository that
-deploys from its main branch may run its deployment jobs on every push to it (see CI-2). With
-`releases-and-updates`, any other trigger that runs by itself, such as a schedule or every push,
-needs a reason under the repository's deviations.
+deploys from its main branch may run its deployment jobs on every push to it (see CI-2). Further
+triggers that a repository needs beyond these, such as a nightly schedule, are its own choice under
+either value.
 
 ## Why
 

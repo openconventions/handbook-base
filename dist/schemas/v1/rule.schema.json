@@ -4,7 +4,7 @@
   "title": "Rule front matter",
   "description": "The TOML front matter of a canonical rule file (English for the catalogue, the handbook's language for own rules), parsed to JSON.",
   "type": "object",
-  "required": ["id", "pack", "level", "applies_to", "revision", "status", "title", "short"],
+  "required": ["id", "pack", "level", "revision", "title", "short"],
   "additionalProperties": false,
   "properties": {
     "id": {
@@ -16,6 +16,8 @@
     "level": { "enum": ["MUST", "SHOULD", "MAY"] },
     "applies_to": {
       "type": "object",
+      "description": "Optional: without it, the rule applies to every repository (all kinds, all visibilities).",
+      "default": { "kind": ["all"], "visibility": ["all"] },
       "required": ["kind", "visibility"],
       "additionalProperties": false,
       "properties": {
@@ -34,9 +36,9 @@
       }
     },
     "revision": { "type": "integer", "minimum": 1 },
-    "status": { "enum": ["draft", "active", "deprecated", "retired"] },
-    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-    "short": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "status": { "enum": ["draft", "active", "deprecated", "retired"], "default": "active" },
+    "title": { "type": "string", "minLength": 1, "description": "At most 80 characters are recommended; check warns about a longer one." },
+    "short": { "type": "string", "minLength": 1, "description": "At most 120 characters are recommended; check warns about a longer one." },
     "replaced_by": {
       "type": "array",
       "uniqueItems": true,

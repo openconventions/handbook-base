@@ -39,7 +39,7 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | `kind` | yes | `skill`, `hook`, `config`, `template`, `workflow`, `script`, `check` (see [checks](#checks)), or an own kind starting with `x-`. |
 | `pack` | yes | The pack the component belongs to; only components of adopted packs are part of a handbook. |
 | `description` | yes | One line that says what the component is for. |
-| `licence` | for own files | The SPDX identifier of the licence of the component's own files, see [licences](#licences). A component whose targets are all `release` files leaves it out: those files carry the release's licence. |
+| `licence` | for own files | The SPDX identifier of the licence of the component's own files, see [licences](#licences). A component whose targets are all `release` files needs none: those files carry the release's licence, and `check` warns that a licence named there is not used. |
 | `applies_to` | yes | Repository kinds and visibility, as for [rules](rules.md#fields). |
 | `implements` | no | IDs of the rules the component helps to follow. A component never replaces a rule: a repository that deselects it still follows the rule some other way. |
 | `delivery` | yes, except for a check | `reference`, `scaffold` or `fetched`, see below; a check is always `reference`. |
@@ -136,14 +136,14 @@ default = ["Attendees", "Decisions", "Tasks"]
   object with `where` relative to the repository, exits with 0, 1 or 2 and writes nothing. A
   finding about one rule names it in `rule`, one of the rules in `implements`.
 - It reports an error where the rule it checks is a `MUST` rule and a warning where it is a `SHOULD`
-  rule, since a deviation from a `SHOULD` rule needs only an explanation. The audit holds it to
+  rule, since a `SHOULD` rule is a recommendation. The audit holds it to
   that: an error about a rule that is no `MUST` rule (the rule the finding names, else every rule in
   `implements`) becomes a warning, unless the organisation says `level = "error"` in the component;
   `level = "warning"` turns every error into a warning. The errors of a check that implements no
-  rule are warnings, and errors only with `audit --strict`. For a catalogue check, the organisation
-  says the same with `strict = ["<component id>", …]` under `[kit]` of its `handbook.toml`: the
-  build writes `"level": "error"` into the component's entry in `kit.json`, also over a `level` of
-  the component.
+  rule are warnings, and errors only with `audit --strict`. For a catalogue check, or any check of
+  the handbook, the organisation says the same with `strict = ["<component id>", …]` under `[kit]`
+  of its `handbook.toml`: the build writes `"level": "error"` into the component's entry in
+  `kit.json`, also over a `level` of the component.
 - A Python check SHOULD need only the standard library. One that needs more lists the packages in
   `requirements`. The auditor provides them in the environment of the Python that runs the audit;
   nothing is ever installed from or taken out of an audited repository. A check whose requirements

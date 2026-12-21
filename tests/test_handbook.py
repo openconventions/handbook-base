@@ -108,7 +108,7 @@ class CheckTest(unittest.TestCase):
     def test_fixture_passes(self):
         code, out, _ = run("check", PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s), 51 rules and 7 kit components", out)
+        self.assertIn("0 error(s), 0 warning(s), 50 rules and 7 kit components", out)
 
     def test_errors(self):
         explanation = '\n[[explanation]]\nrule = "{}"\nscope = "*"\nreason = "We follow our own practice here."\n'
@@ -116,10 +116,10 @@ class CheckTest(unittest.TestCase):
             "explanations are for SHOULD rules": [
                 lambda o: o.append("exceptions.toml", explanation.format("SEC-2"))],
             "DOC-99 is not a rule": [lambda o: o.append("exceptions.toml", explanation.format("DOC-99"))],
-            "exceptions are for MUST rules": [
-                lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"$', 'rule = "GIT-1"')],
             "expires must be later than granted": [
                 lambda o: o.edit("exceptions.toml", r"^expires = 2027-02-01$", "expires = 2026-01-01")],
+            "kit.strict: nothing is not a component of the catalogue or of the profile": [
+                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["nothing"]\n')],
             "the reason is empty": [
                 lambda o: o.append("exceptions.toml", '\n[[explanation]]\nrule = "GIT-1"\nscope = "*"\n'
                                    'reason = "  "\n')],
@@ -151,25 +151,14 @@ class CheckTest(unittest.TestCase):
             "but none in the handbook's language de or in en": [
                 lambda o: o.write("amend/GIT-1.fr.md", '+++\nrule = "GIT-1"\n+++\n\nTexte.\n'),
                 lambda o: o.write("amend/GIT-1.es.md", '+++\nrule = "GIT-1"\n+++\n\nTexto.\n')],
-            "kit.strict: editorconfig is a component of kind config, not a check": [
-                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["editorconfig"]\n')],
-            "kit.strict: the check update-gate is not part of this handbook": [
-                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["update-gate"]\n')],
-            "kit.strict: nothing is not a component of the catalogue": [
-                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["nothing"]\n')],
             "own rules start with X-": [
                 lambda o: o.append("rules/hw/HW-2.de.md", (PROFILE / "rules/hw/X-HW-1.de.md")
                                    .read_text().replace('"X-HW-1"', '"HW-2"'))],
             "pack 'ui' is not one of the adopted packs": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r'^pack = "core"$', 'pack = "ui"')],
-            "differs from revision 1 of the canonical file": [
-                lambda o: o.append("rules/hw/X-HW-1.en.md", '+++\nid = "X-HW-1"\nrevision = 2\n+++\n\n'
-                                   "## Rule\n\nText.\n\n## Why\n\nText.\n")],
             "AGT-4.de.md: revision 2 differs from revision 3": [lambda o: o.bump(languages=("en",))],
             "unknown parameter {{lab_dir}}": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar `{{lab_dir}}`.")],
-            "section '## Why' is missing": [
-                lambda o: o.edit("rules/hw/X-HW-1.de.md", r"^## Why\n\nGeräte ohne.*\n.*\n\n", "")],
             "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge": [
                 lambda o: o.edit("handbook.toml", r'^git_autonomy = .*$', 'git_autonomy = "everything"')],
             "params.colour: no rule or kit component declares this parameter": [
@@ -196,6 +185,48 @@ class CheckTest(unittest.TestCase):
                 code, out, _ = self.check(*changes)
                 self.assertEqual(code, 1, out)
                 self.assertIn(expected, out)
+
+    def test_advice_is_no_error(self):
+        """What breaks nothing is a warning or a note (decision 0032 of the project): the check passes."""
+        cases = {
+            ("note", "GIT-1 is a SHOULD rule; its exception counts, an explanation would be enough"): [
+                lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"$', 'rule = "GIT-1"')],
+            ("warning", "kit.strict: editorconfig is a component of kind config, not a check, so it changes "
+                        "nothing"): [lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["editorconfig"]\n')],
+            ("warning", "kit.strict: the check update-gate is not part of this handbook"): [
+                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["update-gate"]\n')],
+            ("warning", "kit.deselect: nothing is not a component of the catalogue, so it leaves nothing out"): [
+                lambda o: o.append("handbook.toml", '\n[kit]\ndeselect = ["nothing"]\n')],
+            ("warning", "differs from revision 1 of the canonical file; the build uses X-HW-1.de.md instead"): [
+                lambda o: o.append("rules/hw/X-HW-1.en.md", '+++\nid = "X-HW-1"\nrevision = 2\n+++\n\n'
+                                   "## Rule\n\nText.\n\n## Why\n\nText.\n")],
+            ("warning", "section '## Why' is missing, so the pages for people give no reason"): [
+                lambda o: o.edit("rules/hw/X-HW-1.de.md", r"^## Why\n\nGeräte ohne.*\n.*\n\n", "")],
+            ("warning", "GIT-1 is a MAY rule, which needs no explanation"): [
+                lambda o: o.append("exceptions.toml", '\n[[explanation]]\nrule = "GIT-1"\nscope = "*"\n'
+                                   'reason = "We write commits our way."\n'),
+                lambda o: o.edit("base/catalog/rules/git/GIT-1.en.md", r'^level = "SHOULD"$', 'level = "MAY"')],
+            ("warning", "CHANGELOG.md: has no section for version"): [
+                lambda o: o.edit("CHANGELOG.md", r"^## \[", "## [9.")],
+            ("warning", "the component has no files of its own; the release files it links carry the release's "
+                        "licence, so its licence is not used"): [
+                lambda o: o.write("base/kit/handbook-core/component.toml", (ROOT / "kit/handbook-core/component.toml")
+                                  .read_text().replace('delivery =', 'licence = "Apache-2.0"\ndelivery ='))],
+            ("warning", "title has 81 characters, more than the recommended 80"): [
+                lambda o: o.edit("rules/hw/X-HW-1.de.md", r'^title = ".*"$', 'title = "' + "T" * 81 + '"')],
+        }
+        for (level, expected), changes in cases.items():
+            with self.subTest(expected):
+                code, out, _ = self.check(*changes)
+                self.assertEqual(code, 0, out)
+                line = next((line for line in out.splitlines() if expected in line), "")
+                self.assertTrue(line.startswith(level), out)
+
+    def test_an_own_rule_needs_no_scope_or_status(self):
+        """applies_to and status are optional: the rule applies everywhere and is active."""
+        code, out, _ = self.check(lambda o: o.edit("rules/hw/X-HW-1.de.md", r"^(applies_to|status) = .*\n", ""))
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 error(s), 0 warning(s), 50 rules", out)
 
     def test_vendored_base_release_works_as_source(self):
         """The tool of dist/ checks a profile against dist/ and leaves the release intact."""
@@ -975,9 +1006,6 @@ class KitTest(unittest.TestCase):
                 lambda o: o.edit("kit/x-device-register/component.toml", r'^licence = .*$', 'licence = "LicenseRef-Nothing"')],
             "organisation.licence: LICENSES/LicenseRef-Example.txt is missing": [
                 lambda o: o.edit("handbook.toml", r"^licence = .*$", 'licence = "LicenseRef-Example"')],
-            "the component has no files of its own; the release files it links carry the release's licence": [
-                lambda o: o.write("base/kit/handbook-core/component.toml", (ROOT / "kit/handbook-core/component.toml")
-                                  .read_text().replace('delivery =', 'licence = "Apache-2.0"\ndelivery ='))],
             "licence: a component with files of its own names their licence": [
                 lambda o: o.edit("kit/x-device-register/component.toml", r"^licence = .*\n", "")],
             "organisation: 'copyright' is a required property": [
@@ -1321,7 +1349,7 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
                 self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
-                self.assertIn("50 rules and 6 kit components", out)
+                self.assertIn("49 rules and 6 kit components", out)
                 code, _, err = run("build", folder)
                 self.assertEqual(code, 0, err)
                 self.assertEqual(oc_release.verify(folder / "dist"), [])
@@ -1803,9 +1831,10 @@ class CatalogueEvolutionTest(unittest.TestCase):
         self.assertTrue(any(f["message"].startswith("new rule X-HW-2 (SHOULD) since 1.0.0: Testgeräte")
                             for f in data["findings"] if f["level"] == "note"), data)
         self.release("2.0.0")
-        code, out, _ = run("build", self.org.profile, "--out", self.org.root / "dist", "--since", previous)
-        self.assertEqual(code, 1)
-        self.assertIn("the major version 2.0.0 has no section '### Migration'", out + _)
+        code, out, err = run("build", self.org.profile, "--out", self.org.root / "dist", "--since", previous)
+        self.assertEqual(code, 0, out + err)  # migration notes are advice: no tool reads them
+        self.assertIn("warning: CHANGELOG.md: the major version 2.0.0 has no section '### Migration'", out + err)
+        shutil.rmtree(self.org.root / "dist")
         self.release("3.0.0", "### Removed\n\n- The pack software.\n\n### Migration\n\n- Drop the editorconfig link.\n")
         code, out, err = run("build", self.org.profile, "--out", self.org.root / "dist", "--since", previous)
         self.assertEqual(code, 0, out + err)
@@ -1813,6 +1842,16 @@ class CatalogueEvolutionTest(unittest.TestCase):
         code, data = run_json(self, "check", self.org.profile, "--since", self.org.repos)
         self.assertEqual(code, 2)
         self.assertIn("holds no handbook release", data["findings"][0]["message"])
+
+
+    def test_a_retired_rule_may_go_in_a_minor_version(self):
+        previous = self.previous()
+        self.org.edit("base/catalog/rules/doc/DOC-7.en.md", r'^status = "active"$',
+                      'status = "retired"\nreplaced_by = ["DOC-5"]')
+        self.release("1.1.0")
+        code, out, _ = run("check", self.org.profile, "--since", previous)
+        self.assertEqual(code, 0, out)
+        self.assertIn("note: VERSION: rule DOC-7 of 1.0.0 is gone (retired)", out)
 
 
 class ReleaseToolsTest(unittest.TestCase):

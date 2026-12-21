@@ -1,15 +1,16 @@
 +++
 id = "GIT-2"
-revision = 1
+revision = 2
 title = "Der Hauptbranch bleibt grün; Branches leben kurz"
-short = "Der Hauptbranch ist immer grün; gearbeitet wird auf kurzlebigen Branches namens `<type>/<short-name>`."
+short = "Der Hauptbranch ist immer grün; gearbeitet wird auf kurzlebigen Branches, standardmäßig `<type>/<short-name>`."
 +++
 
 ## Rule
 
 Halte den Hauptbranch grün: Jeder Stand darauf besteht die Prüfungen des Repositorys. Arbeite auf
-kurzlebigen Branches namens `<type>/<short-name>`, mit den Typen aus GIT-1, und führe sie bald
-zurück (GIT-3). Branches des Update-Dienstes behalten die Namen, die er ihnen gibt.
+kurzlebigen Branches und führe sie bald zurück (GIT-3). Ein guter Standard für ihre Namen ist
+`<type>/<short-name>`, mit den Typen aus GIT-1; Branches des Update-Dienstes behalten die Namen, die
+er ihnen gibt.
 
 Kleinigkeiten wie ein Tippfehler dürfen direkt auf den Hauptbranch, wenn die Prüfungen grün sind
 und das Repository es nicht verbietet. Ein Repository darf strenger sein und Commits direkt auf

@@ -1,6 +1,6 @@
 +++
 id = "CODE-9"
-revision = 1
+revision = 2
 title = "Eine erklärte Umgebung für die Werkzeuge"
 short = "Die Werkzeuge eines Repositorys kommen aus einer erklärten, festgelegten Umgebung für lokale Arbeit und CI."
 +++
@@ -11,7 +11,7 @@ Erkläre jedes Werkzeug, das ein Befehl des Repositorys aufruft, etwa Laufzeitum
 Linter und Skript-Interpreter, in einer Umgebung, die zum Repository gehört und über ihr Lockfile
 festgelegt ist (CODE-2). Nenne in der Umgebung selbst die Plattformen, auf denen sie läuft, und
 prüfe genau diese; ein Repository, das nur auf einer Plattform Sinn ergibt, etwa eine
-Host-Konfiguration, nennt das als Abweichung. Außer dieser Umgebung und dem, was sie zum Start
+Host-Konfiguration, nennt nur diese eine. Außer dieser Umgebung und dem, was sie zum Start
 braucht, wird nichts auf dem Rechner erwartet, und lokale Arbeit und CI betreten dieselbe Umgebung.
 
 Container bleiben für Dienste und für die Images, die ausgeliefert werden, und ein Image-Build nennt

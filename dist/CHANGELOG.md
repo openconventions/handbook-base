@@ -6,6 +6,99 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
+Less ceremony: MUST rules and errors only where something breaks or harm follows; SHOULD rules are
+recommendations with good defaults; REPO-4 retired; BRAND-1 has a place for motion.
+
+### Migration
+
+- An organisation that amended REPO-4 can delete `amend/REPO-4.<lang>.md`, or move its text to the
+  rule that now carries the subject: `AGENTS.md` to AGT-1, `repository.toml` and the pinned
+  release to AGT-3, the README to DOC-6, licences of public repositories to OSS-1. The amendment,
+  explanations, exceptions and `--since` mappings of REPO-4 are notes, never errors, so the update
+  needs no major version.
+
+### Changed
+
+- BRAND-1 revision 2: an animated form of the logo drawn in a product's own code, such as a splash
+  screen, is allowed where the brand's guidelines allow it, with its shapes from the brand's SVG
+  and every colour from the brand's tokens.
+- The adoption skill covers an existing brand (old files out of the way before `init --force`, a
+  generator of sources, the token split, a name map, every consumer including public partial
+  copies, trying a release from `git archive` before the tag) and an existing token set (a name
+  map with `null` for names that move into a product), an embedded design system on a separate,
+  vendored brand with `out`, Terrazzo built with Nix, and the colours of the web app manifest.
+  The placement counts every consumer of a brand (products, an organisation profile, a website,
+  documents) and the products with an interface for a design system.
+- The skill follows the loosened bases (decision 0032 of the project handbook): only the primary
+  logo is required, black and white variants and `deviations` are optional, and missing core
+  contents of a design system are warnings.
+- The skill's commands take the latest release tag instead of a fixed `v0.1.0`.
+- The skill follows the strictness pass of handbook-base: `CHANGELOG.md` and a major version with
+  `### Migration` for the first release are recommended, explanations are for lasting departures
+  only, a looser parameter fails the audit only for a `MUST` rule, `audit --strict` turns the
+  listed warnings into errors, `[kit] strict` takes own checks, a retired rule such as REPO-4 needs
+  no major version, and own rules need no `applies_to` or `status`.
+- Strictness pass (decision 0032 of the project handbook, applying decision 0017): `MUST` and
+  errors stay where something breaks or harm follows; everything else is a recommendation, a
+  warning or a note. The specification says so as a principle (`spec/README.md`).
+- Deviations: a `SHOULD` rule is a recommendation with a good default; an explanation is
+  recommended for a lasting departure, not for every choice (`spec/deviations.md`, AGT-3 revision
+  2). In `exceptions.toml`, an exception of a `SHOULD` rule counts (a note), an entry about a `MAY`
+  rule or a rule outside the adopted packs is a warning; an explanation of a `MUST` rule stays an
+  error.
+- A retired rule breaks nothing: its amendments, explanations and exceptions (also expired ones)
+  and `--since` mappings to it are notes, which the build and the audit leave out, with the rules
+  that replace it in the hint.
+- `check` and `build` warn instead of failing about: a missing `CHANGELOG.md` or section for
+  `VERSION`; a rule without `## Why`; a title over 80 or a short text over 120 characters, also of
+  an amendment; a core over its budget; emojis in own texts that reach the files for agents, in
+  those files and in the legend; `kit.deselect` and `[areas]` entries that change nothing, and a
+  `kit.strict` entry for a component that is no check or not part of the handbook (a misspelt
+  `kit.strict` entry stays an error, since it would silently switch off a gate); a licence on a
+  component without own files (`kit.json` lists none for it); a translation of an own rule of
+  another revision, which the build skips for the canonical file.
+  `--since` warns about missing migration notes and a first release on the bases that is no major
+  version, and notes a rule that is gone because it was retired.
+- `kit.strict` also takes an own check.
+- The reason of a retired own ID needs no full sentence, only text.
+- The audit reports a looser parameter as an error only where a `MUST` rule uses it (today
+  `git_autonomy` of AGT-4), otherwise as a warning (an error with `--strict`), and an explanation
+  of a retired rule as a note.
+- Schemas v1, loosened: `applies_to` (default every repository) and `status` (default `active`) of
+  a rule are optional; the length limits of a rule's `title` and `short`, an amendment's `short`,
+  a component's `description` and an area's title are gone; `check` warns about a long title or
+  short text.
+- Rules, loosened: CI-1 revision 3 (more triggers need no deviation), CODE-9 revision 2 (a
+  repository for one platform names it, no deviation), CODE-11 revision 2 (a correlation ID where
+  entries belong together), DOC-2 revision 2 (the navigation line is optional), GIT-2 revision 2
+  (`<type>/<short-name>` is the default name of a branch), OSS-1 revision 2 (answer time and
+  supported versions only where the project can promise them), OSS-2 revision 2 (a contributing
+  guide where contributions are taken, a code of conduct where a community takes part, the issue
+  tracker as the default place for questions), PUB-1 revision 3 (re-reading after a pause counts
+  as the second reading, no explanation), REL-1 revision 2 (`sha-<commit>` image tags optional),
+  REL-2 revision 2 (the summary is optional), REPO-2 revision 2 (about 60 characters is a guide,
+  the emoji optional), SEC-1 revision 3 (still `MUST`: agents never read or change files with real
+  secrets, and secrets never enter a repository, a log or an agent's context; only the block in an
+  agent's tool is now the recommended safeguard instead of part of the `MUST`, and the example
+  names `.gitignore` for `.env` files), SEC-3 revision 2 (an account-wide token where the registry
+  offers no narrower one needs no deviation).
+
+### Added
+
+- `rules.json` lists the retired IDs (`retired`), so that a repository auditing itself with its
+  release notes an explanation of a retired rule; labels `audit_rule_retired` and
+  `status_retired_rule`.
+
+### Removed
+
+- REPO-4 is retired, replaced by AGT-1, AGT-3, DOC-6 and OSS-1, which say the same: its base files
+  repeated their rules, and a rights notice in every private repository was ceremony. Its ignore
+  file follows from SEC-1 and SEC-2, which keep secrets and local data out of version control;
+  SEC-1's example names `.gitignore` for `.env` files. In a minor version: a retired rule breaks
+  nothing (`spec/releases.md` of common 0.2.1).
+
 ## [0.3.0] - 2026-12-21
 
 What the moves of the first organisations asked for: commits in another language than prose,
@@ -117,7 +210,8 @@ Safer Claude Code settings and a sturdier `update-gate` check in the kit.
 - The skill `adopt-open-conventions`, which lets an agent adopt the bases, move an existing
   handbook onto them, update a vendored release and check the result.
 
-[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/openconventions/handbook-base/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/openconventions/handbook-base/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/openconventions/handbook-base/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/openconventions/handbook-base/releases/tag/v0.1.0

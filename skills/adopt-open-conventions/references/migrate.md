@@ -7,7 +7,10 @@ of the [glossary][common-glossary].
 
 ## 1. Inventory
 
-List everything the old handbook has, with its place in the new one, before you write files:
+List everything the old handbook has, with its place in the new one, before you write files. A
+brand or token set of the organisation's own moves separately, after the handbook
+([an existing brand](brand.md#an-existing-brand),
+[an existing token set](design-system.md#an-existing-token-set)):
 
 | Old | New |
 | --- | --- |
@@ -82,17 +85,18 @@ handbook did gets a wider scope through an amendment with `widen`.
 
 - Carry the text over unchanged except for renamed IDs and statements about removed tools. Own
   rules stay in the handbook's language.
-- Move emojis out of running text into the legend `[settings.docs].emoji`; `check` warns about
-  every emoji left in an own text. Links between rules stay as written in both audiences; link to
+- Emojis belong in the legend `[settings.docs].emoji`; `check` warns about one left in an own
+  text. Links between rules stay as written in both audiences; link to
   a rule by its stable anchor, its ID in lower case (`security.md#x-sec-1`).
 - The agents' core has one line for every rule. If the old handbook limited the agents' file, set
-  that limit as `max_lines` or `max_words` under `[settings.core]`, so `check` keeps it.
+  that limit as `max_lines` or `max_words` under `[settings.core]`; `check` warns when it is
+  exceeded.
 
 ## 5. The first release
 
-The first release on the bases is a major version for every repository, also when the old
+The first release on the bases is best a major version for every repository, also when the old
 handbook had none: raise `VERSION` above the old version (or to `1.0.0`) and write
-`### Migration` in its section of `CHANGELOG.md`:
+`### Migration` in its section of `CHANGELOG.md` with what repositories change:
 
 - the mapping table, or where it is;
 - what each repository changes: vendor the new release into `handbook_dir`, write
@@ -101,7 +105,7 @@ handbook had none: raise `VERSION` above the old version (or to `1.0.0`) and wri
   `repository.toml` with the new IDs, and fix links to pages and anchors that changed;
 - what is gone, such as old tools, and what replaces them.
 
-`build --since migration/old-ids.txt` reports a missing `### Migration` as an error.
+Without them, `build --since migration/old-ids.txt` only warns.
 
 ## 6. Consumers
 

@@ -2,7 +2,7 @@
 
 The details are in the vendored release of brand-base: `external/brand-base/spec/README.md`, its
 entry point with the table "Where to start", and the other files of `external/brand-base/spec/`
-(asset kinds and required variants, naming, the identity file, colours and type, the release, the
+(asset kinds and recommended variants, naming, the identity file, colours and type, the release, the
 placement and the brand architecture), with `spec/designers.md` as the page to hand to the
 designer. `brand.py --help` of the vendored release
 is authoritative for its options.
@@ -15,22 +15,30 @@ shell of brand-base pins, and every release records the versions it was rendered
 
 - Who owns the artwork, and under which terms may the release be used? The brand's licence is
   usually own terms (`LicenseRef-<Name>-Brand`), whose text and `RIGHTS.md` the operator supplies.
-- Which SVG sources exist: logo and symbol, each in colour, black and white? A missing logo
-  variant needs a reason in `deviations`. Is the primary logo horizontal, stacked, or a mark in
-  one form only, such as a crest (`--layout none`)?
+- Which SVG sources exist? Only the primary logo in colour is needed. The symbol and the black and
+  white versions are recommended where the brand appears on dark backgrounds, in one-colour print
+  or as an app icon; `check` lists the missing ones in a note, and `deviations` may record why the
+  brand has none. Is the primary logo horizontal, stacked, or a mark in one form only, such as a
+  crest (`--layout none`)?
 - Colours, and a dark context (`--dark`). The fonts, and whether their licence allows shipping
   them in the release.
 - Roles beyond the five a brand has, such as the colours of a website without a design system:
-  each becomes an own role `x-<name>` with the contrast pair and minimum it must meet
-  (`$extensions["io.github.openconventions.contrast"]` with `against` and `minimum`); a palette may
-  be nested (`neutral.100`). The focus colour reaches 3:1 against the background; where focus is
-  shown on the brand fill, the role `focus-on-brand` reaches 3:1 against `brand`.
+  each becomes an own role `x-<name>`, with the contrast pair and minimum it must meet where it is
+  text or must stand out (`$extensions["io.github.openconventions.contrast"]` with `against` and
+  `minimum`; `check` warns about an own role without one); a palette may be nested
+  (`neutral.100`). Type scales, spacing, radii, shadows, motion and states belong to the design
+  system; `check` warns about such groups in the brand's tokens. The focus colour reaches 3:1
+  against the background; where focus is shown on the brand fill, the role `focus-on-brand`
+  reaches 3:1 against `brand`.
 - Office templates may keep ordinary hyperlinks (`https:`, `mailto:`); other external references
   stay refused.
 - Sub-brands or a parent brand, and the CSS prefix the brand's variables get (`--css-prefix`,
   default the initials of the slug).
 - Placement: `separate` (a repository of its own) or `embedded` (`design/brand/` of the one
-  product that uses it).
+  product that uses it). Count every consumer, not only products: an organisation profile, a
+  website or documents that show the logo make a brand separate.
+- The web app manifest: `theme_color` and `background_color` default to the light `brand` and
+  `background`; `web.themeColor` and `web.backgroundColor` name other palette colours.
 
 ## A separate brand repository
 
@@ -43,17 +51,23 @@ python3 external/handbook-base/tools/handbook.py init-repository ../brand \
 ```
 
 A repository that uses only some files of a brand release vendors those with `includePaths`,
-always together with `dist/manifest.json`; `scripts/check` of the kit and the check
-`external-releases` then verify the copy as that selection.
+together with `dist/manifest.json`; `scripts/check` of the kit and the check `external-releases`
+then verify the copy as that selection. A public repository that shows a few files of a private
+brand may leave the manifest out, so the list of every file stays private; it then relies on
+`vendir.lock.yml` and needs a change by hand when a major version renames a file
+(`external/brand-base/spec/release.md`, "A part of the release").
 
-Add brand-base to the `vendir.yml` that this wrote, next to the `handbook` entry; a local release
-is a `directory:` source (`directory: { path: ../brand-base-v0.1.0/dist }`) instead of `git:`:
+Add brand-base to the `vendir.yml` that this wrote, next to the `handbook` entry, with the latest
+release tag in place of `vX.Y.Z` (`git ls-remote --tags --refs
+https://github.com/openconventions/brand-base 'v*'`, the highest without a pre-release suffix); a
+local release is a `directory:` source (`directory: { path: ../brand-base-vX.Y.Z/dist }`) instead
+of `git:`:
 
 ```yaml
       - path: brand-base
         git:
           url: https://github.com/openconventions/brand-base
-          ref: v0.1.0
+          ref: vX.Y.Z
           depth: 1
         includePaths:
           - dist/**/*
@@ -71,7 +85,7 @@ cd ../handbook && python3 external/handbook-base/tools/handbook.py apply ../bran
 ```
 
 `--force` is needed because the folder already holds `vendir.yml` and `external/`; it adds only
-missing files. `init` writes placeholder SVGs of the required logo variants, placeholder licence
+missing files. `init` writes placeholder SVGs of the logo and the symbol in colour, placeholder licence
 texts, `CHANGELOG.md` with the section of `VERSION`, `.gitattributes` and a section "Commands" in
 `AGENTS.md`: replace the placeholders with the artwork and terms the operator supplies, then check
 again. `apply` runs from the handbook repository, whose vendored handbook-base holds the tool, and
@@ -98,3 +112,36 @@ python3 external/brand-base/tools/brand.py init . --embedded --force --slug exam
 python3 external/brand-base/tools/brand.py check . --json
 python3 external/brand-base/tools/brand.py build .            # writes dist/brand/
 ```
+
+## An existing brand
+
+A brand that exists in files of its own format moves onto brand-base as a major version of the
+brand: new file names, paths and custom properties, the same artwork and colour values.
+
+1. Branch the brand repository from its default branch, not from older unmerged work, and move the
+   old sources out of the way first: `init --force` never replaces a file, so an old
+   `src/identity.json` or `src/tokens.json` of another format stays and fails `check`. Keep old
+   material outside `src/fonts/`, where every font file must be listed.
+2. Artwork drawn by a script becomes a generator: its input lives outside `identity.json` (such
+   as `src/x-construction.json`), it writes the SVG sources into `src/` and commits them, and its
+   `--check` mode runs in the gate before `brand.py build . --check`
+   (`external/brand-base/spec/identity.md`, "Generators").
+3. Tokens: palette colours become DTCG colour objects under `color.palette` with the same names;
+   the background and the five roles go under `color.context` and `color.role` per context.
+   Everything else, such as surfaces, borders, states, type scales, spacing, radii and shadows,
+   moves to the design system (or the product); `check` warns about what stays.
+4. Write a name map, old name → new name, for every file path and custom property, and put it into
+   the section `### Migration` of the new major version's changelog entry. Missing values stay
+   missing: no print or signage values derived from screen colours.
+5. List every consumer before the tag: products, the organisation profile, websites, documents,
+   and public repositories that copy a few files without the manifest. Each gets one pull request
+   after the tag, with the renamed paths and properties; a consumer that switches its theme with a
+   class sets `data-theme` as well (`external/brand-base/spec/release.md`, "On the web").
+6. Before the tag, consumers try the release from a committed state: `git archive <commit> dist |
+   tar -x -C <folder>` and a `directory:` source in their `vendir.yml`, switched to the tag before
+   merging. An update bot needs read access to a private brand repository to propose later
+   releases.
+
+The move is done when the brand is released on brand-base and its consumers are updated and
+green; the new release is compared with a rebuild of itself (`build --check`), not with the old
+one.

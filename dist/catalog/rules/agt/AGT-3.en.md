@@ -3,7 +3,7 @@ id = "AGT-3"
 pack = "core"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Repositories follow a pinned handbook release"
 short = "A repository pins a handbook release in `{{handbook_dir}}` and records its deviations in `repository.toml`."
@@ -19,8 +19,8 @@ Vendor a release of the organisation's handbook into `{{handbook_dir}}`: a commi
 against its manifest and updated on purpose, as CODE-8 describes for shared parts. Link or copy its
 agents' core to `.agents/handbook.md`, and start `AGENTS.md` with an instruction to read it.
 
-Record the repository's deviations from `SHOULD` rules in its declaration `repository.toml`
-(REPO-4), one `[[explanation]]` per rule with its ID in `rule` and a `reason`, and say in
+Record the repository's lasting deviations from `SHOULD` rules in its declaration
+`repository.toml`, one `[[explanation]]` per rule with its ID in `rule` and a `reason`, and say in
 `AGENTS.md` that they are there. A deviation from a `MUST` rule needs an exception in the
 organisation's `exceptions.toml` whose scope covers the repository; `repository.toml` does not
 repeat it.

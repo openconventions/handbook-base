@@ -74,7 +74,8 @@ STANDARD_URL = "https://github.com/openconventions/handbook-base"
 CANONICAL = "en"
 APPLIES = ("active", "deprecated")  # statuses whose rules are part of a handbook
 SECTIONS = ("Rule", "Why", "Example")
-REQUIRED_SECTIONS = ("Rule", "Why")
+TITLE_LENGTH, SHORT_LENGTH = 80, 120  # recommended lengths of a title and a short text: advice, not a limit
+REQUIRED_SECTIONS = ("Rule",)  # "Why" is recommended: a warning without it
 TRANSLATION_KEYS = {"id", "revision", "title", "short"}
 # the environment variables a check and a Git call inherit (spec/tooling.md of common)
 CHECK_ENVIRONMENT = ("HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "LC_CTYPE", "SYSTEMROOT")
@@ -112,8 +113,6 @@ PLACEHOLDER = "PLACEHOLDER written by handbook.py init"  # first line of a licen
 CATALOGUE_HINT = ("The catalogue release in standard.source is broken: vendor an unchanged release of "
                   "handbook-base again (vendir sync).")
 VENDOR_HINT = "Vendor the release into {folder} again unchanged (vendir sync); never edit vendored files."
-SENTENCE_HINT = ("Write the {field} in {file} as at least one full sentence: two words, twelve characters "
-                 "and a full stop, question mark or exclamation mark at the end.")
 
 
 COMMON_DOCS = {"releases.md", "tooling.md", "extension-model.md", "glossary.md"}

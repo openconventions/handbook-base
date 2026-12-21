@@ -3,7 +3,7 @@ id = "PUB-1"
 pack = "publishing"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "A second person reads before anything is published"
 short = "Before anything goes out to the public or to many people, a second person or the named role reads it."
@@ -22,8 +22,8 @@ publishes or sends only on the operator's explicit instruction (see AGT-4).
 
 Where nobody else can read, as in an organisation of one person, the author reads the text again
 after a pause, at the earliest the next day, against the points above, or asks a person outside the
-organisation; the handbook or the repository records this as its explanation of this rule. For work
-on behalf of a client, the client's acceptance can be the second reading.
+organisation; that counts as the second reading. For work on behalf of a client, the client's
+acceptance can be the second reading.
 
 ## Why
 

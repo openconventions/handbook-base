@@ -82,8 +82,8 @@ class AmendmentTest(unittest.TestCase):
         self.assertEqual(rules["AGT-4"]["amendments"][0]["short"], "Nie Produktionsdaten anfassen.")
         self.org.write("amend/AGT-4.de.md", '+++\nrule = "AGT-4"\nshort = "%s"\n+++\n' % ("x" * 121))
         code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 1, out)
-        self.assertIn("amend/AGT-4.de.md: short:", out)
+        self.assertEqual(code, 0, out)  # a long short text is advice, not a breakage
+        self.assertIn("warning: amend/AGT-4.de.md: short has 121 characters, more than the recommended 120", out)
 
     def test_an_amendment_is_no_deviation(self):
         dist, _ = self.build()
@@ -201,17 +201,21 @@ class StrictCheckTest(unittest.TestCase):
         self.assertEqual(kit["update-gate"]["level"], "error")
         self.assertNotIn("level", kit["workflow-pins"])
 
-    def test_an_own_check_says_its_level_itself(self):
+    def test_an_own_check_counts_strictly_too(self):
         self.org.write("kit/x-tool/component.toml", 'id = "x-tool"\nkind = "check"\npack = "core"\n'
                        'description = "A check."\napplies_to = { kind = ["all"], visibility = ["all"] }\n'
                        'licence = "CC0-1.0"\nrun = "check.py"\n')
         self.org.write("kit/x-tool/check.py", "print('{}')\n")
         self.org.append("handbook.toml", '\n[kit]\nstrict = ["x-tool"]\n')
         code, data = run_json(self, "check", self.org.profile)
-        self.assertEqual(code, 1, data)
-        [error] = [f for f in data["findings"] if f["level"] == "error"]
-        self.assertIn("kit.strict: x-tool is an own component, which says its level itself", error["message"])
-        self.assertIn('set level = "error" in kit/x-tool/component.toml', error["hint"])
+        self.assertEqual(code, 0, data)
+        self.assertIn('kit.strict: the errors of the check x-tool count like level = "error"',
+                      " ".join(f["message"] for f in data["findings"] if f["level"] == "note"))
+        dist = self.org.root / "dist"
+        code, out, err = run("build", self.org.profile, "--out", dist)
+        self.assertEqual(code, 0, err + out)
+        [entry] = [c for c in json.loads((dist / "kit.json").read_text())["components"] if c["id"] == "x-tool"]
+        self.assertEqual(entry["level"], "error")
 
 
 
@@ -279,6 +283,14 @@ class AdvisingAuditTest(unittest.TestCase):
         deviations = (dist / "docs/deviations.md").read_text()
         sec1 = deviations.split("### SEC-1")[1].split("\n#")[0]
         self.assertEqual(sec1.strip().splitlines()[2:], ["- Geltungsbereich: `deploy-bot`", "- Grund: Test keys only."])
+
+    def test_an_expired_exception_of_a_should_rule_is_a_warning(self):
+        self.org.append("exceptions.toml", '\n[[exception]]\nrule = "GIT-1"\nscope = ["deploy-bot"]\n'
+                        'reason = "The bot writes its own commit messages."\nexpires = 2027-01-15\n')
+        self.pin()
+        code, data, findings = self.audit(today="2027-01-20")
+        self.assertEqual(code, 0, findings)  # AGT-4's exception still holds; GIT-1 is a SHOULD rule
+        self.assertIn(("warning", "exceptions.toml: exception GIT-1", "expired on 2027-01-15"), findings)
 
     def test_expiry_warns_ahead_and_an_expired_exception_no_longer_counts(self):
         self.pin()  # the exception of AGT-4 for deploy-bot expires on 2027-02-01

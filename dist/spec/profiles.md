@@ -7,11 +7,12 @@ with the profile into a handbook release that every repository of the organisati
 ## Profile file
 
 The handbook repository MUST contain `handbook.toml`, valid against
-[`handbook.schema.json`](../schemas/v1/handbook.schema.json), a file `VERSION` next to it with the
-version of the next release (`1.4.0`), the only place of that version, and a `CHANGELOG.md` with
-a section for that version ([changelog][common-releases-changelog]); `check` reports a missing one.
-It checks only the heading `## [<VERSION>]` and, for a major version, `### Migration`; category
-names of the organisation's own below a version are allowed.
+[`handbook.schema.json`](../schemas/v1/handbook.schema.json), and a file `VERSION` next to it with
+the version of the next release (`1.4.0`), the only place of that version, which the build writes
+into the release. It SHOULD keep a `CHANGELOG.md` with a section for that version
+([changelog][common-releases-changelog]); `check` warns about a missing one. It looks only at the
+heading `## [<VERSION>]` and, for a major version, `### Migration`; category names of the
+organisation's own below a version are allowed.
 
 <!-- validate: handbook.schema.json -->
 ```toml
@@ -74,11 +75,13 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
 - `[settings]` says how the build writes for each audience ([two audiences](#two-audiences)).
 - `[kit].deselect` lists catalogue [kit components](kit.md) that the organisation leaves out of its
   handbook, so no repository receives them; that is not a deviation. An own component is left out
-  by removing its folder. `[kit].strict` lists catalogue [checks](kit.md#checks) whose errors count
-  as if the component said `level = "error"`, also about `SHOULD` rules; an own check says its
-  level in its `component.toml`.
-- `[[retired]]` lists own rule IDs that are no longer used, each with its reason of at least one
-  full sentence; no rule file is needed, and the ID is never assigned again.
+  by removing its folder; an entry that names no catalogue component is a warning. `[kit].strict`
+  lists [checks](kit.md#checks) whose errors count as if the component said `level = "error"`,
+  also about `SHOULD` rules; an own check may say the same with `level` in its `component.toml`. An
+  entry that names no component is an error, because a misspelt one would silently leave a gate
+  off; one that names a component that is no check or not part of the handbook is a warning.
+- `[[retired]]` lists own rule IDs that are no longer used, each with its reason; no rule file is
+  needed, and the ID is never assigned again.
 - `[params]` holds values for the parameters that rules declare and for the options of
   [kit components](kit.md). A value that nothing declares, or outside the declared `enum`, is an
   error.
@@ -88,7 +91,8 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
 - An organisation MUST choose its packs explicitly; `core` is always part of the list, every
   other pack applies only when listed.
 - Within a chosen pack, every rule of the pinned catalogue version applies, including rules added
-  in later versions once the organisation updates. Not following one is a deviation.
+  in later versions once the organisation updates. Not following one is a deviation, which a `MUST`
+  rule allows only with an exception ([deviations](deviations.md)).
 - The packs of the catalogue and their families are listed in
   [`catalog/catalog.toml`](../catalog/catalog.toml). The pack `reference` has no rules: it holds
   the [kit components](kit.md#catalogue-components) of the reference kit, which an
@@ -114,7 +118,7 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   catalogue's title unless the organisation gives it one: with `title` of an own family mapped to
   it, or with an entry under its key, such as `security = { title = { de = "Sicherheit" } }`.
   The organisation's title comes before the catalogue's in each language; an entry for an area
-  without rules is an error.
+  without rules is not used, and `check` warns about it.
 
 ## Own pages
 
@@ -139,7 +143,8 @@ the emoji rules of own texts.
   Translations of own rules live next to them in `rules/`.
 - An own translation whose `revision` is older than the catalogue rule's is skipped with a
   warning, and the build falls back as if it were missing, in the end to English. A newer
-  revision is an error.
+  revision is an error. A translation of an own rule whose `revision` differs from its canonical
+  file is skipped the same way, and the build uses the canonical file.
 
 ## Amendments
 
@@ -167,7 +172,7 @@ Our preset also groups the updates of the content management system in one pull 
 | `rule` | yes | The ID of the catalogue rule, the same as in the file name. |
 | `applies_to` | no | The repository kinds and visibility the text applies to, within those where the rule applies; without it, the text applies wherever the rule does. |
 | `widen` | no | A wider `applies_to` of the rule for the whole organisation, such as a rule for code that the organisation applies to infrastructure as well. |
-| `short` | no | The addition in one line of at most 120 characters that is true on its own; the agents' core shows it after the rule's short text, so a stricter `MUST` rule is visible there too. |
+| `short` | no | The addition in one line that is true on its own, at best at most 120 characters; the agents' core shows it after the rule's short text, so a stricter `MUST` rule is visible there too. |
 
 - Only the canonical file carries `applies_to` and `widen`; a file in another language translates
   the text and `short` and carries only `rule` besides. A file without text needs `short` or
@@ -200,7 +205,7 @@ The build MUST produce a release whose `dist/` contains at least:
 | `docs/<area>.md` | Full rule texts with reasons, for people. |
 | `docs/handbook.md` | The overview for people: the areas with their number of rules, the deviations, the own pages and, with `emoji_style = "guided"`, the legend of the emojis. |
 | `agents/<key>.md`, `docs/<key>.md` | The [own pages](#own-pages), if any. |
-| `rules.json` | Every rule with origin, catalogue version, revision, level and deviation. |
+| `rules.json` | Every rule with origin, catalogue version, revision, level and deviation, and the retired IDs, so that the audit notes an explanation of one instead of warning. |
 | `docs/deviations.md` | All deviations of the organisation from the catalogue, with reasons. |
 | `kit/<id>/` and `kit.json` | The files of the [kit components](kit.md) of the handbook and their list. |
 | `tools/`, `schemas/` and `locales/` | `handbook.py` of the base with its modules and `oc_release.py` and `oc_tools.py` of common, the schemas they read (those of common in `schemas/common/v1/`) and the labels of the handbook, resolved for its language and English, so that every repository runs `apply` and `audit` with its vendored release. |
@@ -220,7 +225,7 @@ where they differ:
   session, so together they stay short: agents follow short files more reliably, and what must hold
   without exception is secured by a technical block, not by more text. Each area of one-line
   entries starts with a heading that names the area file. `max_lines` and `max_words` are an
-  optional budget: `check` and `build` report a core that exceeds it as an error and note its size.
+  optional budget: `check` and `build` warn about a core that exceeds it and note its size.
 - **Links** stay as written in both audiences.
 - **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
   legend `emoji` into the title and every second-level heading of the pages it generates in
@@ -231,19 +236,19 @@ where they differ:
   `handbook`, which also shows the legend for people. Without `emoji_style` here, the pages follow
   the parameter `emoji_style` of rule DOC-3, so one value governs the pages people write and those
   the build writes; with `none` the pages carry none.
-  Files for agents never carry emojis, so `check` reports an emoji in running text of an own text
-  that reaches `agents/` as an error: in the title, short text, Rule or Example of an own rule or of
+  Files for agents carry no emojis, so `check` warns about an emoji in running text of an own text
+  that reaches `agents/`: in the title, short text, Rule or Example of an own rule or of
   an own translation, in an amendment, in an explanation of `exceptions.toml`, in the title of an
   own area, in an own page and in an own label. An emoji in a code span or code block is content,
   not decoration, and stays everywhere. Under `guided`, the emoji that leads a list item and a
   table cell that is one emoji are decoration as decision 0020 allows it: the pages for people keep
   them and the build takes them out of the files for agents; any other emoji of the item or row is
-  running text. The build also refuses a file for agents that holds an emoji outside code, whatever
-  text it came from. An emoji in running text of a Why section, which only the pages for people
-  show, is a warning, since emojis come from the legend. `check` also reports keys of
-  the legend it does not know and values that are not exactly one emoji (one grapheme, such as
-  `🔒`, `🏷️`, `1️⃣` or a sequence joined by zero-width joiners) as errors, and places without an
-  emoji under `guided` and a legend under `none` as warnings.
+  running text. The build also warns about a file for agents that holds an emoji outside code,
+  whatever text it came from. An emoji in running text of a Why section, which only the pages for
+  people show, is a warning, since emojis come from the legend. `check` also warns about keys of the
+  legend it does not know, values that are not exactly one emoji (one grapheme, such as `🔒`,
+  `🏷️`, `1️⃣` or a sequence joined by zero-width joiners), places without an emoji under `guided`
+  and a legend under `none`; none of them stops a build.
 - **Stable anchors**: every rule on a page for people starts with `<a id="<id>"></a>`, the rule ID
   in lower case (`#x-doc-2`), so links to a rule survive emojis, translations and new titles.
 
@@ -325,9 +330,10 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
   deviation; a looser value, or another value of a parameter without `order`, is a deviation from
   every rule that uses it and applies to the repository, recorded like any other (an explanation, or
   for a `MUST` rule an exception in `exceptions.toml` of the organisation whose scope covers the
-  repository). The audit reports a looser value without that deviation and a value outside the
-  `enum` of a parameter with `order` as errors, and an unknown parameter, a value outside the `enum`
-  of a parameter without `order` and another value of such a parameter as warnings. The built files
+  repository). The audit reports a value outside the `enum` of a parameter with `order`, and a looser
+  value without that deviation where a `MUST` rule uses the parameter, as errors; a looser value
+  that only `SHOULD` rules use, an unknown parameter, a value outside the `enum` of a parameter
+  without `order` and another value of such a parameter are warnings. The built files
   keep the handbook's value, so the repository also names its own value in `AGENTS.md`, which agents
   read before the handbook ([precedence](#precedence)). A parameter that its rules declare
   `per_repository` ([parameters](rules.md#parameters)), such as `check_command = "npm run check"`,
@@ -347,8 +353,8 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
 When rules leave room for interpretation, or add to each other, the more specific source wins: the
 operator (the person who instructs the agent or does the work) first, then the repository's
 `AGENTS.md`, then the organisation's handbook, then the catalogue. Precedence never replaces a
-deviation: a repository can only leave a `SHOULD` rule with an explanation and a `MUST` rule with
-an exception registered in the organisation's handbook.
+deviation: a repository that leaves a `SHOULD` rule for good says why in an explanation, and one
+that leaves a `MUST` rule needs an exception registered in the organisation's handbook.
 
 ## Tools
 
@@ -359,7 +365,8 @@ translations and kit components and the catalogue against the schemas and the ru
 specification, and `build` runs the same checks first, stops on an error and writes the
 [build output](#build-output). A build compared with the previous release reports as an error a
 rule ID, area or kit component that is gone without a major version (in `0.x`, a minor version),
-and a major version whose changelog section has no `### Migration`. `audit` reports as
+unless the rule was retired, which breaks nothing, and warns about a major version whose changelog
+section has no `### Migration`. `audit` reports as
 [deviations](deviations.md#audit-and-conformance-report) says, and `apply` delivers the
 [kit](kit.md#in-the-build-and-in-repositories) into a repository.
 

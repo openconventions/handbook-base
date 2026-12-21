@@ -1,6 +1,6 @@
 +++
 id = "AGT-3"
-revision = 1
+revision = 2
 title = "Repositorys folgen einem festgelegten Handbuch-Release"
 short = "Ein Repository legt ein Handbuch-Release in `{{handbook_dir}}` fest und hält Abweichungen in `repository.toml` fest."
 +++
@@ -13,8 +13,8 @@ beschreibt. Verlinke
 oder kopiere ihren Kern für KI-Agenten nach `.agents/handbook.md` und beginne die `AGENTS.md` mit
 der Anweisung, ihn zu lesen.
 
-Halte die Abweichungen des Repositorys von `SHOULD`-Regeln in seiner Deklaration `repository.toml`
-fest (REPO-4), eine `[[explanation]]` je Regel mit ihrer ID in `rule` und einer Begründung
+Halte die dauerhaften Abweichungen des Repositorys von `SHOULD`-Regeln in seiner Deklaration
+`repository.toml` fest, eine `[[explanation]]` je Regel mit ihrer ID in `rule` und einer Begründung
 `reason`, und sag in der `AGENTS.md`, dass sie dort stehen. Eine Abweichung von einer `MUST`-Regel
 braucht eine Ausnahme in `exceptions.toml` der Organisation, deren `scope` das Repository abdeckt;
 `repository.toml` wiederholt sie nicht.

@@ -3,10 +3,10 @@ id = "REPO-2"
 pack = "core"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "A short repository description"
-short = "A repository's description says in at most 60 characters what it holds, without a full stop or the organisation's name."
+short = "A repository's description says in a short line, ideally 60 characters, what it holds, without the organisation's name."
 
 [params.emoji_style]
 description = "Where pages for people may carry emojis."
@@ -18,13 +18,13 @@ order = ["guided", "none"]
 ## Rule
 
 Give every repository a one-line description on its platform that says what it holds: in the
-language of prose (see DOC-1), at most 60 characters counted as code points, without a full stop
-at the end and without the organisation's name, which is already in the address. A domain that
-contains the name, such as `example.com`, is fine.
+language of prose (see DOC-1), short enough to read at a glance in a list (about 60 characters is
+a good length), without a full stop at the end and without the organisation's name, which is
+already in the address. A domain that contains the name, such as `example.com`, is fine.
 
 The description follows the emoji style `{{emoji_style}}` of DOC-3: with `guided`, a private
-repository's description starts with one emoji from the legend and a space; with `none`, and for
-every public repository, it carries no emoji.
+repository's description may start with one emoji from the legend and a space; with `none`, and
+for every public repository, it carries no emoji.
 
 ## Why
 

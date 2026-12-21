@@ -1,20 +1,20 @@
 +++
 id = "REPO-2"
-revision = 1
+revision = 2
 title = "Eine kurze Beschreibung des Repositorys"
-short = "Die Beschreibung sagt in höchstens 60 Zeichen, was das Repository enthält, ohne Punkt und Namen der Organisation."
+short = "Die Beschreibung sagt in einer kurzen Zeile, am besten 60 Zeichen, was das Repository enthält, ohne Organisationsnamen."
 +++
 
 ## Rule
 
 Gib jedem Repository auf seiner Plattform eine einzeilige Beschreibung, die sagt, was es enthält:
-in der Sprache der Prosa (siehe DOC-1), höchstens 60 Zeichen, gezählt als Codepunkte, ohne Punkt am
-Ende und ohne den Namen der Organisation, der schon in der Adresse steht. Eine Domain, die den
-Namen enthält, etwa `example.com`, ist erlaubt.
+in der Sprache der Prosa (siehe DOC-1), kurz genug, um sie in einer Liste auf einen Blick zu lesen
+(etwa 60 Zeichen sind eine gute Länge), ohne Punkt am Ende und ohne den Namen der Organisation, der
+schon in der Adresse steht. Eine Domain, die den Namen enthält, etwa `example.com`, ist erlaubt.
 
-Die Beschreibung folgt dem Emoji-Stil `{{emoji_style}}` nach DOC-3: Mit `guided` beginnt die
-Beschreibung eines privaten Repositorys mit einem Emoji aus der Legende und einem Leerzeichen; mit
-`none` und bei jedem öffentlichen Repository hat sie kein Emoji.
+Die Beschreibung folgt dem Emoji-Stil `{{emoji_style}}` nach DOC-3: Mit `guided` darf die
+Beschreibung eines privaten Repositorys mit einem Emoji aus der Legende und einem Leerzeichen
+beginnen; mit `none` und bei jedem öffentlichen Repository hat sie kein Emoji.
 
 ## Why
 

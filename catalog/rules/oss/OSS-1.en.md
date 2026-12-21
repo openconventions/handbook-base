@@ -3,7 +3,7 @@ id = "OSS-1"
 pack = "oss"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["public"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Licence, security policy and private reporting"
 short = "A public repository states the licence of every file and has a security policy with a private way to report."
@@ -14,11 +14,10 @@ short = "A public repository states the licence of every file and has a security
 Give every file of a public repository a clear copyright and licence, with the full text of each
 licence used in the repository, so that anyone may reuse it on known terms.
 
-Add a security policy, `SECURITY.md`, that says:
-
-- how to report a vulnerability privately, never through a public issue;
-- how soon the reporter gets an answer, and how the fix is announced;
-- which versions get security fixes.
+Add a security policy, `SECURITY.md`, that says how to report a vulnerability privately, never
+through a public issue. Where the project can promise them, it also says how soon a reporter gets
+an answer, how a fix is announced and which versions get security fixes; a small project that
+promises nothing says so instead of inventing a time.
 
 ## Why
 

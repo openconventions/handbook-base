@@ -118,9 +118,9 @@ class Rendering:
                   t("deviations_intro")]
         order = {rule.id: i for i, rule in enumerate(self.handbook_rules())}
 
-        def entries(kind):
-            items = self.deviations.get(kind, [])
-            return sorted(items, key=lambda e: order.get(e["rule"], len(order)))
+        def entries(kind):  # an entry about a rule outside the handbook, such as a retired one, does nothing
+            items = [e for e in self.deviations.get(kind, []) if e["rule"] in order]
+            return sorted(items, key=lambda e: order[e["rule"]])
 
         fields = ("reason", "risk", "mitigation", "approver", "granted", "expires", "target", "revision")
         for kind, title in (("exception", "exceptions"), ("explanation", "explanations")):
@@ -200,6 +200,7 @@ class Rendering:
             "packs": self.packs,
             "parameters": self.parameter_table(),
             "rules": entries,
+            "retired": self.retired_ids(),
         }
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
@@ -227,7 +228,7 @@ class Rendering:
                 "kind": meta["kind"],
                 "pack": meta["pack"],
                 "description": meta["description"],
-                "licence": meta.get("licence"),
+                "licence": meta.get("licence") if component.sources() else None,  # else the release's
                 "applies_to": meta["applies_to"],
                 "implements": meta.get("implements", []),
                 "delivery": component.delivery,
@@ -239,7 +240,7 @@ class Rendering:
             if "run" in meta:
                 entry["run"] = f"kit/{component.id}/{meta['run']}"
             entry.update({key: meta[key] for key in ("requirements", "network", "level", "aspects") if key in meta})
-            if component.id in self.kit_strict() and component.origin == "catalogue":
+            if component.id in self.kit_strict():
                 entry["level"] = "error"  # the organisation counts the check's errors whatever the rule's level
             entries.append(entry)
         data = {
@@ -305,11 +306,12 @@ class Rendering:
                     page = f"# {self.emoji(key)}{text[2:]}"
                 files[f"{folder}/{key}.md"] = self.document([page], folder)
         files["rules.json"] = self.render_rules_json(rules)
-        for rel, text in files.items():  # whatever reached them, the files for agents carry no emoji
+        for rel, text in files.items():  # whatever reached them, the files for agents should carry no emoji
             if rel.startswith("agents/") and emoji_lines(text):
-                self.findings.error(rel, "holds an emoji outside code, which the files for agents never carry",
-                                    "Remove the emoji from the own text that the line comes from (an own rule, "
-                                    "translation, page, amendment, explanation or label) in the handbook repository.")
+                self.findings.warning(rel, "holds an emoji outside code, which the files for agents should not "
+                                      "carry", "Remove the emoji from the own text that the line comes from (an own "
+                                      "rule, translation, page, amendment, explanation or label) in the handbook "
+                                      "repository.")
         files.update(self.render_kit())
         files.update(self.render_tools())
         files.update(self.render_licences())

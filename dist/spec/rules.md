@@ -49,8 +49,10 @@ default = "../_private/<repo>/"
 …
 ```
 
-The body MUST contain the sections `## Rule` and `## Why`, and MAY contain `## Example`; it has no
-other second-level sections and no text before the first one. These headings are markers in every
+The body MUST contain the section `## Rule`, which the build takes the rule's text from, SHOULD
+contain `## Why`, and MAY contain `## Example`; it has no other second-level sections and no text
+before the first one. `check` warns about a rule without `## Why`, whose pages for people then give
+no reason. These headings are markers in every
 language; a build replaces them with localised labels. An organisation adds its own details to any
 catalogue rule with an [amendment](profiles.md#amendments), not by changing the rule.
 
@@ -61,11 +63,11 @@ catalogue rule with an [amendment](profiles.md#amendments), not by changing the 
 | `id` | yes | `<FAMILY>-<n>`, for example `SEC-4`. Never reused, never renumbered. |
 | `pack` | yes | The pack the rule belongs to. |
 | `level` | yes | `MUST`, `SHOULD` or `MAY`. |
-| `applies_to.kind` | yes | Repository kinds: `all` or any of `code`, `docs`, `assets`, `data`, `infra`. |
-| `applies_to.visibility` | yes | `all`, `private` or `public`. |
+| `applies_to.kind` | no | Repository kinds: `all` or any of `code`, `docs`, `assets`, `data`, `infra`. Without `applies_to`, the rule applies to every repository (`all` and `all`). |
+| `applies_to.visibility` | no | `all`, `private` or `public`; given together with `kind`. |
 | `revision` | yes | Increases when the rule is refined, tightened, loosened or changes level; not for wording. |
-| `status` | yes | `active` applies; `draft` is published for comment and does not apply; `deprecated` still applies and names its successor; `retired` no longer applies. |
-| `title`, `short` | yes | A title and a one-line summary (at most 120 characters) that is true on its own. |
+| `status` | no, default `active` | `active` applies; `draft` is published for comment and does not apply; `deprecated` still applies and names its successor; `retired` no longer applies. |
+| `title`, `short` | yes | A title and a one-line summary that is true on its own. About 80 and 120 characters at most read best in the agents' core; `check` warns about longer ones. |
 | `replaced_by` | no | IDs that replace a deprecated or retired rule. |
 | `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, `order`, those values from the loosest to the strictest, and `per_repository`, whether the parameter describes the repository ([parameters](#parameters)). |
@@ -149,7 +151,10 @@ nor may a parameter whose other value would loosen a rule.
 ## Status
 
 The build takes rules whose `status` is `active` or `deprecated`; a `deprecated` rule MUST name
-its successor in `replaced_by`. `draft` and `retired` rules are not part of a handbook, and
-nothing in a profile may refer to them.
+its successor in `replaced_by`. `draft` and `retired` rules are not part of a handbook. An entry of
+a profile or a repository that still names a retired rule, such as an amendment, an explanation, an
+exception or an old ID mapped to it, does nothing and is a note, and the build leaves it out, so an
+update that retires a rule breaks nothing and needs no major version; one that names a `draft` rule
+is a warning.
 
 [common-releases-versioning]: common/releases.md#versioning

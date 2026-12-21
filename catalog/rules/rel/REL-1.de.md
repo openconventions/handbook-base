@@ -1,6 +1,6 @@
 +++
 id = "REL-1"
-revision = 1
+revision = 2
 title = "Versionen folgen SemVer und wandern nie"
 short = "Releases tragen SemVer und ein annotiertes Tag `vX.Y.Z`; Veröffentlichtes wird nie verschoben, überschrieben, gelöscht."
 +++
@@ -16,7 +16,7 @@ eine Version nach [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.htm
 | Git-Tag, annotiert | `vX.Y.Z` | `v1.4.0`, `v2.0.0-rc.1` |
 | Release-Seite | `<Name> vX.Y.Z` | `Example Co App v1.4.0` |
 | Paket-Manifest | `X.Y.Z` | `1.4.0` |
-| Container-Image | `X.Y.Z` und `sha-<commit>` | `registry.example.com/app:1.4.0` |
+| Container-Image | `X.Y.Z`, wahlweise auch `sha-<commit>` | `registry.example.com/app:1.4.0` |
 
 - Vorabversionen sind ganz normales SemVer, `X.Y.Z-beta.N` und danach `X.Y.Z-rc.N`, und sind als
   Vorabversion markiert.
