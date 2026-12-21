@@ -3,7 +3,7 @@ id = "PUB-3"
 pack = "publishing"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Legal notices and the rights of material are in order"
 short = "Legal notices are present and current where the law requires them; third-party material carries its licence and credit."
@@ -20,6 +20,11 @@ processes data or a new contact, and on a regular date the organisation sets.
 Publish material of third parties, such as images, fonts, music, texts, maps or code, only under a
 licence or a permission that allows this use, with the attribution that it asks for. Record the
 source and the licence of each item next to it, so anyone can check them later.
+
+For a channel that the organisation builds or runs on behalf of a client, the client is
+responsible for its legal notices and supplies its material with the rights to it; the
+organisation prepares the notices from the client's information, records which material came from
+the client and under which terms, and points out what is missing before it goes live.
 
 ## Why
 

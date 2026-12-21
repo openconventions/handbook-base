@@ -130,8 +130,17 @@ An item for several rules becomes one entry per rule with the same reason; a lin
 `exceptions.toml` whose scope covers the repository instead. An item that only says where something
 lives, such as where decisions are kept (DOC-7), is often compliance, not a deviation: move it into
 the README or `AGENTS.md`. Where the old audit let a check pass because the rule was explained, name
-that check in `checks` of the explanation; without it, the check's findings keep their level. Until
-every repository has moved, the old handbook stays available at its old place.
+that check in `checks` of the explanation; without it, the check's findings keep their level. A gate
+command of the repository's own, which the old handbook listed, becomes `check_command` under
+`[params]` of `repository.toml`, which is no deviation. Until every repository has moved, the old
+handbook stays available at its old place.
+
+Typical tightenings that a move brings and that the repositories' people should hear about: AGT-4
+makes pushing every version tag publishing, also a tag that only builds a private image nobody
+rolls out yet; an old release script that reads `## X.Y.Z · <date>` must also read `## [X.Y.Z] -
+<date>` of REL-2, and the old sections stay as they are. A changelog may keep translated categories
+(REL-2 in German: Hinzugefügt, Geändert, …); the tools read only `## [X.Y.Z]` and the migration
+heading.
 
 ### Before the first tags
 

@@ -1,8 +1,8 @@
 +++
 id = "GIT-1"
-revision = 2
+revision = 3
 title = "Commit-Nachrichten folgen Conventional Commits"
-short = "Commits und PR-Titel folgen Conventional Commits 1.0.0; der Text ist in `{{prose_language}}`."
+short = "Commits und PR-Titel folgen Conventional Commits 1.0.0; der Text ist in `{{commit_language}}`."
 +++
 
 ## Rule
@@ -11,7 +11,8 @@ Schreib Commit-Nachrichten im Format von
 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
 `<typ>(<bereich>): <zusammenfassung>`. Der Bereich ist optional. Typ und Bereich bleiben englisch,
 weil Werkzeuge sie lesen; Zusammenfassung, Nachrichtentext und die Texte von Pull-Requests stehen in
-der Sprache der Prosa nach DOC-1, `{{prose_language}}`. Die Zusammenfassung sagt knapp, was sich
+`{{commit_language}}`, der Sprache der Commits nach DOC-1; das ist die Sprache der Prosa, wenn das
+Handbuch `commit_language` nicht setzt. Die Zusammenfassung sagt knapp, was sich
 ändert, ohne Punkt am Ende; auf Englisch steht sie im Imperativ und beginnt klein.
 
 | Typ | Wofür |
@@ -35,7 +36,7 @@ die sagt, was Nutzer ändern müssen.
 Ein PR-Titel hat dieselbe Form, weil er beim Squash des Pull-Requests zur Commit-Zeile wird
 (GIT-3). Die Beschreibung sagt, warum und mit welchen Folgen; Prüfergebnisse, Checklisten und
 offene Punkte gehören in einen Kommentar. Der Update-Dienst schreibt seine Commits und
-Pull-Requests in derselben Form.
+Pull-Requests in derselben Form; seine Texte bleiben in seiner eigenen Sprache.
 
 ## Why
 

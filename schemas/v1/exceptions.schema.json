@@ -65,9 +65,9 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "pattern": "^(x-)?[a-z][a-z0-9-]*$"
+              "pattern": "^(x-)?[a-z][a-z0-9-]*(:[a-z][a-z0-9-]*)?$"
             },
-            "description": "Optional: the checks of the kit whose findings about the explained rule no longer count (they become notes); without it, the findings of every check keep their level."
+            "description": "Optional: the checks of the kit whose findings about the explained rule no longer count (they become notes), each as its ID or as <ID>:<aspect> for only the findings of one aspect the check declares; without it, the findings of every check keep their level."
           }
         }
       }

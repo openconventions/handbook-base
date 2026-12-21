@@ -63,6 +63,10 @@
             "minItems": 2,
             "uniqueItems": true,
             "description": "The values of enum from the loosest to the strictest; a repository may then set a stricter value in its repository.toml without a deviation."
+          },
+          "per_repository": {
+            "type": "boolean",
+            "description": "Whether the parameter describes the repository, such as the command of its check gate, so that a repository sets its own value in repository.toml without a deviation and the audit passes that value to the checks; not together with order."
           }
         }
       }

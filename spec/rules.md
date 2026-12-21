@@ -68,7 +68,7 @@ catalogue rule with an [amendment](profiles.md#amendments), not by changing the 
 | `title`, `short` | yes | A title and a one-line summary (at most 120 characters) that is true on its own. |
 | `replaced_by` | no | IDs that replace a deprecated or retired rule. |
 | `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
-| `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, and `order`, those values from the loosest to the strictest ([parameters](#parameters)). |
+| `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, `order`, those values from the loosest to the strictest, and `per_repository`, whether the parameter describes the repository ([parameters](#parameters)). |
 | `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
 | `review_by` | no | Date by which the rule should be reviewed. |
 | `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning][common-releases-versioning] requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
@@ -116,17 +116,25 @@ a parameter and stays as it is. Only declared parameters may be used, and an unk
 error; there is no other templating. Two parameters are built in and declared by nobody:
 `{{release_version}}`, the version of the handbook release that the build writes, and
 `{{release_name}}`, its name from `[release]` of the profile, such as `example-co/handbook`. A
-`default` MUST
-be one of the `enum` values if the parameter has any. Parameters share one namespace across the
-catalogue and the own rules: two rules that use the same name mean the same value, so they MUST
-declare the same `default`, `enum` and `order`. Setting a parameter is configuration, not a
-deviation.
+`default` MUST be one of the `enum` values if the parameter has any. A `default` that is exactly
+another declared parameter in braces, such as `default = "{{prose_language}}"` of `commit_language`,
+takes that parameter's value, so the two agree until the handbook sets the first one; with `enum`,
+the value it follows MUST be one of them, and defaults that name each other in a cycle are an error.
+Parameters share one namespace across the catalogue and the own rules: two rules that use the same
+name mean the same value, so they MUST declare the same `default`, `enum` and `order`, and the same
+`per_repository` where both state it. Setting a parameter is configuration, not a deviation.
 
 A parameter with `enum` MAY declare `order`, its values from the loosest to the strictest, such as
 `order = ["merge", "branch", "local", "edit", "propose"]` of `git_autonomy`. A repository may then
 set a stricter value in its [declaration](profiles.md#repository-declaration) without a deviation; a
 looser value, or another value of a parameter without `order`, is a deviation from the rules that
 use the parameter (decision 0027 of the project).
+
+A parameter that describes the repository rather than how strictly it follows a rule, such as the
+command of its check gate, MAY declare `per_repository = true`. A repository then sets its own value
+in its declaration without a deviation, and the audit passes that value to the checks that have the
+parameter as an option. A parameter with `order` is a scale of strictness and MUST NOT declare it,
+nor may a parameter whose other value would loosen a rule.
 
 ## Translations
 

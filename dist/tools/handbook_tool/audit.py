@@ -15,9 +15,9 @@ from .files import applies
 from .labels import advice, say
 from .profile import ReleaseHandbook
 from .repository import (
-    NameSource, handbook_folder_problem, licence_ids, link_as_text, link_state, local_vendir_sources,
-    missing_licences, raw_declaration, read_declaration, repository_name, reuse_annotation_glob, source_licences,
-    target_problem, vendored_releases,
+    NameSource, foreign_git_owner, git_redirect, handbook_folder_problem, licence_ids, link_as_text, link_state,
+    local_vendir_sources, missing_licences, raw_declaration, read_declaration, repository_name, reuse_annotation_glob,
+    source_licences, target_problem, vendir_git_sources, vendored_releases,
 )
 from .runner import own_release, run_checks
 from .text import as_date
@@ -260,6 +260,7 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
     audit_explained_checks(hb, name, items, explanations)
     # The checks of the auditor's own release, whatever the repository vendors.
     run_checks(hb, checks, repo, name, declaration, result, silenced, set(outside), explained)
+    audit_vendir_owners(hb, repo, name, network=checks[2])
     base = hb.handbook_dir()
     if declaration and declaration.get("handbook_dir", base) != base:  # optional: the handbook's by default
         declared = declaration["handbook_dir"]
@@ -307,6 +308,27 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
     return result
 
 
+def audit_vendir_owners(hb, repo, name, network=False):
+    """Warns about a Git source in vendir.yml that names another owner than the manifest of the release it
+    filled, such as the old name of a renamed organisation, which anyone who registers it can take over;
+    with audit --network also about a source that the platform forwards elsewhere."""
+    for folder, url, release in vendir_git_sources(repo):
+        if foreign_git_owner(url, release):
+            say(hb.findings, "warning", f"{name}/vendir.yml", "vendir_owner", url=url, release=release,
+                folder=f"{folder}/", repository=name)
+        if not network:
+            continue
+        try:
+            location = git_redirect(url)
+        except OSError as error:
+            say(hb.findings, "note", f"{name}/vendir.yml", "vendir_unreachable", url=url,
+                error=str(getattr(error, "reason", error)), repository=name)
+            continue
+        if location:
+            say(hb.findings, "warning", f"{name}/vendir.yml", "vendir_redirect", url=url, location=location,
+                folder=f"{folder}/", repository=name)
+
+
 def differs_from_own(hb, manifest):
     """The files in which a vendored release differs from the auditor's own release of the same name and
     version, by the hashes of their manifests; [] when they agree or no own release lies outside."""
@@ -323,20 +345,24 @@ def differs_from_own(hb, manifest):
 
 
 def audit_explained_checks(hb, name, items, explanations):
-    """checks of an explanation in repository.toml names checks of the handbook that implement its rule."""
+    """checks of an explanation in repository.toml names checks of the handbook that implement its rule,
+    and an aspect only of those the check declares."""
     known = {component.id: component.meta for component in hb.kit_components()}
     for item in items:
-        for cid in item.get("checks", []):
+        for entry in item.get("checks", []):
+            cid, _, aspect = entry.partition(":")
             meta = known.get(cid, {})
-            if meta.get("kind") != "check" or item["rule"] not in meta.get("implements", []):
+            if (meta.get("kind") != "check" or item["rule"] not in meta.get("implements", [])
+                    or (aspect and aspect not in meta.get("aspects", []))):
                 say(hb.findings, advice(hb), f"{name}/{REPOSITORY_FILE}: explanation {item['rule']}",
-                    "explanation_check_unknown", check=cid, rule=item["rule"], repository=name)
+                    "explanation_check_unknown", check=entry, rule=item["rule"], repository=name)
 
 
 def audit_params(hb, name, declaration, deviating, outside, result):
     """The parameters a repository sets in its declaration (decision 0027 of the project): a value at
-    least as strict as the handbook's, by the order its rules declare, needs no deviation; a looser or
-    other value is a deviation from every rule that uses the parameter and applies to the repository."""
+    least as strict as the handbook's, by the order its rules declare, or any value of a parameter
+    declared per repository needs no deviation; a looser or other value is a deviation from every rule
+    that uses the parameter and applies to the repository."""
     f, table, where = hb.findings, hb.parameter_table(), f"{name}/{REPOSITORY_FILE}"
     for param, value in sorted((declaration or {}).get("params", {}).items()):
         spec = table.get(param)
@@ -361,6 +387,9 @@ def audit_params(hb, name, declaration, deviating, outside, result):
         elif order and order.index(value) > order.index(spec["value"]):
             entry["status"] = "stricter"
             say(f, "note", where, "param_stricter", **values)
+        elif spec.get("per_repository"):  # it describes the repository, such as its check gate: no deviation
+            entry["status"] = "repository's own"
+            say(f, "note", where, "param_repository", **values)
         elif not rules:
             entry["status"] = "does not apply"
             say(f, "warning", where, "param_not_applying", **values)

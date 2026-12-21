@@ -1,6 +1,6 @@
 +++
 id = "PUB-3"
-revision = 1
+revision = 2
 title = "Rechtliche Angaben und Rechte am Material stimmen"
 short = "Rechtliche Angaben sind vorhanden und aktuell, wo das Gesetz sie verlangt; fremdes Material trägt Lizenz und Nennung."
 +++
@@ -17,6 +17,11 @@ und zu einem festen Termin, den die Organisation bestimmt.
 Veröffentliche Material von Dritten, etwa Bilder, Schriften, Musik, Texte, Karten oder Code, nur
 mit einer Lizenz oder Erlaubnis, die diese Nutzung zulässt, und mit der Nennung, die sie verlangt.
 Halte Quelle und Lizenz jedes Stücks daneben fest, damit jeder sie später prüfen kann.
+
+Für einen Kanal, den die Organisation im Auftrag eines Kunden baut oder betreibt, ist der Kunde für
+seine rechtlichen Angaben verantwortlich und liefert sein Material mit den Rechten daran; die
+Organisation bereitet die Angaben aus den Angaben des Kunden vor, hält fest, welches Material vom
+Kunden kam und zu welchen Bedingungen, und weist auf Fehlendes hin, bevor es online geht.
 
 ## Why
 

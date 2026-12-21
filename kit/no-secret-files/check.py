@@ -71,7 +71,8 @@ ID = "no-secret-files"
 # Files that hold a secret by their name; .pem and .key files only when they hold a private key, so
 # public certificates such as a CA bundle pass.
 PATTERNS = (".env", ".env.*", "*.p12", "*.pfx", "*.jks", "*.keystore", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519")
-ALLOWED = (".env.example",)
+# Templates with placeholders (rule SEC-1); the same list as the exemptions of claude-settings and gitignore.
+ALLOWED = (".env.example", ".env.*.example", ".env.sample", ".env.template")
 KEY_FILES = ("*.pem", "*.key")
 PRIVATE_KEY = b"PRIVATE KEY-----"
 
@@ -136,7 +137,7 @@ def findings(repo, options):
             found.append({"level": "error", "where": name,
                           "message": "is a file that usually holds a secret and is tracked or not ignored",
                           "hint": f"Treat its content as leaked (revoke or rotate it), then remove {name} from Git "
-                                  "and add its pattern to .gitignore; keep placeholders in .env.example."})
+                                  "and add its pattern to .gitignore; keep placeholders in a template such as .env.example."})
     return found
 
 

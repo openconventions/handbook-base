@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """The check of the kit component deny-rules (rule SEC-1): the Claude Code settings of the repository deny
-its file tools reading .env files and private keys.
+its file tools reading .env files and private keys. A warning names those four rules where they are
+missing; a note lists every other rule of the settings of the component claude-settings in the same
+release that the repository's settings lack, since apply never changes a settings file that exists, and
+a repository with a .sops.yaml gets a warning when the rules against decrypting with sops or age are among
+them.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -65,6 +69,18 @@ def main(argv, tool, findings):
 
 ID = "deny-rules"
 REQUIRED = ("Read(**/.env)", "Read(**/.env.*)", "Read(**/*.pem)", "Read(**/*.key)")
+KIT_SETTINGS = Path(__file__).resolve().parent.parent / "claude-settings" / "settings.json"
+DECRYPTING = ("Bash(sops ", "Bash(* sops ", "Bash(age ", "Bash(* age ")
+
+
+def kit_rules():
+    """permissions.deny of the component claude-settings of the release that ships this check, or [] when
+    the handbook leaves that component out."""
+    try:
+        deny = json.loads(KIT_SETTINGS.read_text(encoding="utf-8"))["permissions"]["deny"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    return [rule for rule in deny if isinstance(rule, str)] if isinstance(deny, list) else []
 
 
 def findings(repo, options):
@@ -84,8 +100,23 @@ def findings(repo, options):
                  "message": "is no settings file with a list permissions.deny",
                  "hint": "Write permissions.deny as a list of rules, as the component claude-settings does."}]
     missing = [rule for rule in REQUIRED if rule not in deny]
-    return [{"level": "warning", "where": ".claude/settings.json", "message": "does not deny "
-             + ", ".join(missing), "hint": "Add them to permissions.deny, each also as Edit(…)."}] if missing else []
+    found = [{"level": "warning", "where": ".claude/settings.json", "message": "does not deny "
+              + ", ".join(missing), "hint": "Add them to permissions.deny, each also as Edit(…)."}] if missing else []
+    lacking = [rule for rule in kit_rules() if rule not in deny and rule not in missing]
+    decrypting = [rule for rule in lacking if rule.startswith(DECRYPTING)]
+    if decrypting and (repo / ".sops.yaml").is_file():
+        found.append({"level": "warning", "where": ".claude/settings.json",
+                      "message": "does not deny decrypting with sops or age, although the repository has a .sops.yaml: "
+                                 + ", ".join(decrypting),
+                      "hint": "Add these rules of the component claude-settings to permissions.deny."})
+        lacking = [rule for rule in lacking if rule not in decrypting]
+    if lacking:
+        found.append({"level": "note", "where": ".claude/settings.json",
+                      "message": "lacks these rules of the component claude-settings, which apply does not add to "
+                                 "a settings file that exists: " + ", ".join(lacking),
+                      "hint": "Add the rules to permissions.deny, keeping each exemption with ! after the rule "
+                              "it exempts from."})
+    return found
 
 
 if __name__ == "__main__":

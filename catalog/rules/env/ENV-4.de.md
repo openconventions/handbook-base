@@ -1,6 +1,6 @@
 +++
 id = "ENV-4"
-revision = 1
+revision = 2
 title = "Vor dem Ausrollen den Weg zurück kennen"
 short = "Vor dem Ausrollen den Weg zurück kennen und was ein Rollback nicht kann; eine Migration beginnt mit frischer Sicherung."
 +++
@@ -13,7 +13,9 @@ umbaut, beginnt mit einer Sicherung dieser Daten unmittelbar davor.
 
 Ein Rollback eines Pakets, eines Images oder einer Konfiguration nimmt keine Änderung der Daten
 zurück; dafür gibt es die Sicherung. Beschreib den Ablauf, etwa Rollback, Wiederherstellung und wie
-lange Logs aufbewahrt werden, je Dienst in dem Repository, dem die Hosts gehören (siehe ENV-2); was
+lange Logs aufbewahrt werden, je Dienst dort, wo die Hosts beschrieben sind (siehe ENV-2): im
+Repository, dem sie gehören, oder, betreibt ein Dienstleister sie, im Repository, das den Dienst
+ausliefert; was
 nur eine Anwendung betrifft, etwa ihre Migrationen, steht in der Betriebsdokumentation dieser
 Anwendung.
 

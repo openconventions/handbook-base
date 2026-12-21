@@ -2,17 +2,22 @@
 licences, its vendored releases and links, and its name."""
 
 import enum
+import http.client
+import json
 import os
 import posixpath
 import re
 import subprocess
 import tomllib
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import oc_release
 
 from .base import CHECK_ENVIRONMENT, REPOSITORY_FILE
-from .files import inside, read_toml, reserved_target, validate
+from .files import inside, read_toml, reserved_target, safe_path, validate
 from .labels import say
 from .text import plain
 
@@ -228,6 +233,87 @@ def local_vendir_sources(repo):
         if folder and re.match(r"^\s*directory:\s*$", line) and folder not in found:
             found.append(folder)
     return found
+
+
+def git_path(url):
+    """The path of a Git URL on its host without .git, such as example-co/handbook, for https://, ssh://
+    and the form git@host:path; None for another URL, also for one that does not parse."""
+    url = str(url).strip()
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:  # such as an unclosed [ of an IPv6 host
+        return None
+    if parsed.scheme in ("https", "http", "ssh", "git") and parsed.netloc:
+        path = parsed.path
+    else:
+        match = re.match(r"^[\w.-]+@[\w.-]+:(?!//)(.+)$", url)
+        if not match:
+            return None
+        path = match[1]
+    path = path.strip("/").removesuffix(".git").strip("/")
+    return path or None
+
+
+def owner(path):
+    """The top-level owner of a path owner/repository, also with nested groups (owner/group/repository),
+    in lower case: a release of example-co may live in example-co/infra/handbook."""
+    return path.split("/", 1)[0].casefold() if "/" in path else ""
+
+
+def vendir_git_sources(repo):
+    """[(folder, url, release name)] of the contents of vendir.yml that come from Git and whose folder holds
+    a release with a readable manifest; [] when vendir.yml is missing or cannot be read
+    (oc_release.vendir_contents)."""
+    found = []
+    for content in oc_release.vendir_contents(repo / "vendir.yml") or []:
+        folder = safe_path(content["folder"])
+        if content["source"] != "git" or not content["url"] or folder in (None, "."):
+            continue
+        manifest = repo / folder / oc_release.MANIFEST
+        if any(part.is_symlink() for part in [repo / folder, *(repo / folder).parents] if inside(part, repo)):
+            continue
+        try:
+            name = json.loads(manifest.read_text(encoding="utf-8"))["name"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if isinstance(name, str):
+            found.append((folder, str(content["url"]), name))
+    return found
+
+
+def foreign_git_owner(url, name):
+    """Whether the owner in a Git URL of vendir.yml differs from that of the release's manifest name, such as
+    a URL that still names an organisation's old name, which a forwarding of the platform resolves
+    until someone registers it."""
+    path = git_path(url)
+    return path is not None and "/" in path and "/" in name and owner(path) != owner(name)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102 - report, do not follow
+        return None
+
+
+def git_redirect(url, timeout=10):
+    """Where the platform forwards an https:// Git URL to (the Location of its first redirect for the
+    smart HTTP request that git makes), None when it answers without one; OSError when it cannot be
+    asked, also for a URL that is not valid. Asks once and follows nothing."""
+    try:
+        if urllib.parse.urlsplit(url).scheme != "https":
+            return None
+        probe = url.rstrip("/") + "/info/refs?service=git-upload-pack"
+        opener = urllib.request.build_opener(_NoRedirect)
+        request = urllib.request.Request(probe, method="GET", headers={"User-Agent": "git/2 (handbook.py audit)"})
+        with opener.open(request, timeout=timeout):
+            return None
+    except urllib.error.HTTPError as error:
+        if error.code in (301, 302, 303, 307, 308):
+            return error.headers.get("Location") or "?"
+        return None  # such as 401 for a private repository: nothing to tell
+    except (ValueError, http.client.InvalidURL) as error:  # such as a port that is no number
+        raise OSError(f"not a valid URL: {error}") from None
+    except http.client.HTTPException as error:  # an answer that is no HTTP
+        raise OSError(f"no valid answer: {type(error).__name__}: {error}") from None
 
 
 def raw_declaration(repo):

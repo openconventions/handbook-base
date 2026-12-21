@@ -165,7 +165,7 @@ class CheckTest(unittest.TestCase):
             "differs from revision 1 of the canonical file": [
                 lambda o: o.append("rules/hw/X-HW-1.en.md", '+++\nid = "X-HW-1"\nrevision = 2\n+++\n\n'
                                    "## Rule\n\nText.\n\n## Why\n\nText.\n")],
-            "AGT-4.de.md: revision 1 differs from revision 2": [lambda o: o.bump(languages=("en",))],
+            "AGT-4.de.md: revision 2 differs from revision 3": [lambda o: o.bump(languages=("en",))],
             "unknown parameter {{lab_dir}}": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar `{{lab_dir}}`.")],
             "section '## Why' is missing": [
@@ -214,7 +214,7 @@ class CheckTest(unittest.TestCase):
     def test_outdated_exception_is_a_warning(self):
         code, out, _ = self.check(lambda o: o.bump())
         self.assertEqual(code, 0, out)
-        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 1; review it against revision 2",
+        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 2; review it against revision 3",
                       out)
 
 
@@ -358,7 +358,7 @@ class BuildTest(unittest.TestCase):
         org.bump()
         code, _, err, dist = self.build(org)
         self.assertEqual(code, 0, err)
-        self.assertIn("**Gegeben für Revision 1; gegen Revision 2 prüfen, gilt weiter.**",
+        self.assertIn("**Gegeben für Revision 2; gegen Revision 3 prüfen, gilt weiter.**",
                       (dist / "docs/deviations.md").read_text())
 
     def test_build_is_deterministic_and_check_compares(self):
@@ -537,8 +537,8 @@ class AuditTest(unittest.TestCase):
         self.pin()
         code, _, data, findings = self.audit("deploy-bot", today="2026-02-15")
         self.assertEqual(code, 0, findings)  # a new revision asks for a review; the exception still counts
-        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 1 of AGT-4; "
-                           "review it against revision 2, it still counts")
+        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 2 of AGT-4; "
+                           "review it against revision 3, it still counts")
         self.assertEqual(len([f for f in findings if "review it against" in f[2]]), 1)  # not also from check
         self.assertEqual(data["exceptions"][0]["status"], "valid")
         self.assertEqual(data["repositories"][0]["exceptions"], ["AGT-4"])
@@ -857,8 +857,8 @@ class KitTest(unittest.TestCase):
         self.assertIn("`external/handbook/agents/handbook.md`", skill)
         self.assertNotIn(".agents/handbook.md", skill)
         self.assertIn("| LAB-0001 |", (dist / "kit/x-device-register/devices.md").read_text())
-        self.assertEqual((dist / "kit/editorconfig/editorconfig").read_bytes(),
-                         (ROOT / "kit/editorconfig/editorconfig").read_bytes())
+        self.assertEqual((dist / "kit/editorconfig/editorconfig").read_text(),  # templated, with its default
+                         (ROOT / "kit/editorconfig/editorconfig").read_text().replace("{{markdown_max_line_length}}", "off"))
         self.assertFalse((dist / "kit/handbook-core").exists())
 
     def test_translated_sources_follow_the_language(self):
@@ -1842,7 +1842,7 @@ class ReleaseToolsTest(unittest.TestCase):
         self.assertEqual(code, 0, data)
         self.assertEqual([f for f in data["findings"] if f["level"] != "note"], [])
         self.assertIn("# Konformitätsbericht: Example Co", markdown.read_text())
-        self.assertIn("| AGT-4 | 1 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
+        self.assertIn("| AGT-4 | 2 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: AGT-4", markdown.read_text())
         code, data = self.tool("audit", "external/handbook", ".", "--today", "2027-03-01")
         self.assertEqual(code, 1)

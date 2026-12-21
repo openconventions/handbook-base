@@ -3,7 +3,7 @@
 id = "gitignore"
 kind = "config"
 pack = "reference"
-description = "A .gitignore with .env files (except .env.example), editor and system files, Nix results and the agents' worktrees."
+description = "A .gitignore with .env files (except templates such as .env.example), editor and system files, Nix results and the agents' worktrees."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1", "AGT-8"]
 licence = "CC0-1.0"

@@ -3,20 +3,23 @@ id = "CODE-1"
 pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "One check gate"
 short = "One command, `{{check_command}}`, runs every check that must pass; before a merge it runs in full on what lands."
 
 [params.check_command]
-description = "The command that runs a repository's whole check gate."
+description = "The command that runs a repository's whole check gate; a repository with another one names it in its repository.toml."
 default = "scripts/check"
+per_repository = true
 +++
 
 ## Rule
 
 Give the repository one command, `{{check_command}}`, that runs everything that must pass before
-work counts as done, and name it in the README and in `AGENTS.md`. Checks that need running
+work counts as done, and name it in the README and in `AGENTS.md`. A repository whose gate has
+another name, such as `npm run check` or `nix flake check`, sets `check_command` in its
+declaration; the name describes the repository and is no deviation. Checks that need running
 services or take very long, such as tests in virtual machines or browser end-to-end tests, may
 stand outside it when `AGENTS.md` says when they run.
 

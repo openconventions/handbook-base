@@ -3,7 +3,7 @@
 id = "claude-settings"
 kind = "config"
 pack = "reference"
-description = "Claude Code settings that deny its tools reading .env files and keys and decrypting with sops or age; .env.example stays readable. Covers Claude Code only, not other programs."
+description = "Claude Code settings that deny its tools reading .env files and keys and decrypting with sops or age; templates such as .env.example stay readable. Covers Claude Code only, not other programs."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1"]
 licence = "CC0-1.0"

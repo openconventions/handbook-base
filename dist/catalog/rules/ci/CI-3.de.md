@@ -1,6 +1,6 @@
 +++
 id = "CI-3"
-revision = 1
+revision = 2
 title = "Der Update-Dienst mergt nur nach dem ganzen Prüftor"
 short = "Updates mergen nur von selbst, wenn `{{check_command}}` als ein bedingungsloser Schritt grün lief, ohne Secrets."
 +++
@@ -9,8 +9,9 @@ short = "Updates mergen nur von selbst, wenn `{{check_command}}` als ein bedingu
 
 Lass den Update-Dienst (siehe DEP-2) nur mergen, nachdem das ganze Prüftor auf seinem Branch grün
 gelaufen ist. Jeder Workflow, der für die Branches des Dienstes läuft, führt das Prüftor selbst aus,
-als einen Schritt, dessen Befehl genau `{{check_command}}` ist, auf Wunsch mit dem Betreten der
-festgelegten Umgebung davor (siehe CODE-9):
+als einen Schritt, dessen Befehl genau `{{check_command}}` oder der eigene Befehl des Prüftors des
+Repositorys ist (CODE-1), auf Wunsch mit dem Betreten der festgelegten Umgebung davor (siehe
+CODE-9):
 
 - Einrichtung, etwa Abhängigkeiten installieren oder Variablen setzen, steht in eigenen Schritten
   davor.

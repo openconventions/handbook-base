@@ -3,7 +3,7 @@ id = "AGT-4"
 pack = "core"
 level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "What agents may do"
 short = "Git autonomy `{{git_autonomy}}`; deploying, live systems and publishing only on the operator's explicit instruction."
@@ -27,6 +27,10 @@ In Git, an agent works at the level `{{git_autonomy}}` without asking:
 - `branch`: it also pushes its own branches and opens pull or merge requests.
 - `merge`: it also merges once the required checks are green.
 
+The level says what an agent does without asking. The operator's explicit instruction for a task
+allows a further Git step for that task, such as a commit at level `edit` or a push at level
+`local`.
+
 At every level, an agent deploys, changes live systems or reads their data only on the
 operator's explicit instruction for that task. A merge or tag that deploys by itself counts as
 deploying, so at level `merge` such merges also need that instruction. An agent publishes or
@@ -34,8 +38,9 @@ sends anything to other people, such as releases, posts, newsletters or messages
 customers, only on the operator's explicit instruction.
 
 Creating a tag in the local repository is Git work. A version tag (`vX.Y.Z`) marks a release, so
-pushing one is publishing and needs the operator's explicit instruction at every level, as does
-pushing any other tag that publishes or deploys something by itself.
+pushing one is publishing and needs the operator's explicit instruction at every level, also
+when its release reaches nobody by itself, such as a private image that nobody rolls out yet, as
+does pushing any other tag that publishes or deploys something by itself.
 
 ## Why
 

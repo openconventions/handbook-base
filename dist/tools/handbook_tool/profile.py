@@ -9,9 +9,9 @@ from pathlib import Path
 import oc_release
 
 from .base import (
-    AMENDMENT_HINT, APPLIES, BUILTIN_PARAMS, CANONICAL, CATALOGUE_HINT, DEFAULT_HANDBOOK_DIR, KIT_FILE, PARAM,
-    RESERVED_AREAS, RULE_FILE, RULE_FORMAT_HINT, RULE_ID, SENTENCE_HINT, TOOL_ROOT, TRANSLATION_KEYS, VENDOR_HINT,
-    VERSION, Findings, spec_doc,
+    AMENDMENT_HINT, APPLIES, BUILTIN_PARAMS, CANONICAL, CATALOGUE_HINT, DEFAULT_HANDBOOK_DIR, DEFAULT_REFERENCE,
+    KIT_FILE, PARAM, QUOTED_PARAM, RESERVED_AREAS, RULE_FILE, RULE_FORMAT_HINT, RULE_ID, SENTENCE_HINT, TOOL_ROOT,
+    TRANSLATION_KEYS, VENDOR_HINT, VERSION, Findings, spec_doc,
 )
 from .build import Rendering
 from .check import ProfileChecks, order_matches
@@ -90,23 +90,43 @@ class Handbook(ProfileChecks, Rendering):
             rule = None
         return rule
 
-    def param(self, name, default):
-        return self.profile.get("params", {}).get(name, default)
+    def param(self, name, default, seen=()):
+        """The profile's value of a parameter, else its default; a default `{{other}}` is the value of the
+        parameter other (spec/rules.md), such as commit_language, which follows prose_language."""
+        params = self.profile.get("params", {})
+        if name in params:
+            return params[name]
+        match = DEFAULT_REFERENCE.match(default) if isinstance(default, str) else None
+        other = match[1] if match else None
+        if other in self.declared and other not in seen and other != name:
+            return self.param(other, self.declared[other]["default"], (*seen, name))
+        return default
 
     def param_values(self, rule):
         return {
             name: self.param(name, spec["default"]) for name, spec in rule.meta.get("params", {}).items()
         }
 
-    def fill(self, text):
-        """Fills in {{parameters}} of rules and kit components with the profile's values."""
-        def value(match):
+    def fill(self, text, json_text=False):
+        """Fills in {{parameters}} of rules and kit components with the profile's values. A value that is no
+        text, such as a list, is written as JSON, and in quotes, "{{name}}", together with them, so that a
+        JSON template stays valid JSON (spec/kit.md); with json_text, the template is JSON, so a text value
+        is escaped as a JSON string."""
+        def value(match, quoted=False):
             name = match[1].strip()
             if name in BUILTIN_PARAMS:
-                return self.builtin(name)
-            return str(self.param(name, self.declared[name]["default"])) if name in self.declared else match[0]
+                found = self.builtin(name)
+            elif name not in self.declared:
+                return match[0]
+            else:
+                found = self.param(name, self.declared[name]["default"])
+            if not isinstance(found, str):
+                return json.dumps(found, ensure_ascii=False)
+            if json_text:
+                found = json.dumps(found, ensure_ascii=False)[1:-1]
+            return f'"{found}"' if quoted else found
 
-        return PARAM.sub(value, text)
+        return PARAM.sub(value, QUOTED_PARAM.sub(lambda match: value(match, quoted=True), text))
 
     def builtin(self, name):
         """The value of a built-in parameter: release_version from VERSION, release_name from [release]."""
@@ -118,14 +138,16 @@ class Handbook(ProfileChecks, Rendering):
         return value if value.endswith("/") else value + "/"
 
     def parameter_table(self):
-        """{name: {value, enum, order, rules}} of the parameters that the rules of the handbook declare,
-        with the handbook's value; enum and order only where declared."""
+        """{name: {value, enum, order, per_repository, rules}} of the parameters that the rules of the
+        handbook declare, with the handbook's value; enum, order and per_repository only where declared."""
         table = {}
         for rule in self.handbook_rules():
             for name, spec in rule.meta.get("params", {}).items():
                 entry = table.setdefault(name, {"value": self.param(name, spec["default"]),
                                                 **{key: spec[key] for key in ("enum", "order") if key in spec},
                                                 "rules": []})
+                if spec.get("per_repository") or self.declared.get(name, {}).get("per_repository"):
+                    entry["per_repository"] = True
                 entry["rules"].append(rule.id)
         return table
 
@@ -411,14 +433,15 @@ class Handbook(ProfileChecks, Rendering):
                             f"Add the file {source} to {self.rel(folder)}/ (a link does not count), or correct "
                             f"source in {where}.")
             for name, spec in meta.get("options", {}).items():
-                if "enum" in spec and spec["default"] not in spec["enum"]:
+                if ("enum" in spec and spec["default"] not in spec["enum"]
+                        and not (isinstance(spec["default"], str) and DEFAULT_REFERENCE.match(spec["default"]))):
                     f.error(where, f"default of option {name} is not one of its allowed values",
                             f"Set options.{name}.default in {where} to one of its enum values.")
                 if not order_matches(spec):
                     f.error(where, f"order of option {name} does not list exactly its allowed values",
                             f"List every value of options.{name}.enum once in options.{name}.order in {where}, "
                             "from the loosest to the strictest.")
-            check_only = [key for key in ("requirements", "network", "level") if key in meta]
+            check_only = [key for key in ("requirements", "network", "level", "aspects") if key in meta]
             if check_only and meta["kind"] != "check":
                 f.error(where, f"{', '.join(check_only)}: only a component of kind check has them",
                         f"Remove {', '.join(check_only)} from {where}.")

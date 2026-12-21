@@ -31,7 +31,9 @@ leaving out empty ones:
 
 Every version that breaks something, a major version or a breaking minor version before 1.0, has
 a section Migration. Changes without effect for consumers, such as build or test changes, stay
-out or get one line. The handbook may translate the headings.
+out or get one line. The handbook may translate the headings, and an amendment may set names of its
+own; a tool that checks a changelog reads only `## [X.Y.Z]` and the migration heading, which it
+also takes translated or after one emoji.
 
 ## Why
 

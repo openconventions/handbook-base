@@ -2,7 +2,7 @@
 id = "CODE-7"
 revision = 1
 title = "Einfach und explizit"
-short = "Nutze, was es gibt, halte Code klein und explizit, bevorzuge vorhandene Werkzeuge; Kommentare sagen, warum."
+short = "Vorhandenes wird genutzt, Code bleibt klein und explizit, vorhandene Werkzeuge gehen vor; Kommentare sagen, warum."
 +++
 
 ## Rule

@@ -1,6 +1,6 @@
 +++
 id = "DEP-3"
-revision = 1
+revision = 2
 title = "Der Update-Dienst hat enge, kurzlebige Rechte"
 short = "Der Update-Dienst handelt als eigene Identität der Organisation, mit engen Rechten und kurzlebigen Tokens."
 +++
@@ -11,7 +11,9 @@ Betreib den Update-Dienst als Identität der Organisation, nie mit dem Konto ode
 persönlichen Token einer Person. Gib ihm Zugang nur zu den Repositorys, die er aktualisiert, und
 dort nur die Rechte, die er braucht, über Tokens, die nach wenigen Stunden ablaufen. Bewahre seine
 Schlüssel wie jedes andere Geheimnis auf (SEC-1), und beschreib seinen Betrieb, etwa Version, Takt
-und wo seine Schlüssel liegen, in einem Repository wie jeden anderen Dienst.
+und wo seine Schlüssel liegen, in einem Repository wie jeden anderen Dienst; bei einem Dienst, den
+ein Anbieter betreibt, halte fest, welcher es ist, seine Einstellungen und wer ihn in der
+Organisation verwaltet.
 
 Bedient eine Installation mehrere Organisationen, ist nur der Betrieb geteilt: Jede Organisation
 hat ihre eigene Identität, ihren eigenen Schlüssel, Token und Cache, und kein Lauf liest oder

@@ -1,6 +1,6 @@
 +++
 id = "CODE-8"
-revision = 1
+revision = 2
 title = "Geteilte Bausteine kommen als vendorte Releases"
 short = "Geteilte Bausteine kommen als versionierte Releases ins Repository, committet und gegen ihr Manifest geprüft."
 +++
@@ -11,7 +11,9 @@ short = "Geteilte Bausteine kommen als versionierte Releases ins Repository, com
 Konfiguration, als versioniertes Release des Repositorys, das es herstellt. Kopiere das Release
 ins Repository (Vendoring) und committe es zusammen mit der Angabe seiner Version und Herkunft.
 Lass die Prüfungen die Kopie gegen das Manifest des Releases prüfen, und aktualisiere sie bewusst,
-wie jede andere Abhängigkeit (DEP-1).
+wie jede andere Abhängigkeit (DEP-1). Ein Repository, das nur einige Dateien eines Releases braucht,
+darf diese mit dem Manifest vendoren, wenn die Angabe seiner Herkunft die Auswahl nennt, etwa
+`includePaths` von vendir; die Prüfungen prüfen die Kopie dann als diese Auswahl.
 
 Bearbeite die Kopie nie von Hand; eine Änderung gehört ins Quell-Repository und kommt mit dessen
 nächstem Release. Code, Builds und Auslieferungen lesen die geteilten Dateien aus dem Repository

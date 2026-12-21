@@ -2,7 +2,7 @@
 id = "WORK-3"
 revision = 1
 title = "Prüfen mit Augenmaß"
-short = "Prüf das Ergebnis jedes Laufs; unabhängig prüfen lassen, wo ein Fehler Daten, Zugänge oder den Betrieb kostet."
+short = "Das Ergebnis jedes Laufs wird geprüft, unabhängig, wo ein Fehler Daten, Zugänge oder den Betrieb kostet."
 +++
 
 ## Rule

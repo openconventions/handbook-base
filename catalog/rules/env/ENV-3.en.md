@@ -3,7 +3,7 @@ id = "ENV-3"
 pack = "ops"
 level = "SHOULD"
 applies_to = { kind = ["infra", "code"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Outside production: no real data, nothing public by accident"
 short = "Outside production no real personal data and no mail to real people; staging is not indexed, cookies are host-only."
@@ -20,10 +20,11 @@ For repositories that run or deploy a service:
 - Staging sends no mail or other message to real recipients; it delivers everything to a test
   mailbox or to the organisation's own addresses.
 - Staging is never in a search index, and it is no more open than its production.
-- A service is reachable from outside only by a decision recorded in the repository that owns the
-  hosts (see ENV-2), and a private one only behind a login.
+- A service is reachable from outside only by a decision recorded where the hosts are recorded
+  (see ENV-2), in the repository that owns them or with their provider, and a private one only
+  behind a login.
 - Login cookies are host-only, without a `Domain` attribute. A single sign-on chosen on purpose may
-  share one across the domain; the owning repository records it.
+  share one across the domain; the record of the hosts says so.
 
 ## Why
 

@@ -19,6 +19,7 @@
   "timezone": "{{update_timezone}}",
   "updateNotScheduled": false,
   "prConcurrentLimit": 5,
+  "rebaseWhen": "{{rebase_when}}",
   "prHourlyLimit": 0,
   "automerge": false,
   "automergeType": "pr",
@@ -48,7 +49,7 @@
   "packageRules": [
     {
       "description": "New third-party releases wait before they are proposed (DEP-2).",
-      "matchDatasources": ["npm", "crate", "pypi", "go"],
+      "matchDatasources": ["npm", "crate", "pypi", "go", "packagist"],
       "minimumReleaseAge": "{{min_release_days}} days",
       "internalChecksFilter": "strict"
     },
@@ -63,6 +64,12 @@
       "description": "Majors are never merged automatically (DEP-2).",
       "matchUpdateTypes": ["major"],
       "automerge": false
+    },
+    {
+      "description": "Runtimes whose version stands in several places move by hand, so the service proposes no majors of them (DEP-2).",
+      "matchPackageNames": "{{manual_runtimes}}",
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     },
     {
       "description": "Lock file maintenance re-resolves many transitive packages: merged by hand (DEP-2).",

@@ -16,5 +16,14 @@ templated = ["default.json"]
 description = "The time zone of the update service's schedule, an IANA name such as Europe/Berlin."
 default = "Etc/UTC"
 
+[options.rebase_when]
+description = "When the update service rebases its branches (Renovate's rebaseWhen); conflicted saves CI runs for ci_runs = \"releases-and-updates\", at the price of checking against an older main branch."
+default = "auto"
+enum = ["auto", "conflicted", "behind-base-branch", "never"]
+
+[options.manual_runtimes]
+description = "Package names of runtimes whose majors move by hand in one pull request (DEP-2), such as [\"node\", \"@types/node\", \"docker.io/library/node\"]; the service then proposes no majors of them."
+default = []
+
 [[targets]]
 source = "default.json"

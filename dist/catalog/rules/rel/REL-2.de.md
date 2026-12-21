@@ -14,21 +14,24 @@ Version.
 
 Beginne den Abschnitt mit ein, zwei Sätzen Zusammenfassung und nutze dann diese Kategorien in
 dieser Reihenfolge, zuerst Migration und dann die von
-[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); leere entfallen:
+[Keep a Changelog 1.1.0](https://keepachangelog.com/de/1.1.0/); leere entfallen:
 
-| Kategorie | Inhalt |
-| --- | --- |
-| `### Migration` | was Verbraucher oder Betreiber ändern müssen, jeweils mit dem Weg dorthin |
-| `### Added` | neue Funktionen, Dateien, Exporte |
-| `### Changed` | geändertes Verhalten oder Aussehen |
-| `### Deprecated` | was später entfällt, mit seinem Ersatz |
-| `### Removed` | was entfallen ist |
-| `### Fixed` | Fehlerbehebungen |
-| `### Security` | behobene Sicherheitslücken |
+| Kategorie | Englisch | Inhalt |
+| --- | --- | --- |
+| `### Migration` | `### Migration` | was Verbraucher oder Betreiber ändern müssen, jeweils mit dem Weg dorthin |
+| `### Hinzugefügt` | `### Added` | neue Funktionen, Dateien, Exporte |
+| `### Geändert` | `### Changed` | geändertes Verhalten oder Aussehen |
+| `### Veraltet` | `### Deprecated` | was später entfällt, mit seinem Ersatz |
+| `### Entfernt` | `### Removed` | was entfallen ist |
+| `### Behoben` | `### Fixed` | Fehlerbehebungen |
+| `### Sicherheit` | `### Security` | behobene Sicherheitslücken |
 
 Jede Version, die etwas bricht, also eine Major-Version oder vor 1.0 eine brechende Minor-Version,
 hat einen Abschnitt Migration. Änderungen ohne Wirkung für Verbraucher, etwa an Build oder Tests,
-bleiben weg oder bekommen eine Zeile. Das Handbuch darf die Überschriften übersetzen.
+bleiben weg oder bekommen eine Zeile. Das Handbuch darf die Überschriften übersetzen, wie oben oder
+englisch, und eine Ergänzung der Organisation darf eigene Namen festlegen; ein Werkzeug, das ein
+Changelog prüft, liest nur `## [X.Y.Z]` und die Überschrift Migration, auch übersetzt oder nach
+einem Emoji.
 
 ## Why
 
@@ -47,7 +50,7 @@ Die Anmeldung läuft über das gemeinsame Single Sign-on; das alte Passwortformu
 
 - Setze `AUTH_ISSUER` vor dem Update; ohne den Wert startet die App nicht.
 
-### Removed
+### Entfernt
 
 - Das Passwortformular unter `/login/password`.
 ```

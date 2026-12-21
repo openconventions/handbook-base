@@ -8,3 +8,6 @@ extend-exclude = ["*.de.md", "*.fr.md", "**/locales/de.toml", "**/locales/fr.tom
 Repositorys = "Repositorys"
 # "No derivatives" in the SPDX identifiers of Creative Commons licences (CC-BY-ND-4.0)
 ND = "ND"
+# German words that docs/translations.md quotes
+Sie = "Sie"
+Deklaration = "Deklaration"

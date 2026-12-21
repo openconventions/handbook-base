@@ -2,7 +2,7 @@
 id = "REPO-4"
 revision = 1
 title = "Jedes Repository hat dieselben Grunddateien"
-short = "Jedes Repository hat README, AGENTS.md, Rechte, Ignore-Datei, Deklaration und das festgelegte Handbuch-Release."
+short = "Jedes Repository hat README, AGENTS.md, Rechte, Ignore-Datei, `repository.toml` und das festgelegte Handbuch-Release."
 +++
 
 ## Rule

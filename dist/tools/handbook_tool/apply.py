@@ -149,7 +149,10 @@ def apply(repo, check, out):
                                 f"Remove {path} and run handbook.py apply again, or add {cid} to kit.deselect "
                                 f"in {REPOSITORY_FILE}.")
                 elif dest.exists() or dest.is_symlink():
-                    note("kept", path, f" (scaffold of {cid}, owned by the repository)")
+                    differs = dest.is_symlink() or not dest.is_file() or dest.read_bytes() != vendored.read_bytes()
+                    note("kept", path, f" (scaffold of {cid}, owned by the repository"
+                         + ("; it differs from the release's copy, and apply merges nothing into it: compare it "
+                            f"with {base}{target['source']} and add what it lacks by hand)" if differs else ")"))
                 elif check:
                     note("would copy", path, f" (scaffold of {cid})")
                 else:

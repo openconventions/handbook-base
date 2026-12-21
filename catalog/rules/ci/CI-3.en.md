@@ -3,22 +3,23 @@ id = "CI-3"
 pack = "release"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "The update service merges only after the whole gate"
 short = "Updates merge by themselves only after `{{check_command}}` ran green as one unconditional step, without secrets."
 
 [params.check_command]
-description = "The command that runs a repository's whole check gate."
+description = "The command that runs a repository's whole check gate; a repository with another one names it in its repository.toml."
 default = "scripts/check"
+per_repository = true
 +++
 
 ## Rule
 
 Let the update service (see DEP-2) merge only after the whole check gate ran green on its branch.
 Every workflow that runs for the service's branches runs the gate itself, as one step whose
-command is exactly `{{check_command}}`, optionally prefixed by entering the declared environment
-(see CODE-9):
+command is exactly `{{check_command}}`, or the repository's own gate command (CODE-1), optionally
+prefixed by entering the declared environment (see CODE-9):
 
 - Setup, such as installing dependencies or setting variables, goes into separate steps before
   it.

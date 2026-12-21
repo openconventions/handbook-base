@@ -2,7 +2,7 @@
 id = "DEP-2"
 revision = 1
 title = "Routine-Updates mergen sich selbst, gewichtige von Hand"
-short = "Routine-Updates kommen im Takt `{{update_schedule}}` und mergen sich, wenn grün; Majors und eigene Releases von Hand."
+short = "Routine-Updates nach `update_schedule = {{update_schedule}}` mergen sich, wenn grün; Majors, eigene Releases von Hand."
 +++
 
 ## Rule

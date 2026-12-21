@@ -1,6 +1,6 @@
 +++
 id = "CODE-1"
-revision = 1
+revision = 2
 title = "Ein Prüftor"
 short = "Ein Befehl, `{{check_command}}`, prüft alles, was grün sein muss; vor dem Merge läuft er voll auf dem Stand, der landet."
 +++
@@ -8,13 +8,15 @@ short = "Ein Befehl, `{{check_command}}`, prüft alles, was grün sein muss; vor
 ## Rule
 
 Gib dem Repository einen Befehl, `{{check_command}}`, der alles prüft, was grün sein muss, bevor
-eine Arbeit als fertig gilt, und nenne ihn im README und in der `AGENTS.md`. Prüfungen, die
+eine Arbeit als fertig gilt, und nenne ihn im README und in der `AGENTS.md`. Ein Repository, dessen
+Prüftor anders heißt, etwa `npm run check` oder `nix flake check`, setzt `check_command` in seiner
+Deklaration; der Name beschreibt das Repository und ist keine Abweichung. Prüfungen, die
 laufende Dienste brauchen oder sehr lange dauern, etwa Tests in virtuellen Maschinen oder
 End-to-End-Tests im Browser, dürfen außerhalb stehen, wenn die `AGENTS.md` sagt, wann sie laufen.
 
-Eine Arbeit gilt erst als fertig, wenn das ganze Prüftor auf ihr grün ist, egal wer sie gemacht
-hat. Teilprüfungen heißen anders und genügen während der Arbeit. Vor dem Merge läuft das ganze
-Prüftor einmal auf dem Stand, der landet; ein schon geprüfter, seither unveränderter Stand braucht keinen
+Eine Arbeit gilt erst als fertig, wenn das ganze Prüftor auf ihr grün ist, egal wer sie gemacht hat.
+Teilprüfungen heißen anders und genügen während der Arbeit. Vor dem Merge läuft das ganze Prüftor
+einmal auf dem Stand, der landet; ein schon geprüfter, seither unveränderter Stand braucht keinen
 zweiten Lauf. Für Merges des Update-Dienstes siehe CI-3.
 
 Eine Prüfung, die nicht gelaufen ist, ist nicht bestanden. Schwäche eine Prüfung nie ab, überspring

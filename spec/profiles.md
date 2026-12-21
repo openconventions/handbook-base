@@ -301,6 +301,7 @@ visibility = "public"
 
 [params]
 git_autonomy = "propose"              # stricter than the handbook's value: no deviation
+check_command = "npm run check"       # describes the repository (per_repository): no deviation
 
 [kit]
 deselect = ["editorconfig"]           # kit components this repository does not use
@@ -328,7 +329,10 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
   `enum` of a parameter with `order` as errors, and an unknown parameter, a value outside the `enum`
   of a parameter without `order` and another value of such a parameter as warnings. The built files
   keep the handbook's value, so the repository also names its own value in `AGENTS.md`, which agents
-  read before the handbook ([precedence](#precedence)).
+  read before the handbook ([precedence](#precedence)). A parameter that its rules declare
+  `per_repository` ([parameters](rules.md#parameters)), such as `check_command = "npm run check"`,
+  describes the repository: any value is no deviation, the audit notes it, and the checks get it in
+  their options.
 - `handbook_dir` is optional, because the handbook states its folder once, in the parameter
   `handbook_dir` of `handbook.toml`, and its release names that folder in `kit.json`; without it,
   a tool finds the vendored release that names its own folder. Given, it is a folder without `./`,

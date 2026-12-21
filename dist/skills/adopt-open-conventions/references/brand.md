@@ -42,6 +42,10 @@ python3 external/handbook-base/tools/handbook.py init-repository ../brand \
   --licence LicenseRef-Example-Co-Brand --copyright "2026 Example Co"
 ```
 
+A repository that uses only some files of a brand release vendors those with `includePaths`,
+always together with `dist/manifest.json`; `scripts/check` of the kit and the check
+`external-releases` then verify the copy as that selection.
+
 Add brand-base to the `vendir.yml` that this wrote, next to the `handbook` entry; a local release
 is a `directory:` source (`directory: { path: ../brand-base-v0.1.0/dist }`) instead of `git:`:
 

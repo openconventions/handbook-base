@@ -1,8 +1,8 @@
 +++
 id = "ENV-1"
 revision = 1
-title = "Stufen: lokal, Produktion und Staging `{{staging}}`"
-short = "Dienste werden lokal geprüft und laufen in Produktion; Staging gibt es `{{staging}}`, Produktion nur mit festen Ständen."
+title = "Stufen: lokal, Produktion und Staging nach `staging = {{staging}}`"
+short = "Dienste werden lokal geprüft und laufen in Produktion; Staging nach `staging = {{staging}}`; feste Stände in Produktion."
 +++
 
 ## Rule

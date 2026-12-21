@@ -217,7 +217,7 @@ class Rendering:
                     self.findings.note(self.rel(path), f"no '{lang}' variant, using '{used}'")
                 data = path.read_bytes()
                 if source in meta.get("templated", []):
-                    data = self.fill(data.decode("utf-8")).encode("utf-8")
+                    data = self.fill(data.decode("utf-8"), json_text=source.endswith(".json")).encode("utf-8")
                 files[f"kit/{component.id}/{source}"] = data
                 if source in meta.get("executable", []):
                     self.executable.add(f"kit/{component.id}/{source}")
@@ -238,7 +238,7 @@ class Rendering:
                 entry["replaces"] = meta["replaces"]
             if "run" in meta:
                 entry["run"] = f"kit/{component.id}/{meta['run']}"
-            entry.update({key: meta[key] for key in ("requirements", "network", "level") if key in meta})
+            entry.update({key: meta[key] for key in ("requirements", "network", "level", "aspects") if key in meta})
             if component.id in self.kit_strict() and component.origin == "catalogue":
                 entry["level"] = "error"  # the organisation counts the check's errors whatever the rule's level
             entries.append(entry)

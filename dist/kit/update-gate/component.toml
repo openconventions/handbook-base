@@ -10,7 +10,9 @@ implements = ["CI-3"]
 licence = "CC0-1.0"
 run = "check.py"
 requirements = ["pyyaml>=6"]
+aspects = ["gate", "safety"]
 
 [options.check_command]
 description = "The command that runs a repository's whole check gate."
 default = "scripts/check"
+per_repository = true

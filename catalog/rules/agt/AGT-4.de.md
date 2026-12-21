@@ -1,8 +1,8 @@
 +++
 id = "AGT-4"
-revision = 1
+revision = 2
 title = "Was KI-Agenten dürfen"
-short = "Git-Befugnis `{{git_autonomy}}`; Ausliefern, Live-Systeme, Veröffentlichen nur auf ausdrückliche Weisung des Operators."
+short = "Git-Befugnis `{{git_autonomy}}`; Ausliefern, Live-Systeme und Veröffentlichen nur auf ausdrückliche Anweisung."
 +++
 
 ## Rule
@@ -17,6 +17,10 @@ In Git arbeitet ein KI-Agent ohne Rückfrage auf der Stufe `{{git_autonomy}}`:
 - `branch`: Er pusht zusätzlich eigene Branches und öffnet Pull- oder Merge-Requests.
 - `merge`: Er mergt zusätzlich, sobald die verlangten Prüfungen grün sind.
 
+Die Stufe sagt, was ein KI-Agent ohne Rückfrage tut. Die ausdrückliche Anweisung des Operators für
+eine Aufgabe erlaubt einen weiteren Git-Schritt für diese Aufgabe, etwa einen Commit auf Stufe
+`edit` oder einen Push auf Stufe `local`.
+
 Auf jeder Stufe liefert ein KI-Agent nur auf ausdrückliche Anweisung des Operators für diese
 Aufgabe aus (Deployment), ändert Live-Systeme oder liest ihre Daten. Ein Merge oder Tag, der von
 selbst ausliefert, zählt als Auslieferung; auf Stufe `merge` braucht ein solcher Merge also
@@ -24,9 +28,10 @@ ebenfalls diese Anweisung. Etwas veröffentlichen oder an andere Menschen senden
 Beiträge, Rundbriefe oder Nachrichten an Mitglieder oder Kunden, darf ein KI-Agent nur auf
 ausdrückliche Anweisung des Operators.
 
-Einen Git-Tag im lokalen Repository anzulegen ist Git-Arbeit. Ein Versions-Tag (`vX.Y.Z`)
-markiert ein Release; ihn zu pushen ist also Veröffentlichen und braucht auf jeder Stufe die
-ausdrückliche Anweisung des Operators, ebenso der Push jedes anderen Tags, der von selbst etwas
+Einen Git-Tag im lokalen Repository anzulegen ist Git-Arbeit. Ein Versions-Tag (`vX.Y.Z`) markiert
+ein Release; ihn zu pushen ist also Veröffentlichen und braucht auf jeder Stufe die ausdrückliche
+Anweisung des Operators, auch wenn sein Release von selbst niemanden erreicht, etwa ein privates
+Image, das noch niemand ausrollt, ebenso der Push jedes anderen Tags, der von selbst etwas
 veröffentlicht oder ausliefert.
 
 ## Why

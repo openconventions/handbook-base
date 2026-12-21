@@ -32,7 +32,9 @@ same round as the transfer itself:
 
 A half move is worse than none: the repository follows the wrong organisation's rules, its updates
 stop, and people and agents read lists that are no longer true. A forwarding address hides until
-it ends what still points to the old one.
+it ends what still points to the old one, and whoever registers the old name, as after an
+organisation renames itself, serves their own files to every source that still uses it, such as
+a vendored release in `vendir.yml`.
 
 ## Example
 

@@ -3,7 +3,7 @@ id = "CODE-8"
 pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Shared parts arrive as vendored releases"
 short = "Shared parts arrive as versioned releases, committed into the repository and verified against their manifest."
@@ -15,7 +15,9 @@ Take what several repositories share, such as the handbook, the brand or a share
 as a versioned release of the repository that makes it. Copy the release into the repository
 (vendoring) and commit it together with the record of its version and origin. Let the checks
 verify the copy against the release's manifest, and update it on purpose, like any other
-dependency (DEP-1).
+dependency (DEP-1). A repository that needs only some files of a release may vendor those, with the
+manifest, when the record of its origin names the selection, such as `includePaths` of vendir; the
+checks then verify the copy as that selection.
 
 Never edit the copy by hand; a change goes to the source repository and arrives with its next
 release. Code, builds and deployments read the shared files from inside the repository: nothing

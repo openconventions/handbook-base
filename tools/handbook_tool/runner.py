@@ -62,9 +62,11 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
     """Runs the checks of the auditor's own release that apply to the repository (spec/kit.md) and
     adds their findings; checks is (release, reason why none runs, whether checks that need the network
     run). The repository only chooses which checks apply (its kinds, visibility and kit.deselect); it
-    never provides code, and the options come from the handbook. A check also runs where the repository
-    deviates from the rules it checks: only its findings about those rules become notes. Every check of
-    the handbook appears in the report, a skipped one with its reason."""
+    never provides code, and the options come from the handbook, except the parameters that the handbook
+    declares per repository, which take the repository's value from its declaration (repository_options).
+    A check also runs where the repository deviates from the rules it checks: only its findings about
+    those rules become notes. Every check of the handbook appears in the report, a skipped one with its
+    reason."""
     release, reason, network = checks
     deselected = set((declaration or {}).get("kit", {}).get("deselect", []))
     for component in check_components(hb, release if reason is None else None):
@@ -83,7 +85,22 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
         if why:
             result["checks"].append({"component": component["id"], "status": "skipped", "reason": why})
         else:
+            component = {**component, "options": repository_options(hb, component.get("options", {}), declaration)}
             result["checks"].append(run_check(hb, release, repo, name, component, silenced, explained))
+
+
+def repository_options(hb, options, declaration):
+    """The options of a check with the repository's own values of the parameters that the handbook declares
+    per repository (spec/rules.md), such as check_command; only for options the check has, only text, and
+    only values within the enum of the parameter. Every other option keeps the handbook's value."""
+    table, own = hb.parameter_table(), (declaration or {}).get("params", {})
+
+    def describes(name):
+        value = own.get(name)
+        return (isinstance(value, str) and table.get(name, {}).get("per_repository")
+                and value in table[name].get("enum", [value]))
+
+    return {name: own[name] if describes(name) else value for name, value in options.items()}
 
 
 def search_path(repo):
@@ -124,9 +141,11 @@ def run_check(hb, release, repo, name, component, silenced=None, explained=froze
     implements = component.get("implements", [])
     silenced = silenced or {}
 
-    def quiet(rules):
-        """Whether findings about rules no longer count for this check (spec/kit.md)."""
-        return bool(rules) and all(rule in silenced and (silenced[rule] is None or cid in silenced[rule])
+    def quiet(rules, aspect=None):
+        """Whether findings about rules no longer count for this check (spec/kit.md): an explanation that
+        names the check silences all its findings, one that names <check>:<aspect> those of that aspect."""
+        names = {cid, f"{cid}:{aspect}"} if aspect else {cid}
+        return bool(rules) and all(rule in silenced and (silenced[rule] is None or names & silenced[rule])
                                    for rule in rules)
 
     # A check that could not run counts like an error it would have reported: an error where it checks a
@@ -218,7 +237,7 @@ def run_check(hb, release, repo, name, component, silenced=None, explained=froze
         inner, rule = item["where"].strip("/"), item.get("rule")
         where = f"{name}/{inner}" if inner not in ("", ".") else name
         level, about = item["level"], [rule] if rule else implements
-        silent = quiet(about)  # an exception, a rule that does not apply, or an explanation naming this check
+        silent = quiet(about, item.get("aspect"))  # an exception, a rule that does not apply, or an explanation naming this check
         if silent:
             level = "note"
         elif level == "error" and not error_allowed(hb, component, about):

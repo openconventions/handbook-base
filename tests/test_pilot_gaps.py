@@ -606,7 +606,7 @@ class FrictionTest(Case):
             rule = (ROOT / f"catalog/rules/agt/AGT-{4}.{lang}.md").read_text().split("## Why")[0]
             self.assertIn(local, rule)
             self.assertIn(version, " ".join(rule.split()))
-            self.assertIn("revision = 1\n", rule)
+            self.assertIn("revision = 2\n", rule)
 
 
 class InitFrictionTest(unittest.TestCase):

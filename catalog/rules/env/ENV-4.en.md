@@ -3,7 +3,7 @@ id = "ENV-4"
 pack = "ops"
 level = "SHOULD"
 applies_to = { kind = ["infra", "code"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Know the way back before a rollout"
 short = "Before a rollout, know the way back and what a rollback cannot undo; a migration starts from a fresh backup."
@@ -17,7 +17,8 @@ backup of that data taken right before it.
 
 Rolling back a package, an image or a configuration does not revert a change to the data; that is
 what the backup is for. Describe the procedure, such as rollback, restore and how long logs are
-kept, in the repository that owns the hosts (see ENV-2), per service; what concerns only one
+kept, per service where the hosts are recorded (see ENV-2): in the repository that owns them, or,
+where a provider runs them, in the repository that deploys the service; what concerns only one
 application, such as its migrations, goes into that application's operations documentation.
 
 ## Why

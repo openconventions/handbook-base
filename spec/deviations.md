@@ -21,8 +21,10 @@ with `rule`, `reason` and optionally the `revision` of the rule the reason was g
 rule has a newer revision, the audit asks for a review with a warning, and the explanation still
 counts. Its optional `checks` names the [checks](kit.md#checks) whose findings about the rule are
 part of the deviation: only their findings become notes; without `checks`, every finding keeps its
-level and says that the rule is explained. The repository's `AGENTS.md` says where its deviations
-are and carries no list of them.
+level and says that the rule is explained. An entry `<check>:<aspect>`, such as `update-gate:gate`,
+names only the findings of one aspect that the check declares, so the other findings of the check,
+such as those about secrets, keep their level. The repository's `AGENTS.md` says where its
+deviations are and carries no list of them.
 
 <!-- validate: repository.schema.json -->
 ```toml

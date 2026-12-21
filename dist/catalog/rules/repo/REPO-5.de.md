@@ -28,7 +28,9 @@ wie die Übertragung selbst:
 
 Ein halber Umzug ist schlimmer als keiner: Das Repository folgt den Regeln der falschen
 Organisation, seine Updates bleiben aus, und Menschen und KI-Agenten lesen Listen, die nicht mehr
-stimmen. Eine Weiterleitung verdeckt, bis sie endet, was noch auf die alte Adresse zeigt.
+stimmen. Eine Weiterleitung verdeckt, bis sie endet, was noch auf die alte Adresse zeigt, und wer
+den alten Namen registriert, etwa nachdem sich eine Organisation umbenannt hat, liefert seine
+eigenen Dateien an jede Quelle, die ihn noch nutzt, etwa ein vendortes Release in `vendir.yml`.
 
 ## Example
 

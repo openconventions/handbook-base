@@ -3,7 +3,7 @@ id = "DEP-3"
 pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "The update service has narrow, short-lived rights"
 short = "The update service acts as the organisation's own identity, with narrow rights and tokens that expire soon."
@@ -15,7 +15,8 @@ Run the update service as an identity of the organisation, never with a person's
 personal token. Give it access only to the repositories it updates and only the permissions it
 needs there, through tokens that expire within hours. Keep its keys like every other secret
 (SEC-1), and describe its operation, such as version, schedule and where its keys live, in a
-repository like any other service.
+repository like any other service; for a service that a provider runs, record which one it is, its
+settings and who in the organisation manages it.
 
 When one installation serves several organisations, only the operation is shared: each
 organisation has its own identity, key, token and cache, and no run reads or writes another

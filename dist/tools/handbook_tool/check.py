@@ -10,7 +10,7 @@ import oc_release
 from oc_tools import breaking, changelog_section, next_breaking, version_tuple
 
 from .base import (
-    BUILTIN_PARAMS, CANONICAL, CATALOGUE_HINT, CATALOGUE_LICENCE, KIT_FILE, LANG, PARAM, PLACEHOLDER,
+    BUILTIN_PARAMS, DEFAULT_REFERENCE, CANONICAL, CATALOGUE_HINT, CATALOGUE_LICENCE, KIT_FILE, LANG, PARAM, PLACEHOLDER,
     REQUIRED_SECTIONS, RESERVED_AREAS, RULE_ID, TRANSLATION_KEYS, VENDOR_HINT, Findings, UsageError, spec_doc,
 )
 from .files import placeholders, read_toml, reserved_target
@@ -105,7 +105,7 @@ class ProfileChecks:
         params = meta.get("params", {})
         self._check_texts(where, meta, sections, params)
         for name, spec in params.items():
-            if "enum" in spec and spec["default"] not in spec["enum"]:
+            if "enum" in spec and spec["default"] not in spec["enum"] and not is_reference(spec["default"]):
                 f.error(where, f"default of parameter {name} is not one of its allowed values",
                         f"Set params.{name}.default in the front matter of {where} to one of its enum values.")
             if not order_matches(spec):
@@ -147,6 +147,13 @@ class ProfileChecks:
 
     def _check_profile(self):
         f = self.findings
+
+        def differs(spec, known):
+            """Whether two declarations of one name differ; per_repository counts where both state it."""
+            return (any(spec.get(key) != known.get(key) for key in ("default", "enum", "order"))
+                    or ("per_repository" in spec and "per_repository" in known
+                        and spec["per_repository"] != known["per_repository"]))
+
         for pack in self.packs:
             if pack not in self.catalog.get("packs", {}):
                 f.error("handbook.toml", f"pack '{pack}' is not in the catalogue",
@@ -157,23 +164,27 @@ class ProfileChecks:
         for rule in self.rules.values():
             for name, spec in rule.meta.get("params", {}).items():
                 if name not in declared:
-                    declared[name], first[name] = spec, rule.id
-                elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum", "order")):
+                    declared[name], first[name] = dict(spec), rule.id
+                elif differs(spec, declared[name]):
                     f.error(self.rel(rule.path), f"parameter {name} is declared differently by "
                             f"{first[name]}; parameters share one namespace, so use another name",
                             f"Rename params.{name} in the front matter of {self.rel(rule.path)}, or declare it "
-                            f"with the default, enum and order of {first[name]}.")
+                            f"with the default, enum, order and per_repository of {first[name]}.")
+                else:
+                    declared[name].update({"per_repository": spec["per_repository"]} if "per_repository" in spec else {})
         for component in self.components.values():
             for name, spec in component.meta.get("options", {}).items():
                 if name not in declared:
-                    declared[name], first[name] = spec, component.id
-                elif any(spec.get(key) != declared[name].get(key) for key in ("default", "enum", "order")):
+                    declared[name], first[name] = dict(spec), component.id
+                elif differs(spec, declared[name]):
                     where = self.rel(component.folder / "component.toml")
                     f.error(where, f"option {name} is declared "
                             f"differently by {first[name]}; options share one namespace with parameters, "
                             "so use another name",
-                            f"Rename options.{name} in {where}, or declare it with the default, enum and order "
-                            f"of {first[name]}.")
+                            f"Rename options.{name} in {where}, or declare it with the default, enum, order and "
+                            f"per_repository of {first[name]}.")
+                else:
+                    declared[name].update({"per_repository": spec["per_repository"]} if "per_repository" in spec else {})
         for name in sorted(set(declared) & set(BUILTIN_PARAMS)):
             owner = self.rules.get(first[name]) or self.components.get(first[name])
             where = self.rel(owner.path if isinstance(owner, Rule) else owner.folder / "component.toml")
@@ -181,6 +192,28 @@ class ProfileChecks:
                     f"Remove the declaration of {name} from {where} and use {{{{{name}}}}} as it is.")
             del declared[name]
         self.declared = declared
+        for name, spec in sorted(declared.items()):
+            owner = self.rules.get(first[name]) or self.components.get(first[name])
+            where = self.rel(owner.path if isinstance(owner, Rule) else owner.folder / "component.toml")
+            chain, problem = default_chain(name, declared)
+            if problem == "undeclared":
+                f.error(where, f"the default of {chain[-2]} names the parameter {chain[-1]}, which nothing declares",
+                        f"Set the default of {chain[-2]} to a value, or to {{{{<parameter>}}}} of a declared "
+                        "parameter.")
+            elif problem == "cycle" and name == min(chain[chain.index(chain[-1]):]):  # reported once per cycle
+                cycle = chain[chain.index(chain[-1]):]
+                f.error(where, f"the defaults of {', '.join(cycle[:-1])} name each other in a cycle, so none has a "
+                        "value", f"Give one of {', '.join(sorted(set(cycle)))} a default that is a value.")
+            elif len(chain) > 1 and "enum" in spec and name not in self.profile.get("params", {}):
+                value = self.param(name, spec["default"])
+                if value not in spec["enum"]:
+                    allowed = ", ".join(map(str, spec["enum"]))
+                    f.error("handbook.toml", f"params.{name} follows {chain[1]}, whose value '{value}' is not one of "
+                            f"{allowed}", f"Set params.{name} in handbook.toml to one of {allowed}.")
+            if spec.get("per_repository") and "order" in spec:
+                f.error(where, f"{name} declares per_repository and order; a parameter with an order is a scale "
+                        "of strictness, which a repository only tightens without a deviation",
+                        f"Remove per_repository from the declaration of {name} in {where}.")
         for name, value in self.profile.get("params", {}).items():
             if name in BUILTIN_PARAMS:
                 f.error("handbook.toml", f"params.{name}: a built-in parameter, which the build fills in",
@@ -228,6 +261,17 @@ class ProfileChecks:
                               f"rule {', '.join(must)}; deselecting is no deviation, but the rule still holds",
                               f"Keep {cid}, or check {', '.join(must)} another way, such as an own check in kit/.")
         chosen = {component.id for component in self.kit_components()}
+        for component in self.kit_components():  # a JSON template stays JSON with the handbook's values
+            for source in component.meta.get("templated", []):
+                path = component.variant(source, self.profile["standard"]["language"])[1]
+                if not source.endswith(".json") or not path.is_file() or path.is_symlink():
+                    continue
+                try:
+                    json.loads(self.fill(path.read_text(encoding="utf-8"), json_text=True))
+                except (UnicodeDecodeError, ValueError) as error:
+                    f.error(self.rel(path), f"filled with the handbook's parameters, it is no valid JSON: {error}",
+                            f"Set the parameters that {self.rel(path)} uses in [params] of handbook.toml to values "
+                            "that fit there, such as a list where the template takes one.")
         for cid in self.kit_strict():
             component = self.components.get(cid)
             if component is None:
@@ -416,12 +460,15 @@ class ProfileChecks:
                     f.error(where, f"{rule.id} is a {rule.level} rule, exceptions are for MUST rules"
                             + ("; a SHOULD rule needs an explanation" if rule.level == "SHOULD" else ""), fix)
                 checks = {c.id: c.meta for c in self.kit_components()}
-                for cid in entry.get("checks", []):
+                for named in entry.get("checks", []):
+                    cid, _, aspect = named.partition(":")
                     meta = checks.get(cid, {})
-                    if meta.get("kind") != "check" or entry["rule"] not in meta.get("implements", []):
-                        f.error(where, f"checks names {cid}, which is no check of this handbook that implements "
+                    if (meta.get("kind") != "check" or entry["rule"] not in meta.get("implements", [])
+                            or (aspect and aspect not in meta.get("aspects", []))):
+                        f.error(where, f"checks names {named}, which is no check of this handbook that implements "
                                 f"{entry['rule']}", f"Name in checks of the explanation of {entry['rule']} in "
-                                "exceptions.toml only checks whose implements lists the rule, or remove checks.")
+                                "exceptions.toml only checks whose implements lists the rule, each optionally with "
+                                ":<aspect> of an aspect the check declares, or remove checks.")
                 if not entry["reason"].strip():
                     f.error(where, "the reason is empty",
                             f"Write in reason of the {kind} of {entry['rule']} in exceptions.toml why the "
@@ -611,10 +658,41 @@ def compare_releases(hb, previous):
             section = changelog_section((hb.dir / "CHANGELOG.md").read_text(encoding="utf-8"), hb.version)
         except OSError:
             section = None  # reported by check
-        if section is not None and not re.search(r"^###\s+Migration\b", section, re.M):
+        if section is not None and not has_migration(hb, section):
             f.error("CHANGELOG.md", f"the major version {hb.version} has no section '### Migration'",
                     f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: what organisations "
                     "and repositories change when they update.")
+
+
+def is_reference(default):
+    """Whether a default is another parameter in braces, such as "{{prose_language}}"."""
+    return isinstance(default, str) and DEFAULT_REFERENCE.match(default) is not None
+
+
+def default_chain(name, declared):
+    """([name, the parameter its default names, …], problem): the parameters whose defaults a default
+    follows; problem is "undeclared" when the last names no declared parameter, "cycle" when it names one
+    of the chain again, else None."""
+    chain = [name]
+    while True:
+        default = declared[chain[-1]]["default"]
+        if not is_reference(default):
+            return chain, None
+        other = DEFAULT_REFERENCE.match(default)[1]
+        chain.append(other)
+        if other not in declared:
+            return chain, "undeclared"
+        if other in chain[:-1]:
+            return chain, "cycle"
+
+
+def has_migration(hb, section):
+    """Whether a section of the changelog has the subsection of migration notes: `### Migration`, or its
+    label changelog_migration in the handbook's language, each optionally after one emoji, such as
+    `### 🧭 Migration` (releases.md of common)."""
+    names = {"Migration", hb.locale(Findings())("changelog_migration")}
+    heading = "|".join(re.escape(name) for name in sorted(names))
+    return re.search(rf"^###[ \t]+(?:[^\w\s]\S*[ \t]+)?(?:{heading})(?![\w-])", section, re.M) is not None
 
 
 def compare_ids(hb, listing):
@@ -681,7 +759,7 @@ def compare_ids(hb, listing):
         section = changelog_section((hb.dir / "CHANGELOG.md").read_text(encoding="utf-8"), hb.version)
     except OSError:
         section = None  # reported by check
-    if section is not None and not re.search(r"^###\s+Migration\b", section, re.M):
+    if section is not None and not has_migration(hb, section):
         f.error("CHANGELOG.md", f"the first release on the bases, {hb.version}, has no section '### Migration'",
                 f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: the old and new IDs, and what "
                 "every repository changes when it moves to the new release.")

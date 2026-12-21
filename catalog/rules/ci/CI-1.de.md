@@ -1,8 +1,8 @@
 +++
 id = "CI-1"
-revision = 1
-title = "Zuerst lokal prüfen; die CI läuft bei `{{ci_runs}}`"
-short = "Das Prüftor läuft lokal, bevor eine Arbeit als fertig gilt; die CI läuft von selbst bei `{{ci_runs}}`."
+revision = 2
+title = "Zuerst lokal prüfen; die CI läuft nach `ci_runs = {{ci_runs}}`"
+short = "Das Prüftor läuft lokal, bevor eine Arbeit als fertig gilt; die CI läuft von selbst nach `ci_runs = {{ci_runs}}`."
 +++
 
 ## Rule
@@ -19,9 +19,10 @@ Die CI läuft von selbst bei `{{ci_runs}}`:
   Alles andere, etwa die volle Prüfung eines Branches, lange End-to-End-Tests oder Builds, läuft
   per Knopfdruck.
 
-In beiden Fällen baut und veröffentlicht ein Versions-Tag das Release (siehe REL-3). Bei
-`releases-and-updates` braucht jeder andere Auslöser, der von selbst läuft, etwa ein Zeitplan oder
-jeder Push, eine Begründung unter den Abweichungen des Repositorys.
+In beiden Fällen baut und veröffentlicht ein Versions-Tag das Release (siehe REL-3), und ein
+Repository, das aus seinem Hauptbranch ausliefert, darf seine Deploy-Jobs bei jedem Push dorthin
+laufen lassen (siehe CI-2). Bei `releases-and-updates` braucht jeder andere Auslöser, der von selbst
+läuft, etwa ein Zeitplan oder jeder Push, eine Begründung unter den Abweichungen des Repositorys.
 
 ## Why
 

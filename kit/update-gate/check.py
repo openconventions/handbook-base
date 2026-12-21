@@ -10,7 +10,9 @@ outside jobs that run only for version tags the workflow has no secrets and no w
 repository with a `renovate.json` but no such workflow gets a warning: Renovate then merges nothing
 by itself. A defect of a workflow that runs for those branches is an error, which the audit turns into
 a warning while CI-3 is a SHOULD rule, unless the organisation names this check in `[kit] strict` of
-its handbook.toml (spec/kit.md); a workflow that cannot be read is a warning. Needs PyYAML
+its handbook.toml (spec/kit.md); a workflow that cannot be read is a warning. Each finding about a
+workflow carries an aspect, gate (does the whole gate run) or safety (secrets, write rights), so that a
+repository that splits its gate on purpose explains only `update-gate:gate`. Needs PyYAML
 (requirements of the component). The check finds mistakes in workflows the organisation writes
 itself; it is no security boundary, and a workflow written to deceive it can.
 
@@ -230,15 +232,16 @@ def predecessors(jobs, name):
 
 
 def problems(workflow, gate, command):
-    """The findings' messages and hints for one workflow that runs for the update service's branches,
-    or None for a workflow that does not."""
+    """The findings' messages, hints and aspects for one workflow that runs for the update service's
+    branches, or None for a workflow that does not: gate for whether the whole gate runs, safety for
+    secrets and write rights."""
     found = []
     relevant = service_triggers(workflow.get("on", workflow.get(True)))
     if not relevant:
         return None
     if any({"paths", "paths-ignore"} & set(settings) for settings in relevant.values()):
         found.append(("filters the runs for the update service's branches by changed paths, so some updates "
-                      "run no gate", "Remove paths and paths-ignore from those triggers."))
+                      "run no gate", "Remove paths and paths-ignore from those triggers.", "gate"))
     jobs = workflow.get("jobs") if isinstance(workflow.get("jobs"), dict) else {}
     branch_jobs = {name: job for name, job in jobs.items() if isinstance(job, dict) and not tag_only(job)}
     # A job's permissions replace the workflow's; without either, the token has the repository's default.
@@ -249,11 +252,11 @@ def problems(workflow, gate, command):
     if not limited:
         found.append(("does not limit its token to read rights outside jobs that run only for version tags",
                       "Set `permissions: contents: read` at the top level and give write rights only to jobs "
-                      "whose whole condition is startsWith(github.ref, 'refs/tags/v')."))
+                      "whose whole condition is startsWith(github.ref, 'refs/tags/v').", "safety"))
     outside = {key: value for key, value in workflow.items() if key not in ("jobs", "on", True)}
     if holds_secrets(outside) or any(holds_secrets(job) for job in branch_jobs.values()):
         found.append(("uses secrets outside jobs that run only for version tags",
-                      "Remove the secrets from the jobs that run for the update service's branches."))
+                      "Remove the secrets from the jobs that run for the update service's branches.", "safety"))
     conditional = {name for name, job in jobs.items() if isinstance(job, dict) and "if" in job}
     ok = any(
         isinstance(step, dict)
@@ -271,7 +274,7 @@ def problems(workflow, gate, command):
                       f"Add a step of its own whose run is exactly `{command}`, optionally after "
                       "`nix develop --command `, without if, continue-on-error or shell, in a job without a "
                       "condition, a default shell or a need on a job with a condition. A further check, such as one for "
-                      "advisories, can be a job of the workflow that runs the gate instead."))
+                      "advisories, can be a job of the workflow that runs the gate instead.", "gate"))
     return found
 
 
@@ -310,14 +313,16 @@ def findings(repo, options):
         if result is None:
             continue
         gated = gated or not result
-        for message, hint in result:  # a defect of the gate: an error, which the audit counts by the rule's level
-            found.append({"level": "error", "where": where, "rule": RULE, "message": message, "hint": hint})
+        for message, hint, aspect in result:  # a defect: an error, which the audit counts by the rule's level
+            found.append({"level": "error", "where": where, "rule": RULE, "aspect": aspect, "message": message,
+                          "hint": hint})
     if (repo / "renovate.json").is_file() and not gated and not found:
         found.append(
             {
                 "level": "warning",
                 "where": ".github/workflows",
                 "rule": RULE,
+                "aspect": "gate",
                 "message": "no workflow runs for the update service's branches, so it merges nothing by itself",
                 "hint": "Add the check workflow of the kit (check-workflow) with check_on for renovate/**.",
             }

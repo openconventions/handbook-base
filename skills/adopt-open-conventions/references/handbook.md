@@ -107,7 +107,14 @@ with `claude-settings`).
   `renovate-config` with an own one, because Renovate raises the tag only of a `github>` preset.
 - With `ci_runs = "releases-and-updates"`, set `check_on` to
   `{ push: { branches: ["renovate/**"], tags: ["v*"] }, workflow_dispatch: {} }` so the check
-  workflow runs only for the update service's branches, version tags and on demand.
+  workflow runs only for the update service's branches, version tags and on demand, and consider
+  `rebase_when = "conflicted"`, so a red branch of the service is not rebuilt on every change of
+  `main`.
+- Runtimes whose version stands in several places, such as Node.js, go into `manual_runtimes`
+  (`["node", "@types/node", "docker.io/library/node"]`), so the preset proposes no majors of them.
+  Other rules of the organisation for the update service go into an own `fetched` component with a
+  second preset that every `renovate.json` extends after the catalogue's (kit, "Catalogue
+  components").
 - After `apply`, run `nix flake lock` and commit `flake.lock`; replace the last two lines of
   `scripts/check` with the repository's real gate.
 
@@ -152,10 +159,16 @@ python3 external/handbook-base/tools/handbook.py apply ../website
 - Deviations of a single repository from `SHOULD` rules are `[[explanation]]` entries in its
   `repository.toml`, each with `rule`, a `reason` that is not empty and optionally the rule's
   `revision`. An explanation silences no check by itself: name in `checks` the checks whose findings
-  about the rule belong to the deviation (`checks = ["update-gate"]`); the findings of every other
-  check keep their level. A deviation from a `MUST` rule needs only an exception in the
-  organisation's `exceptions.toml` whose scope covers the repository; `repository.toml` does not
-  repeat it.
+  about the rule belong to the deviation (`checks = ["update-gate"]`), or only one aspect of a check
+  (`checks = ["update-gate:gate"]` for a gate split into jobs on purpose, while the findings about
+  secrets and write rights still count); the findings of every other check keep their level. A
+  deviation from a `MUST` rule needs only an exception in the organisation's `exceptions.toml` whose
+  scope covers the repository; `repository.toml` does not repeat it.
+- A repository whose gate has another name than the handbook's `check_command`, such as `npm run
+  check` or `nix flake check --print-build-logs`, sets `check_command` under `[params]` of its
+  `repository.toml`: the parameter describes the repository, so that is no deviation, and
+  `update-gate` checks the workflow against that command. The scaffolds of the kit keep the
+  handbook's value; change the copied `scripts/check` or workflow by hand.
 - A repository that needs a stricter value of a parameter than the organisation, such as
   `git_autonomy = "propose"`, sets it under `[params]` of its `repository.toml` and names it in its
   `AGENTS.md`; that is no deviation. A looser value is one, explained like any other.

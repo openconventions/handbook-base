@@ -1,10 +1,11 @@
 # A GitHub Actions workflow that runs the whole check gate as one step (rules CI-1 to CI-3), copied
-# once. The option check_on sets its triggers.
+# once, into repositories of every kind, since update-gate asks every repository with a renovate.json
+# for one. The option check_on sets its triggers.
 id = "check-workflow"
 kind = "workflow"
 pack = "reference"
 description = "A GitHub Actions workflow that runs the whole check gate in the Nix dev shell, read-only and pinned by commit."
-applies_to = { kind = ["code"], visibility = ["all"] }
+applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CI-1", "CI-2", "CI-3"]
 licence = "CC0-1.0"
 delivery = "scaffold"

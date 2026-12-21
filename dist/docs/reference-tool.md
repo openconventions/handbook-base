@@ -122,7 +122,10 @@ the same checks first, stops on an error and writes to `dist/` next to `handbook
 With `--since <previous dist>` both compare with the previous release: a rule ID, area or kit
 component that is gone without a major version (in `0.x`, a minor version) is an error, as is a
 major version whose changelog section has no `### Migration`; new rules, and what is gone with a
-major version, are notes; a `VERSION` that is not later is a warning.
+major version, are notes; a `VERSION` that is not later is a warning. The migration heading is
+found as `Migration` or as the label `changelog_migration` of the handbook's language, each
+optionally after one emoji, such as `### 🧭 Migration`; `#### Migration` or `### Migrations` is
+none.
 
 When an organisation moves its own handbook onto the bases, `--since` takes a text file instead:
 one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 -> SEC-2, X-OPS-1`;
@@ -160,6 +163,9 @@ one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 ->
   `core.fsmonitor` turned off, so the repository's configuration starts no program), and otherwise
   the files outside tool folders such as `.venv/`, `.direnv/`, `.claude/` and `node_modules/`.
 - It creates new files exclusively, so a file that appears meanwhile is never overwritten.
+- A scaffold target that exists is kept and never merged into: when it differs from the release's
+  copy, such as a `.claude/settings.json` that lacks rules of `claude-settings`, the note says so
+  and names the copy to compare it with.
 
 ### Symbolic links on Windows
 
@@ -177,6 +183,18 @@ Markdown, writes it with `--markdown FILE` and as JSON with `--report FILE`; `--
 warnings that [deviations](../spec/deviations.md#audit-and-conformance-report) lists errors, for a
 hard gate, `--all` says that the repositories given are all of the organisation's, `--network` also
 runs the checks that need the network and `--no-checks` runs none.
+
+- **Git sources of vendored releases.** For every content of `vendir.yml` with a `git` source whose
+  folder holds a release, the audit compares the owner in the URL (the first part of its path,
+  ignoring case, for `https://`, `ssh://` and `git@host:path`) with that of the release's manifest
+  name and warns about another owner, such as the old name of a renamed organisation, whose
+  forwarding anyone can take over who registers that name. With `--network` it also asks each
+  `https://` source once, as `git` does (`<url>/info/refs?service=git-upload-pack`), and warns when
+  the platform answers with a redirect, naming where it leads; it follows nothing, and a source it
+  cannot reach, or whose URL is not valid, is a note; the owner is the first part of the path, so a
+  group below the owner, such as `example-co/infra/handbook`, is no other owner. `vendir.yml` is
+  read with `vendir_contents` of `oc_release.py`, without a YAML library; a file it cannot read is
+  skipped.
 
 The findings object and the JSON report keep the English text of every finding; the Markdown
 conformance report shows the audit's findings and their hints in the handbook's language (labels
@@ -199,6 +217,11 @@ The audit runs the [checks](../spec/kit.md#checks) of its own handbook release a
   runs the audit, such as a virtual environment or a Nix `python3.withPackages`, never in
   `PYTHONPATH`, which the isolated check ignores. Before it starts the check, the audit asks that
   interpreter, isolated like the check, whether it has them.
+- **Options.** The check gets the options of its entry in `kit.json`, with the handbook's values;
+  only an option that a rule declares `per_repository`, such as `check_command`, takes the value of
+  the repository's `repository.toml` instead, when it is text and within the parameter's `enum`.
+- **Aspects.** An explanation that names `<check>:<aspect>` silences the findings whose `aspect` is
+  that one; a finding without `aspect`, and a check that could not run, stay at their level.
 - **Limits.** The audit reads at most 1 MiB of each output stream while it is written and stops a
   check after 60 seconds or once it prints more.
 - **Ending.** It then ends the check with every process it started: on POSIX the check leads a
@@ -206,7 +229,9 @@ The audit runs the [checks](../spec/kit.md#checks) of its own handbook release a
   but the standard library ends only the check itself, not processes it started.
 
 Of the catalogue's checks, `no-secret-files` runs Git with `core.fsmonitor` turned off, so the
-repository's configuration starts no program, and `workflow-pins` reads workflow files line by
-line.
+repository's configuration starts no program, `workflow-pins` reads workflow files line by line,
+and `external-releases` verifies with `oc_release.py` of the release it ships in, reads no folder
+that is or lies behind a symbolic link, and verifies a release in full when `vendir.yml` uses YAML
+beyond the plain block form.
 
 [common-tooling]: ../spec/common/tooling.md

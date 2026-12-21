@@ -1,15 +1,17 @@
 +++
 id = "DOC-1"
-revision = 1
+revision = 2
 title = "Prosa in einer Sprache, Code auf Englisch"
-short = "Prosa steht in der Sprache `{{prose_language}}`; Code, Bezeichner, Kommentare, Logs und Code-Dateinamen auf Englisch."
+short = "Prosa in `{{prose_language}}`, Commits und Pull-Requests in `{{commit_language}}`; Code, Kommentare, Logs auf Englisch."
 +++
 
 ## Rule
 
 Schreib Prosa in der Sprache `{{prose_language}}` (ein BCP-47-Tag wie `en` oder `de`):
-Dokumentation, READMEs, Agent-Dateien, Commit-Nachrichten und die Texte von Pull- oder
-Merge-Requests. Schreib alles, was zum Code gehört, auf Englisch: Bezeichner, Kommentare, Testnamen,
+Dokumentation, READMEs und Agent-Dateien. Schreib Commit-Nachrichten und die Texte von Pull- oder
+Merge-Requests in der Sprache `{{commit_language}}`; das ist die Sprache der Prosa, wenn das
+Handbuch `commit_language` nicht setzt (siehe GIT-1). Schreib alles, was zum Code gehört, auf
+Englisch: Bezeichner, Kommentare, Testnamen,
 Logs, die Namen von Code-Dateien und -Ordnern, URL-Pfade, Tabellen und Spalten. Seiten, die für
 Menschen geschrieben sind, etwa die Seiten eines Handbuchs, dürfen in der Sprache der Prosa heißen,
 in ASCII, wie DOC-8 es verlangt. Feste Wörter eines Formats bleiben, wie das Format sie festlegt,
@@ -33,4 +35,6 @@ Stundenplan-Exports auf Deutsch. Das Skript heißt `export_timetable.py`, seine 
 `load_lessons()`, und die Commit-Nachricht lautet
 `fix: leere Zeilen im Stundenplan-Export entfernen`. Die Handbuchseite dazu heißt
 `stundenplan-export.md`. Die Stundenplan-Seite für Eltern folgt dem eigenen Leitfaden der Schule
-für Texte.
+für Texte. Example Co, dessen Handbuch `prose_language = "de"` und `commit_language = "en"` setzt,
+schreibt seine READMEs auf Deutsch und die Commit-Nachricht
+`fix: remove empty rows from the timetable export`.

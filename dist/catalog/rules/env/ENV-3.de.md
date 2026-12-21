@@ -1,6 +1,6 @@
 +++
 id = "ENV-3"
-revision = 1
+revision = 2
 title = "Außerhalb der Produktion: keine echten Daten, nichts versehentlich öffentlich"
 short = "Außerhalb der Produktion keine echten Personendaten oder Mails an echte Menschen; Staging ohne Index, Host-only-Cookies."
 +++
@@ -16,10 +16,11 @@ Für Repositorys, die einen Dienst betreiben oder ausliefern:
 - Staging schickt keine Mail und keine andere Nachricht an echte Empfänger; es stellt alles in ein
   Testpostfach oder an eigene Adressen der Organisation zu.
 - Staging steht nie in einem Suchindex und ist nicht offener als seine Produktion.
-- Von außen erreichbar ist ein Dienst nur nach einer Entscheidung, die das Repository festhält, dem
-  die Hosts gehören (siehe ENV-2), und ein privater nur hinter einer Anmeldung.
+- Von außen erreichbar ist ein Dienst nur nach einer Entscheidung, die dort festgehalten ist, wo die
+  Hosts beschrieben sind (siehe ENV-2), im Repository, dem sie gehören, oder beim Dienstleister, und
+  ein privater nur hinter einer Anmeldung.
 - Login-Cookies sind host-only, also ohne `Domain`-Attribut. Ein bewusst gewähltes Single Sign-on
-  darf eines für die ganze Domain setzen; das Repository der Hosts hält es fest.
+  darf eines für die ganze Domain setzen; die Beschreibung der Hosts hält es fest.
 
 ## Why
 

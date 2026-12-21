@@ -1,6 +1,6 @@
 +++
 id = "PUB-1"
-revision = 1
+revision = 2
 title = "Eine zweite Person liest, bevor etwas veröffentlicht wird"
 short = "Bevor etwas an die Öffentlichkeit oder an viele Menschen geht, liest es eine zweite Person oder die benannte Rolle."
 +++
@@ -15,6 +15,12 @@ den Ton und ob es jetzt hinausgehen soll.
 
 Ein KI-Agent darf einen Text entwerfen und prüfen, zählt aber nie als zweite Person, und er
 veröffentlicht oder verschickt nur auf ausdrückliche Anweisung des Operators (siehe AGT-4).
+
+Wo niemand sonst lesen kann, etwa in einer Organisation aus einer Person, liest der Autor den Text
+nach einer Pause, frühestens am nächsten Tag, noch einmal nach den Punkten oben, oder bittet eine
+Person außerhalb der Organisation darum; das Handbuch oder das Repository hält das als Erklärung zu
+dieser Regel fest. Bei Arbeit im Auftrag kann die Abnahme durch den Auftraggeber die zweite Lesung
+sein.
 
 ## Why
 

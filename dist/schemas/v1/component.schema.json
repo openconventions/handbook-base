@@ -156,6 +156,12 @@
       "type": "boolean",
       "description": "Only for a check: true if it needs the network; the audit runs it only with audit --network and skips it otherwise."
     },
+    "aspects": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "Only for a check: the aspects its findings carry in aspect, which an explanation can name as <ID>:<aspect> to leave out only the findings of that aspect."
+    },
     "level": {
       "enum": [
         "error",

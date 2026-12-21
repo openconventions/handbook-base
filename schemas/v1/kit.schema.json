@@ -150,6 +150,9 @@
           "network": {
             "type": "boolean"
           },
+          "aspects": {
+            "$ref": "component.schema.json#/properties/aspects"
+          },
           "level": {
             "enum": [
               "error",

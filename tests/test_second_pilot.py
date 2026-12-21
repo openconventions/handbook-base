@@ -174,7 +174,7 @@ class CheckRequirementsNetworkAndLevelTest(Case):
         self.assertEqual(code, 1, findings)
         self.assertIn(("error", "deploy-bot", "check x-two (X-HW-1): no label"), findings)
         self.assertIn(("error", "deploy-bot", "check x-two (GIT-1): commit style; GIT-1 is explained, but its "
-                       "explanation does not name this check in checks"), findings)
+                       "explanation does not name this check, or the aspect of this finding, in checks"), findings)
         declaration = self.org.repos / "deploy-bot/repository.toml"
         declaration.write_text(declaration.read_text().replace(
             'which writes its own messages."', 'which writes its own messages."\nchecks = ["x-two"]'))

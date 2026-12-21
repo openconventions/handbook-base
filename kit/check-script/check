@@ -5,16 +5,19 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Every vendored release still matches its manifest (rule CODE-8).
+# Every vendored release still matches its manifest (rule CODE-8); a release that vendir.yml takes in
+# part (includePaths) as that part.
 handbook_dir="{{handbook_dir}}"
 shopt -s nullglob
 seen=()
+vendir=()
+[ -f vendir.yml ] && vendir=(--vendir vendir.yml)
 for release in external/*/ "$handbook_dir"; do
   [ -f "${release%/}/manifest.json" ] || continue
   real="$(realpath "$release")"
   case " ${seen[*]-} " in *" $real "*) continue ;; esac
   seen+=("$real")
-  python3 "${handbook_dir%/}/tools/oc_release.py" verify "${release%/}"
+  python3 "${handbook_dir%/}/tools/oc_release.py" verify ${vendir[@]+"${vendir[@]}"} "${release%/}"
 done
 
 echo "check: the real gate is not set up yet; add it to scripts/check (rule CODE-1)" >&2
