@@ -21,7 +21,9 @@ spec/tooling.md of common says. Reads the repository, writes nothing.
 """
 
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -154,6 +156,33 @@ def service_triggers(on):
     return found
 
 
+LIMIT = 1 << 20  # bytes read of one workflow: a workflow is far smaller
+OPEN_FLAGS = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0) | getattr(os, "O_BINARY", 0)
+
+
+def read_small(path):
+    """The text of a regular UTF-8 file of at most LIMIT bytes, else None: a link to a device, a pipe,
+    a directory or an endless file is never read."""
+    try:
+        fd = os.open(path, OPEN_FLAGS)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        data = os.read(fd, LIMIT + 1)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    if len(data) > LIMIT:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
 def holds_secrets(node):
     """Whether a part of the workflow refers to secrets; each node is visited once, so YAML aliases
     that share nodes cannot make the walk grow."""
@@ -241,7 +270,8 @@ def problems(workflow, gate, command):
         found.append(("has no unconditional step that runs the whole gate",
                       f"Add a step of its own whose run is exactly `{command}`, optionally after "
                       "`nix develop --command `, without if, continue-on-error or shell, in a job without a "
-                      "condition, a default shell or a need on a job with a condition."))
+                      "condition, a default shell or a need on a job with a condition. A further check, such as one for "
+                      "advisories, can be a job of the workflow that runs the gate instead."))
     return found
 
 
@@ -259,7 +289,10 @@ def findings(repo, options):
     for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() else []:
         where = path.relative_to(repo).as_posix()
         try:
-            workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+            text = read_small(path)
+            if text is None:
+                raise ValueError("not a regular UTF-8 file of at most 1 MiB")
+            workflow = yaml.safe_load(text)
         except (OSError, UnicodeDecodeError, ValueError, RecursionError, yaml.YAMLError) as error:
             found.append(
                 {

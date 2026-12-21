@@ -385,6 +385,14 @@ class ChecksTest(unittest.TestCase):
                          [("error", "has no unconditional step that runs the whole gate")])  # a real defect
         self.write(".github/workflows/check.yml", "jobs: [unclosed\n")
         self.assertEqual([level for level, _, _ in self.check("update-gate")], ["warning"])  # unreadable
+        (self.repo / ".github/workflows/check.yml").unlink()
+        (self.repo / ".github/workflows/check.yml").mkdir()  # a folder is no workflow file
+        self.assertEqual([level for level, _, _ in self.check("update-gate")], ["warning"])
+        (self.repo / ".github/workflows/check.yml").rmdir()
+        if os.name == "posix" and Path("/dev/zero").exists():  # a link to an endless file is never read
+            (self.repo / ".github/workflows/check.yml").symlink_to("/dev/zero")
+            self.assertEqual([level for level, _, _ in self.check("update-gate")], ["warning"])
+            (self.repo / ".github/workflows/check.yml").unlink()
         self.write(".github/workflows/check.yml", workflow.replace("contents: read", "contents: write"))
         self.assertIn("does not limit its token to read rights", self.check("update-gate")[0][2])
         default = template.replace("{{check_on}}", '{ pull_request: {}, push: { branches: [main], tags: ["v*"] }, '

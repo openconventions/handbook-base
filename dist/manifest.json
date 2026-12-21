@@ -1,13 +1,13 @@
 {
   "name": "openconventions/handbook-base",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "executable": [
     "tools/handbook.py"
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "816c259427f27e3c83731f27d58689014144d7f9cd96b7bae4a5fdc47c16ed46",
-      "bytes": 2094
+      "sha256": "80173d76b16a1d8dd99dda51912a6ba2684bf204da37ae59993b1ea1e51a320b",
+      "bytes": 2707
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -26,7 +26,7 @@
       "bytes": 1127
     },
     "VERSION": {
-      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67",
+      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9",
       "bytes": 6
     },
     "catalog/catalog.toml": {
@@ -658,8 +658,8 @@
       "bytes": 574
     },
     "kit/claude-settings/settings.json": {
-      "sha256": "04c7896d8155cdd7b7c98cc5edf8705821aa2474529071466e2344551241f58a",
-      "bytes": 1055
+      "sha256": "ec9fd8184f12dfeb61146503b7f8ea04306a46eda0ddeb0aec2c3870ad9a2209",
+      "bytes": 1354
     },
     "kit/decision-record/component.toml": {
       "sha256": "ae2968befda50d6490de073bc6a49887ac8acdb0f4bfd3ba8a4d502b8e73d049",
@@ -778,8 +778,8 @@
       "bytes": 622
     },
     "kit/update-gate/check.py": {
-      "sha256": "5327e8da9b098ba9654b8f26537386046de08626d496c54ceaccc29c8028a431",
-      "bytes": 13628
+      "sha256": "4c60c900b0befb8beeecd670092b99b1c219a95d0826b8fad0c85741a6a9c56f",
+      "bytes": 14687
     },
     "kit/update-gate/component.toml": {
       "sha256": "2d6add787c29cd36fa7e9ca0e20c71c3fde34abf085068aa12d1660641954cc9",
@@ -894,8 +894,8 @@
       "bytes": 24164
     },
     "spec/profiles.md": {
-      "sha256": "31e15778683317854bc499151612ed838f3246d690adf264fcebce33e5b0ec60",
-      "bytes": 23601
+      "sha256": "d70887f20f8e6c27770fb8a21401ddeb123da4ae2d17fab089e12b3f63370f73",
+      "bytes": 23677
     },
     "spec/rules.md": {
       "sha256": "5770ae684f3aa7a462a84550e854cf8785435b8394ea760af6b91de3f90126ef",

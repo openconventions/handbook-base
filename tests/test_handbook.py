@@ -17,6 +17,7 @@ from unittest import mock
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent.parent
+BASE_VERSION = (ROOT / "VERSION").read_text().strip()  # the catalogue version this tree releases
 FIXTURE = ROOT / "tests" / "fixtures" / "example-co"
 PROFILE = FIXTURE / "handbook"
 sys.path.insert(0, str(ROOT / "tools"))
@@ -265,7 +266,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(oc_release.verify(self.dist), [])
         manifest = json.loads(self.read("manifest.json"))
         self.assertEqual((manifest["name"], manifest["version"]), ("example-co/handbook", "1.0.0"))
-        self.assertEqual(manifest["standard"], {"name": "openconventions/handbook-base", "version": "0.1.0"})
+        self.assertEqual(manifest["standard"], {"name": "openconventions/handbook-base", "version": BASE_VERSION})
 
     def test_every_markdown_file_starts_with_the_managed_header(self):
         for path in [*self.dist.glob("agents/*.md"), *self.dist.glob("docs/*.md")]:
@@ -1018,7 +1019,7 @@ class KitTest(unittest.TestCase):
               "kit/review-deviations/**"], "CC0-1.0"),
             (["kit/x-device-register/**"], "CC0-1.0"),
         ])
-        self.assertIn("Open Conventions contributors: catalogue openconventions/handbook-base 0.1.0",
+        self.assertIn(f"Open Conventions contributors: catalogue openconventions/handbook-base {BASE_VERSION}",
                       annotations[0]["SPDX-FileCopyrightText"][0])
         self.assertEqual(annotations[0]["SPDX-FileCopyrightText"][1:], ["2026 Example Co"])
         self.assertEqual(annotations[3]["SPDX-FileCopyrightText"], ["2026 Example Co"])
@@ -1372,7 +1373,7 @@ class InitTest(unittest.TestCase):
         self.assertEqual(tomllib.loads((folder / "REUSE.toml").read_text())["annotations"][0]["precedence"], "closest")
         self.assertEqual((folder / "VERSION").read_text(), "0.1.0\n")
         vendir = (folder / "vendir.yml").read_text()
-        for line in ('url: "https://github.com/openconventions/handbook-base"', 'ref: "v0.1.0"',
+        for line in ('url: "https://github.com/openconventions/handbook-base"', f'ref: "v{BASE_VERSION}"',
                      '- "dist/**/*"', "newRootPath: dist", "#     path: dist"):
             self.assertIn(line, vendir)
         # A folder next to the repository stays relative, so that both can move together; a folder that

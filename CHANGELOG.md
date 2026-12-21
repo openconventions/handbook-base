@@ -6,10 +6,19 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+Safer Claude Code settings and a sturdier `update-gate` check in the kit.
+
 ### Changed
 
-- The kit component `claude-settings` also denies reading and editing SSH host keys, age keys and
-  `~/.config/sops/`, and decrypting with `sops` or `age` in the shell. Repositories that have the
+- The check `update-gate` reads only regular workflow files of at most 1 MiB, so a link to a device
+  or an endless file makes a warning instead of filling the memory; its hint names the way out for
+  a further check, a job in the workflow that runs the gate.
+- `[organisation]` of a profile can also be one person's account with its repositories.
+- The kit component `claude-settings` also denies reading and editing SSH host keys (in the
+  repository and in `/etc/ssh/`), age keys and `~/.config/sops/`, and decrypting with `sops` or
+  `age` in the shell, also behind a runner such as `nix shell`. Repositories that have the
   file already add the rules by hand; the check `deny-rules` still requires only its four rules.
 
 ## [0.1.0] - 2026-12-20
@@ -34,5 +43,6 @@ All notable changes to this repository are documented here. The format follows
 - The skill `adopt-open-conventions`, which lets an agent adopt the bases, move an existing
   handbook onto them, update a vendored release and check the result.
 
-[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/openconventions/handbook-base/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/openconventions/handbook-base/releases/tag/v0.1.0

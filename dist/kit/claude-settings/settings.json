@@ -28,6 +28,8 @@
       "Edit(**/*.agekey)",
       "Read(~/.config/sops/**)",
       "Edit(~/.config/sops/**)",
+      "Read(//etc/ssh/ssh_host_*_key)",
+      "Edit(//etc/ssh/ssh_host_*_key)",
       "Bash(sops -d *)",
       "Bash(sops --decrypt *)",
       "Bash(sops decrypt *)",
@@ -35,7 +37,14 @@
       "Bash(sops exec-env *)",
       "Bash(sops exec-file *)",
       "Bash(age -d *)",
-      "Bash(age --decrypt *)"
+      "Bash(age --decrypt *)",
+      "Bash(* sops -d *)",
+      "Bash(* sops --decrypt *)",
+      "Bash(* sops decrypt *)",
+      "Bash(* sops exec-env *)",
+      "Bash(* sops exec-file *)",
+      "Bash(* age -d *)",
+      "Bash(* age --decrypt *)"
     ]
   }
 }

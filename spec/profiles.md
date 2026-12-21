@@ -61,9 +61,10 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   inside the handbook repository is a vendored release and MUST carry its `manifest.json`,
   against which `check` verifies it; a missing one is an error. A working copy of handbook-base
   outside the repository is used as it is.
-- `[organisation]` names the organisation. `licence` MUST name the licence of its own texts (own
-  rules, amendments, labels, translations): an SPDX identifier, or `LicenseRef-…` for terms of
-  its own such as "all rights reserved", with the text in `LICENSES/<licence>.txt` of the handbook
+- `[organisation]` names the organisation: a company, a club, a team, or one person's account with
+  its repositories. `licence` MUST name the licence of its own texts (own rules, amendments,
+  labels, translations): an SPDX identifier, or `LicenseRef-…` for terms of its own such as "all
+  rights reserved", with the text in `LICENSES/<licence>.txt` of the handbook
   repository unless the catalogue ships it. There is no default; the catalogue's part keeps
   CC BY 4.0 with its attribution ([licences][common-releases-licences]). `copyright` MUST give the
   copyright line of those texts, or one line per holder; the release's `REUSE.toml` names it as
