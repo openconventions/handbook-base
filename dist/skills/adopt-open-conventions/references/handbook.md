@@ -106,8 +106,9 @@ links (below).
 
 The pack `reference`, the reference kit, adds optional kit components (kit, "Catalogue components"):
 `scripts/check`, a check workflow for GitHub Actions, Git hooks in `.githooks/`, a Nix flake with
-`.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, and a Renovate preset with the
-`renovate.json` that extends it. Adopt it only where the organisation uses these tools; its
+`.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, a Renovate preset with the
+`renovate.json` that extends it, and a skill for the update pull requests that Renovate leaves open.
+Adopt it only where the organisation uses these tools; its
 [texts](../../../spec/rules.md#texts-of-packs) below the rules also say how this setup follows them,
 so write no amendment that repeats them; leave out single components with `[kit] deselect`, and with
 a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renovate-pin` with

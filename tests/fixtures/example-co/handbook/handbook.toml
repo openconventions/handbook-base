@@ -1,6 +1,6 @@
 # The profile of the fictional organisation Example Co, used by the tests.
 release = "example-co/handbook"   # the version is in VERSION
-packs = ["core", "software"]
+packs = ["core", "agents", "software"]
 
 [standard]
 source = "../../../.."   # the root of handbook-base; an organisation uses external/handbook-base

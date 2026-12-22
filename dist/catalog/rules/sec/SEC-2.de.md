@@ -1,6 +1,6 @@
 +++
 id = "SEC-2"
-revision = 2
+revision = 3
 title = "Keine nicht öffentlichen Personendaten und kein Laufzeitzustand in Repositorys"
 short = "Nicht öffentliche Personendaten, Laufzeitzustand, Sicherungen und Abzüge gehören in kein Repository und keine Historie."
 +++
@@ -10,14 +10,19 @@ short = "Nicht öffentliche Personendaten, Laufzeitzustand, Sicherungen und Abz�
 Committe keine Personendaten, die nicht zur Veröffentlichung bestimmt sind, etwa Mitglieder- oder
 Kundenlisten, Exporte, ausgefüllte Formulare oder Kontaktdaten aus Unterlagen, und keinen
 Laufzeitzustand, keine Sicherungen und keine Datenbankabzüge. Schreib sie auch nicht in
-Build-Ergebnisse, in Speicher, die andere Benutzer eines Rechners lesen können, oder in
-aufbewahrte Logs. Nutze für Tests, Seeds, Vorlagen und Beispiele erfundene oder erzeugte Daten,
-mit reservierten Domains wie `example.com`. Für Geheimnisse gilt SEC-1.
+Build-Ergebnisse, in Speicher, die andere Benutzer eines Rechners lesen können, oder in aufbewahrte
+Logs. Nutze für Tests, Vorlagen und Beispiele erfundene Daten, mit reservierten Domains wie
+`example.com`. Für Geheimnisse gilt SEC-1.
 
-Was die Organisation auf einer Rechtsgrundlage veröffentlicht, bleibt erlaubt: das Impressum, die
-Namen von Autoren und Rechteinhabern, Danksagungen sowie Fotos und Namen mit Einwilligung (siehe
-PUB-2). Ein Daten-Repository darf pseudonymisierte Daten enthalten, wie DATA-2 es beschreibt;
-identifizierbare Rohdaten bleiben außerhalb.
+Erlaubt bleiben:
+
+- was die Organisation auf einer Rechtsgrundlage veröffentlicht, etwa das Impressum, die Namen von
+  Autoren und Rechteinhabern oder Fotos und Namen mit Einwilligung;
+- Protokolle und andere Unterlagen, die die Organisation aufbewahren muss, in einem privaten
+  Repository, das nur die Berechtigten lesen können, und mit nicht mehr Personendaten, als die
+  Unterlage braucht. Listen, Anlagen mit persönlichen Angaben und alles, was eines Tages gelöscht
+  werden muss, bleiben außerhalb, denn die Historie eines Repositorys vergisst nichts;
+- pseudonymisierte Forschungsdaten; Rohdaten, die Menschen erkennbar machen, bleiben außerhalb.
 
 ## Why
 
@@ -27,9 +32,7 @@ lassen sich nicht zurückholen, wenn sie sich einmal verbreitet haben.
 
 ## Example
 
-Die Anwendung hält ihre Datenbank in `data/`, das in der `.gitignore` steht, und ihre Tests legen
-eine frische aus erzeugten Fixtures an. Die Vorlage für den Aufnahmeantrag ist mit
-`jane.doe@example.com` ausgefüllt; die echten Anträge bleiben in der Mitgliederverwaltung des
-Vereins, während das Impressum der Website den Vorstand nennt, wie das Gesetz es verlangt. In der
-Referenzumsetzung gibt der Build keinen Mitgliederexport in den Nix-Store, den jeder Benutzer des
-Rechners lesen kann.
+Die Vorlage für den Aufnahmeantrag ist mit `jane.doe@example.com` ausgefüllt; die echten Anträge
+bleiben in der Mitgliederverwaltung des Vereins. Das Protokoll im privaten Repository des Vorstands
+sagt, wer zum Kassenwart gewählt wurde; die Anwesenheitsliste mit Unterschriften bleibt in den Akten
+des Vorstands.

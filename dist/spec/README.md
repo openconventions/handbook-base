@@ -86,7 +86,7 @@ Everything has a default; an organisation adds a place only when it needs it.
 | How the agents' core and the pages for people look (rules and budget of the core, emojis) | `[settings]` in `handbook.toml` | [two audiences](profiles.md#two-audiences) |
 | Retired own IDs | `[[retired]]` in `handbook.toml` | [profile file](profiles.md#profile-file) |
 | Own labels, languages and translations | `locales/`, `translations/` | [own languages](profiles.md#own-languages-and-translations) |
-| Own kit components, replacing a catalogue one, leaving one out, or counting a catalogue check strictly | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](kit.md) |
+| Own kit components, replacing a catalogue one or leaving one out | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](kit.md) |
 | Own checks that the audit runs in every repository, with their requirements | `kit/x-<id>/` of kind `check` | [checks](kit.md#checks) |
 | Deviations of the organisation | `exceptions.toml` | [deviations](deviations.md) |
 | Deviations of one repository | `[[explanation]]` in `repository.toml` | [explanations](deviations.md#explanations) |

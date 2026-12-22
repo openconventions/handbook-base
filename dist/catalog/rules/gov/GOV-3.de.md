@@ -28,7 +28,7 @@ schriftliche Übergabe lässt den Nachfolger anfangen, ohne zu raten.
 
 ## Example
 
-Der IT-Beauftragte der Schule wechselt zum Schuljahresende an eine andere Schule. Seine Übergabe
-nennt die Admin-Konten, wo das Inventar der Geräte liegt, die noch offene Bestellung neuer Laptops
-und wen man beim Lieferanten anruft. Das Sekretariat legt für seinen Nachfolger eigene Admin-Konten
-an, löscht seine an seinem letzten Tag und ändert das Passwort des gemeinsamen Druckerkontos.
+Der IT-Beauftragte der Schule wechselt an eine andere Schule. Seine Übergabe nennt die Admin-Konten,
+wo das Inventar der Geräte liegt und die noch offene Bestellung neuer Laptops. Das Sekretariat legt
+für seinen Nachfolger eigene Admin-Konten an, löscht seine an seinem letzten Tag und ändert das
+Passwort des gemeinsamen Druckerkontos.

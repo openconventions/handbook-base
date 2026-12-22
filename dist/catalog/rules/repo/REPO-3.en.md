@@ -26,6 +26,6 @@ keep what was visible. A private repository can be opened at any time.
 
 ## Example
 
-The club's board decides in its meeting to open the `website` repository; the minutes record the
-decision (GOV-1), and the secretary checks the history before switching it. An open-source project
-records once that all its repositories are public, so it creates new ones public right away.
+The club's board decides in its meeting to open the `website` repository; the minutes record it, and
+the secretary checks the history before switching it. An open-source project records once that all
+its repositories are public, so it creates new ones public right away.

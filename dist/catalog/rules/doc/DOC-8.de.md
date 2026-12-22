@@ -9,14 +9,11 @@ short = "Neue Dateien und Ordner heißen kebab-case in ASCII; Einstiegsdateien, 
 
 Benenne neue Dateien und Ordner in kebab-case und ASCII, ohne Leerzeichen: `boat-bookings.md`,
 Buchstaben wie ä als ae geschrieben. Großbuchstaben nur für Einstiegsdateien, die im Ordner
-auffallen sollen, etwa README, AGENTS, CHANGELOG, CONTRIBUTING, LICENSE, SECURITY, SKILL und
-VERSION.
+auffallen sollen, etwa README, AGENTS, CHANGELOG, LICENSE und SECURITY.
 
-Code-Dateien und -Ordner heißen englisch (DOC-1) und folgen der Konvention ihrer Sprache
-(`build_tokens.py`, `BrandMark.tsx`). Seiten, die für Menschen geschrieben sind, dürfen in der
-Sprache der Prosa nach DOC-1 heißen, in ASCII wie oben. Dateien von Dritten behalten ihren
-Originalnamen, ebenso Namen, die ein Werkzeug oder eine Plattform vorgibt, etwa `.github` oder
-`Dockerfile`. Bestehende Namen bleiben; benenne eine Datei nur aus einem eigenen Grund um, denn
+Code-Dateien folgen der Konvention ihrer Sprache (`build_tokens.py`, `BrandMark.tsx`). Dateien von
+Dritten behalten ihren Originalnamen, ebenso Namen, die ein Werkzeug oder eine Plattform vorgibt,
+etwa `Dockerfile`. Bestehende Namen bleiben; benenne eine Datei nur aus einem eigenen Grund um, denn
 Umbenennen bricht Links.
 
 ## Why

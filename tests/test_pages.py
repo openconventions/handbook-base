@@ -1,6 +1,7 @@
 """Pages and the legend of the catalogue, built-in parameters, and defaults that follow from a parameter."""
 
 import json
+import re
 import unittest
 
 import test_handbook
@@ -69,7 +70,7 @@ class LegendTest(unittest.TestCase):
         org = Org()
         self.addCleanup(org.cleanup)
         path = org.path("base/catalog/catalog.toml")
-        text = path.read_text().split("\n[legend]\n")[0]
+        text = re.sub(r"\n\[legend\]\n.*?(?=\n\[|\n# Areas)", "", path.read_text(), flags=re.S)
         path.write_text(text + '\n[legend]\nMUST = "❗"\nSHOULD = "👍"\nsecurity = "🔒"\nnowhere = "🧊"\n')
         org.edit("handbook.toml", r"^\[params\]$", '[settings.docs]\nemoji = { security = "🛡️" }\n\n[params]\nemoji_style = "guided"')
         dist = org.root / "dist"
@@ -86,7 +87,7 @@ class DefaultWhenTest(unittest.TestCase):
     def test_the_triggers_follow_from_ci_runs(self):
         org = Org()
         self.addCleanup(org.cleanup)
-        org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "release", "reference"]')
+        org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "release", "reference"]')
         dist = org.root / "dist"
         for value, trigger in (("every-change", "pull_request: {}"), ("releases-and-updates", 'branches: ["renovate/**"]')):
             org.edit("handbook.toml", r"^\[params\]$(\nci_runs = .*$)?", f'[params]\nci_runs = "{value}"')

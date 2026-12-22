@@ -25,7 +25,8 @@ agents, ready pages, and a self-audit that really runs the checks.
   `ci_runs`.
 - **Kit.** The component `decision-record` is gone; remove it from `kit.deselect`. A template that
   `apply` copied stays yours. `editorconfig` is now a scaffold: replace the link `.editorconfig` by
-  a copy of the file it leads to, and remove `editorconfig` from `kit.deselect`.
+  a copy of the file it leads to, remove `editorconfig` from `kit.deselect` and the parameter
+  `markdown_max_line_length` from `[params]`.
 - **Self-audit.** `audit external/handbook .` in a repository now runs the checks of the kit. Fix
   what it finds, or explain the rule in `repository.toml`.
 - **Legend and pages.** The catalogue has a legend for `emoji_style = "guided"` and pages. Delete
@@ -36,7 +37,11 @@ agents, ready pages, and a self-audit that really runs the checks.
 - The pack `agents` with the rules for work with AI agents. Organisations that only want rules for
   people leave it out.
 - Pages in the catalogue: they come with their pack, and an own page of the same name replaces them.
-- A default legend of emojis for the pages for people.
+- The parameters `agent_deploys` and `agent_user_data` (AGT-4): whether agents may deploy or read
+  real data of users on an explicit instruction, which is the default, or never.
+- The skill `dependency-maintenance` in the pack `reference`, for the pull requests that Renovate
+  does not merge by itself.
+- Pages about creating a repository, and a legend of emojis for the pages for people.
 - Built-in parameters `{{organisation}}`, `{{repositories}}`, `{{licence}}` and `{{copyright}}`.
 - `default_when` gives an option of a kit component a default that follows from a parameter.
 - `init` writes `scripts/release`, and the release ships `oc_publish.py` for it.
@@ -47,6 +52,10 @@ agents, ready pages, and a self-audit that really runs the checks.
 - **The self-audit runs the checks.** A repository that audits itself with the tool of its vendored
   release skipped every check of the kit and still said "0 errors", even with a private key in the
   repository. The checks now run when the tool belongs to that release.
+- The rules name no products any more; the texts of the pack `reference` do. Many rules are shorter.
+- New revisions, which existing exceptions and explanations should be checked against: PRE-1, AGT-4,
+  AGT-6, SEC-2, SEC-4, WORK-3, DOC-3, REPO-2, CODE-5, ENV-3, ENV-4, GOV-1, GOV-2 and PUB-1. PUB-1
+  asks for a second reader only where a mistake is costly; REPO-2 has no limit of length.
 - `audit` prints only errors, warnings and one line with their number.
 - `apply` copies a file where the system allows no symbolic links; such a copy counts like the link.
 - `update` names a sentence of an amendment only when the rule says the same since the new release,
@@ -56,8 +65,8 @@ agents, ready pages, and a self-audit that really runs the checks.
 
 ### Removed
 
-- `kit.strict`, `max_words`, `must_from`, `review_by`, `mappings`, `widen` and the kit component
-  `decision-record`.
+- `kit.strict`, `max_words`, `markdown_max_line_length`, `must_from`, `review_by`, `mappings`,
+  `widen` and the kit component `decision-record`.
 
 ### Fixed
 

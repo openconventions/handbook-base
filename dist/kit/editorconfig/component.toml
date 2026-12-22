@@ -1,16 +1,11 @@
-# A base EditorConfig: encoding, line endings and indentation for every editor.
+# A base EditorConfig, copied once: encoding, line endings and indentation for every editor.
 id = "editorconfig"
 kind = "config"
 pack = "software"
-description = "A base EditorConfig: UTF-8, LF line endings, a final newline and space indentation, an optional line length for Markdown, and vendored releases under external/ left as they are."
+description = "A base EditorConfig: UTF-8, LF line endings, a final newline and space indentation, and vendored releases under external/ left as they are."
 applies_to = { kind = ["code"], visibility = ["all"] }
 licence = "CC0-1.0"
-delivery = "reference"
-templated = ["editorconfig"]
-
-[options.markdown_max_line_length]
-description = "The longest line of Markdown files that editors keep to, a number such as 100, or off."
-default = "off"
+delivery = "scaffold"
 
 [[targets]]
 source = "editorconfig"

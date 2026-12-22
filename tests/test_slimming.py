@@ -49,7 +49,7 @@ class Case(unittest.TestCase):
 class CoreTest(Case):
     def test_the_core_of_the_catalogue_is_short(self):
         """Every pack that a software organisation uses: at most 30 rules, every MUST rule among them."""
-        packs = {"core", "software", "release", "ops", "ui", "brand", "publishing", "reference"}
+        packs = {"core", "agents", "software", "release", "ops", "ui", "brand", "publishing", "reference"}
         chosen = [meta for path in sorted((ROOT / "catalog/rules").glob("*/*.en.md"))
                   for meta in [tomllib.loads(path.read_text().split("+++")[1])] if meta["pack"] in packs]
         core = [meta["id"] for meta in chosen if meta.get("core") or meta["level"] == "MUST"]
@@ -112,7 +112,7 @@ class CoreTest(Case):
 
 class PackTextTest(Case):
     def adopt(self):
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
 
     def test_the_catalogue_has_every_text_in_every_language(self):
         files = sorted((ROOT / "catalog/packs/reference").iterdir())
@@ -164,7 +164,7 @@ class QuietTest(Case):
 
 class RepositoryTest(Case):
     def repository(self, params=""):
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         repo = self.org.root / "app"
         repo.mkdir()
         (repo / "repository.toml").write_text(f'name = "app"\nkind = ["code"]\nvisibility = "private"\n{params}')
@@ -336,7 +336,7 @@ class UpdateTest(Case):
                          "2 sentence(s) (1 too short to compare)")
 
     def test_update_warns_before_a_duty_of_a_must_rule_is_deleted(self):
-        text = "Live-Systeme bleiben auch auf ausdrückliche Anweisung des Operators für diese Aufgabe tabu."
+        text = "KI-Agenten tun es auf keine ausdrückliche Anweisung, auch nicht zur Diagnose."
         self.org.write("amend/AGT-4.de.md", f'+++\nrule = "AGT-4"\nshort = "Nie ausliefern."\n+++\n\n{text}\n')
         for lang in ("en", "de"):  # the rule says it only since the new release
             path = self.org.path(f"external/handbook-base/catalog/rules/agt/AGT-4.{lang}.md")
@@ -349,7 +349,7 @@ class UpdateTest(Case):
         self.assertIn("is stricter than", finding["hint"])
 
     def test_update_names_a_repetition_only_once(self):
-        text = "Live-Systeme bleiben auch auf ausdrückliche Anweisung des Operators für diese Aufgabe tabu."
+        text = "KI-Agenten tun es auf keine ausdrückliche Anweisung, auch nicht zur Diagnose."
         self.org.write("amend/AGT-4.de.md", f'+++\nrule = "AGT-4"\nshort = "Nie ausliefern."\n+++\n\n{text}\n')
         _, data = run_json(self, "update", self.org.profile)  # the rule said the same before the update
         self.assertFalse([f for f in data["findings"] if "use the words of AGT-4" in f["message"]])

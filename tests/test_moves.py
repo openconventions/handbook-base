@@ -91,7 +91,7 @@ class ParametersTest(unittest.TestCase):
         self.assertEqual(self.own_rule(rule)[0], 0)
 
     def test_text_in_a_json_template_is_escaped_and_the_result_must_be_json(self):
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nupdate_timezone = \'Etc/UTC", "x": "y\'')
         dist, _ = self.build()
         preset = json.loads((dist / "kit/renovate-preset/default.json").read_text())
@@ -123,7 +123,7 @@ class ParametersTest(unittest.TestCase):
         self.assertEqual(code, 0, out)  # an own rule that does not say it keeps the catalogue's
 
     def test_the_renovate_preset_takes_its_options(self):
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         dist, _ = self.build()
         preset = json.loads((dist / "kit/renovate-preset/default.json").read_text())
         self.assertEqual(preset["rebaseWhen"], "auto")
@@ -132,15 +132,12 @@ class ParametersTest(unittest.TestCase):
                     and "matchPackageNames" in rule]
         self.assertEqual(runtimes[0]["matchPackageNames"], [])  # matches nothing (Renovate)
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nrebase_when = "conflicted"\n'
-                      'manual_runtimes = ["node", "@types/node"]\nmarkdown_max_line_length = "100"')
+                      'manual_runtimes = ["node", "@types/node"]')
         dist, _ = self.build()
         preset = json.loads((dist / "kit/renovate-preset/default.json").read_text())
         self.assertEqual(preset["rebaseWhen"], "conflicted")
         self.assertIn({"description": runtimes[0]["description"], "matchPackageNames": ["node", "@types/node"],
                        "matchUpdateTypes": ["major"], "enabled": False}, preset["packageRules"])
-        editorconfig = (dist / "kit/editorconfig/editorconfig").read_text()
-        self.assertIn("[*.md]\nmax_line_length = 100\n", editorconfig)
-        self.assertIn("[{external/**,vendir.lock.yml}]\ncharset = unset\n", editorconfig)
         kit = {c["id"]: c for c in json.loads((dist / "kit.json").read_text())["components"]}
         self.assertEqual(kit["check-workflow"]["applies_to"]["kind"], ["all"])
         self.assertEqual(kit["update-gate"]["aspects"], ["gate", "safety"])
@@ -166,7 +163,7 @@ class AuditTest(unittest.TestCase):
     def setUp(self):
         self.org = Org()
         self.addCleanup(self.org.cleanup)
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "release", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "release", "reference"]')
         self.repo = self.org.repos / "website"
         (self.repo / ".github/workflows").mkdir(parents=True)
 
@@ -273,7 +270,7 @@ class ApplyTest(unittest.TestCase):
     def test_apply_says_that_it_merges_nothing_into_a_kept_scaffold(self):
         org = Org()
         self.addCleanup(org.cleanup)
-        org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         repo = org.repos / "website"
         self.assertEqual(run("build", org.profile, "--out", repo / "external/handbook")[0], 0)
         (repo / ".claude").mkdir()

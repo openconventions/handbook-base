@@ -84,8 +84,8 @@ class RepositoryParametersTest(Case):
 
     def test_a_looser_value_of_should_rules_is_advice(self):
         self.pin("website")
-        self.declare("website", 'emoji_style = "guided"')  # DOC-3 and REPO-2, both SHOULD rules
-        message = "params.emoji_style: 'guided' is looser than the handbook's 'none', which is a deviation from DOC-3, REPO-2"
+        self.declare("website", 'emoji_style = "guided"')  # DOC-3, a SHOULD rule
+        message = "params.emoji_style: 'guided' is looser than the handbook's 'none', which is a deviation from DOC-3"
         _, data, findings, _ = self.audit("website")
         self.assertIn(("warning", "website/repository.toml", message), findings)
         _, data, findings, _ = self.audit("website", strict=True)
@@ -121,14 +121,6 @@ class RepositoryParametersTest(Case):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("order of parameter git_autonomy does not list exactly its allowed values", out)
-
-    def test_agt_4_says_that_propose_changes_no_files_and_edit_commits_nothing(self):
-        for lang, texts in (("en", ("it changes no files", "`edit`: it changes files in the working tree but "
-                                    "commits nothing")),
-                            ("de", ("Er ändert keine Dateien", "`edit`: Er ändert Dateien im Arbeitsverzeichnis"))):
-            rule = " ".join((ROOT / f"catalog/rules/agt/AGT-{4}.{lang}.md").read_text().split())
-            for text in texts:
-                self.assertIn(text, rule)
 
 
 class CheckRequirementsNetworkAndLevelTest(Case):

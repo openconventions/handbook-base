@@ -10,7 +10,11 @@ retired = []
 
 [packs.core]
 description = "Every organisation and every repository."
-families = ["PRE", "AGT", "WORK", "SEC", "DOC", "REPO"]
+families = ["WORK", "SEC", "DOC", "REPO"]
+
+[packs.agents]
+description = "Organisations that work with AI agents: what agents may do and how they find the rules."
+families = ["PRE", "AGT"]
 
 [packs.software]
 description = "Repositories with code: review, tests, style, dependencies, commits."
@@ -36,7 +40,7 @@ families = ["BRAND"]
 description = "Public repositories."
 families = ["OSS"]
 
-[packs.data]
+[packs.research-data]
 description = "Research data and datasets."
 families = ["DATA"]
 
@@ -51,6 +55,37 @@ families = []
 [packs.publishing]
 description = "Every field: publications, consent for photos and names, legal notices."
 families = ["PUB"]
+
+# The emojis of the pages for people that the build writes with emoji_style guided: areas, pages, fixed
+# places and levels. settings.docs.emoji of a handbook replaces or adds single ones. Their meaning is on
+# the page emoji-legend (pages/).
+[legend]
+handbook = "📚"
+agents = "🤖"
+working = "🔁"
+security = "🔐"
+documentation = "✍️"
+repositories = "📦"
+code = "🧹"
+git = "🌿"
+dependencies = "📌"
+releases = "⚙️"
+environments = "🖥️"
+user-interfaces = "♿"
+brand = "🎨"
+open-source = "🤝"
+data = "🔬"
+governance = "🏛️"
+publishing = "🌍"
+deviations = "🧭"
+exceptions = "⏳"
+explanations = "💡"
+MUST = "⚠️"
+SHOULD = "📏"
+MAY = "✅"
+emoji-legend = "🏷️"
+new-repository = "🚀"
+new-repository-reference = "🧰"
 
 # Areas: one agents/<key>.md and one docs/<key>.md per area, English keys in every language. when ends the
 # sentence "Before you …" ("Bevor du …") with which the agents' core says when to read the file.

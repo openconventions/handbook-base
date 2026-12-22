@@ -20,6 +20,5 @@ dieselben Regeln; zwei Fassungen laufen auseinander.
 
 ## Example
 
-In der Referenzumsetzung enthält die `CLAUDE.md` die Zeile `@AGENTS.md`, damit Claude Code
-dieselbe Datei liest wie Codex und andere Werkzeuge. Die Berechtigungen von Claude Code stehen in
-`.claude/settings.json`, und die `AGENTS.md` nennt die MCP-Server aus `.mcp.json`.
+Ein KI-Agent, der nach einer Datei mit eigenem Namen sucht, findet dort eine mit einer einzigen
+Zeile, die die `AGENTS.md` einbindet. Seine Berechtigungen liegen in seinem eigenen Ordner.

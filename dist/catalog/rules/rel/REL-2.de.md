@@ -7,14 +7,13 @@ short = "Die Release-Notes einer Version sind ihr Abschnitt im CHANGELOG.md, mit
 
 ## Rule
 
-Nimm die Release-Notes einer Version aus ihrem Abschnitt im `CHANGELOG.md`,
-`## [X.Y.Z] - <Datum>`, statt sie eigens zu schreiben (siehe DOC-5). Sammle Änderungen unter
-`## [Unreleased]`, während sie entstehen, und mach daraus beim Veröffentlichen den Abschnitt der
-Version.
+Nimm die Release-Notes einer Version aus ihrem Abschnitt im `CHANGELOG.md`, `## [X.Y.Z] - <Datum>`,
+statt sie eigens zu schreiben (DOC-5). Sammle Änderungen unter `## [Unreleased]`, während sie
+entstehen, und mach daraus beim Veröffentlichen den Abschnitt der Version.
 
-Ein Abschnitt darf mit ein, zwei Sätzen Zusammenfassung beginnen. Nutze diese Kategorien in
-dieser Reihenfolge, zuerst Migration und dann die von
-[Keep a Changelog 1.1.0](https://keepachangelog.com/de/1.1.0/); leere entfallen:
+Ein Abschnitt darf mit ein, zwei Sätzen Zusammenfassung beginnen. Nutze diese Kategorien in dieser
+Reihenfolge, zuerst Migration und dann die von [Keep a Changelog
+1.1.0](https://keepachangelog.com/de/1.1.0/); leere entfallen:
 
 | Kategorie | Englisch | Inhalt |
 | --- | --- | --- |
@@ -26,18 +25,15 @@ dieser Reihenfolge, zuerst Migration und dann die von
 | `### Behoben` | `### Fixed` | Fehlerbehebungen |
 | `### Sicherheit` | `### Security` | behobene Sicherheitslücken |
 
-Jede Version, die etwas bricht, also eine Major-Version oder vor 1.0 eine brechende Minor-Version,
-hat einen Abschnitt Migration. Änderungen ohne Wirkung für Verbraucher, etwa an Build oder Tests,
-bleiben weg oder bekommen eine Zeile. Das Handbuch darf die Überschriften übersetzen, wie oben oder
-englisch, und eine Ergänzung der Organisation darf eigene Namen festlegen; ein Werkzeug, das ein
-Changelog prüft, liest nur `## [X.Y.Z]` und die Überschrift Migration, auch übersetzt oder nach
-einem Emoji.
+Jede Version, die etwas bricht, hat einen Abschnitt Migration. Änderungen ohne Wirkung für
+Verbraucher, etwa an Build oder Tests, bleiben weg oder bekommen eine Zeile. Das Handbuch darf die
+Überschriften übersetzen oder eigene Namen festlegen; Werkzeuge lesen nur `## [X.Y.Z]` und die
+Überschrift Migration, auch übersetzt oder nach einem Emoji.
 
 ## Why
 
-Eine Quelle für Änderungen heißt, dass die Notizen auf der Release-Seite und im Repository nie
-auseinanderlaufen. Wer ein Update einspielt, findet das, was er ändern muss, jedes Mal an derselben
-Stelle zuerst.
+Die Notizen auf der Release-Seite und im Repository laufen nie auseinander, und wer ein Update
+einspielt, findet das, was er ändern muss, jedes Mal an derselben Stelle zuerst.
 
 ## Example
 

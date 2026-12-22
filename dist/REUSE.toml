@@ -12,6 +12,6 @@ SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["kit/agents-entry/**", "kit/check-script/**", "kit/check-workflow/**", "kit/claude-md/**", "kit/claude-settings/**", "kit/decision-record/**", "kit/deny-rules/**", "kit/editorconfig/**", "kit/envrc/**", "kit/external-releases/**", "kit/git-hooks/**", "kit/gitignore/**", "kit/hooks-path/**", "kit/nix-flake/**", "kit/no-secret-files/**", "kit/renovate-config/**", "kit/renovate-pin/**", "kit/renovate-preset/**", "kit/review-deviations/**", "kit/update-gate/**", "kit/workflow-pins/**"]
+path = ["kit/agents-entry/**", "kit/check-script/**", "kit/check-workflow/**", "kit/claude-md/**", "kit/claude-settings/**", "kit/deny-rules/**", "kit/dependency-maintenance/**", "kit/editorconfig/**", "kit/envrc/**", "kit/external-releases/**", "kit/git-hooks/**", "kit/gitignore/**", "kit/hooks-path/**", "kit/nix-flake/**", "kit/no-secret-files/**", "kit/renovate-config/**", "kit/renovate-pin/**", "kit/renovate-preset/**", "kit/review-deviations/**", "kit/update-gate/**", "kit/workflow-pins/**"]
 SPDX-FileCopyrightText = "2026 Open Conventions contributors"
 SPDX-License-Identifier = "CC0-1.0"

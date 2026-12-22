@@ -2,11 +2,16 @@
 rule = "CI-2"
 +++
 
-Workflows laufen auf Ubuntu-Runnern und holen ihre Werkzeuge über `nix develop` aus der Flake des
-Repositorys, wo es eine hat. Kein Workflow nutzt `pull_request_target`, das fremden Code mit den
-Rechten des Repositorys ausführt. Ein späterer Schritt, der Zugriff auf Git oder GitHub braucht,
-etwa `git fetch --tags` im Release, bekommt das Token und `gh` als Credential-Helper nur über sein
-eigenes `env:`; `GH_TOKEN` allein wertet Git nicht aus:
+In GitHub Actions setzt ein Workflow oben `permissions: contents: read`, an jedem Job
+`timeout-minutes`, `concurrency` mit `cancel-in-progress: true` (bei Releases `false`) und am
+Checkout `persist-credentials: false`, und er pinnt Actions auf den 40-stelligen SHA, mit der
+Version im Kommentar dahinter. Seine Werkzeuge holt er über `nix develop` aus der Flake des
+Repositorys. Kein Workflow nutzt `pull_request_target`, das fremden Code mit den Rechten des
+Repositorys ausführt.
+
+Ein späterer Schritt, der Zugriff auf Git braucht, etwa `git fetch --tags` im Release, bekommt das
+Token und `gh` als Credential-Helper nur über sein eigenes `env:`; `GH_TOKEN` allein wertet Git
+nicht aus:
 
 ```yaml
 env:

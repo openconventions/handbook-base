@@ -2,7 +2,12 @@
 rule = "SEC-1"
 +++
 
+Geheimnisse, die in ein Repository gehören, etwa die eines Hosts, sind mit SOPS verschlüsselt:
+Builds, Prüfungen und CI lesen nur die verschlüsselte Form, den Schlüssel hat nur das Ziel, und
+KI-Agenten entschlüsseln nie.
+
 Die `.claude/settings.json` des Kits sperrt den eigenen Werkzeugen von Claude Code `.env`-Dateien
-und Schlüssel und das Entschlüsseln mit `sops` oder `age`; für eine Shell, andere Programme oder
-KI-Agenten gilt sie nicht. Ein Repository mit eigener Einstellungsdatei ergänzt die Regeln des Kits
-dort von Hand.
+und Schlüssel, außer Vorlagen wie `.env.example`, und das Entschlüsseln mit `sops` oder `age`; für
+eine Shell, andere Programme oder KI-Agenten gilt sie nicht. Die `.gitignore` des Kits hält
+`.env`-Dateien aus Git heraus. Ein Repository mit eigener Einstellungsdatei ergänzt die Regeln des
+Kits dort von Hand.

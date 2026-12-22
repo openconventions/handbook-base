@@ -21,10 +21,9 @@ Sag denen, die ein öffentliches Repository finden, wie sie mitmachen können:
 
 ## Why
 
-Wer die Schritte und die Hürde für die Annahme kennt, schickt eine Änderung, die sich mergen lässt,
-und die Maintainer erklären nicht in jedem Pull-Request dasselbe. Ein Verhaltenskodex schützt
-Menschen erst, wenn sie wissen, wem sie etwas sagen können. Ein kleines Projekt ohne Beiträge von
-außen gewinnt durch diese Dateien nichts als ihre Pflege.
+Wer die Schritte und die Hürde für die Annahme kennt, schickt eine Änderung, die sich mergen lässt.
+Ein Verhaltenskodex schützt Menschen erst, wenn sie wissen, wem sie etwas sagen können. Ein kleines
+Projekt ohne Beiträge von außen gewinnt durch diese Dateien nichts als ihre Pflege.
 
 ## Example
 

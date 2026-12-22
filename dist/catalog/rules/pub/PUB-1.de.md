@@ -1,33 +1,31 @@
 +++
 id = "PUB-1"
-revision = 3
-title = "Eine zweite Person liest, bevor etwas veröffentlicht wird"
-short = "Bevor etwas an die Öffentlichkeit oder an viele Menschen geht, liest es eine zweite Person oder die benannte Rolle."
+revision = 4
+title = "Ein Mensch gibt frei, was veröffentlicht wird"
+short = "Eine benannte Person gibt frei, was öffentlich wird; wo ein Fehler teuer ist, liest vorher eine zweite."
 +++
 
 ## Rule
 
-Bevor etwas an die Öffentlichkeit oder an viele Menschen geht, etwa eine Seite der Website, ein
-Beitrag, ein Rundbrief, eine Pressemitteilung, öffentliche Release-Notes oder ein Brief an alle
-Eltern, liest es eine zweite Person oder die Rolle, die die Organisation dafür nennt. Sie prüft die
-Fakten, die gezeigten oder genannten Menschen (siehe PUB-2), die Rechte am Material (siehe PUB-3),
-den Ton und ob es jetzt hinausgehen soll.
+Veröffentlichen ist ein bewusster Schritt eines Menschen. Wen die Organisation dafür nennt, der
+liest, was hinausgehen soll, und gibt es frei: die Fakten, die gezeigten oder genannten Menschen
+(PUB-2), die Rechte am Material (PUB-3), den Ton und ob es jetzt hinausgehen soll. Bei Arbeit im
+Auftrag kann das der Auftraggeber sein.
 
-Ein KI-Agent darf einen Text entwerfen und prüfen, zählt aber nie als zweite Person, und er
-veröffentlicht oder verschickt nur auf ausdrückliche Anweisung des Operators (siehe AGT-4).
+Wo ein Fehler teuer ist oder sich nicht korrigieren lässt, etwa bei einer Pressemitteilung, einem
+Brief an alle oder einem Rechtstext, liest vorher eine zweite Person; gibt es keine, liest dieselbe
+Person nach einer Pause noch einmal.
 
-Wo niemand sonst lesen kann, etwa in einer Organisation aus einer Person, liest der Autor den Text
-nach einer Pause, frühestens am nächsten Tag, noch einmal nach den Punkten oben, oder bittet eine
-Person außerhalb der Organisation darum; das zählt als zweite Lesung. Bei Arbeit im Auftrag kann
-die Abnahme durch den Auftraggeber die zweite Lesung sein.
+Ein KI-Agent darf entwerfen und prüfen, aber er gibt nichts frei und zählt nicht als zweite Person.
 
 ## Why
 
-Autoren sehen ihre eigenen Fehler nicht mehr. Was einmal veröffentlicht oder verschickt ist, lässt
-sich nicht ganz zurückholen: Kopien, Screenshots und Postfächer behalten es.
+Was einmal veröffentlicht oder verschickt ist, lässt sich nicht ganz zurückholen: Kopien,
+Screenshots und Postfächer behalten es. Eine Seite der Website ist in einer Minute korrigiert, ein
+Brief an vierhundert Eltern nicht.
 
 ## Example
 
-Der Klassenlehrer schreibt den Rundbrief an die Eltern, und das Sekretariat liest ihn, bevor er
-verschickt wird. Ein KI-Agent entwirft die Release-Notes für die Website; der Verantwortliche liest
-sie und veröffentlicht sie.
+Der Pressewart stellt einen Spielbericht auf die Website, nachdem er ihn einmal gelesen hat. Die
+Einladung zur Mitgliederversammlung liest auch der Schriftführer, denn ein falsches Datum macht ihre
+Beschlüsse anfechtbar.

@@ -41,7 +41,7 @@ def parser():
                              help="SPDX identifier of the licence of the organisation's own texts, or LicenseRef-…")
     init_parser.add_argument("--copyright", required=True, help='copyright line of those texts, such as "2026 Example Co"')
     init_parser.add_argument("--language", default="en", help="BCP 47 language of the handbook (default: en)")
-    init_parser.add_argument("--packs", default="core", help="comma-separated packs; core is always added")
+    init_parser.add_argument("--packs", default="core,agents", help="comma-separated packs; core is always added")
     init_parser.add_argument("--release", help="release name <owner>/<repository> (default: <name>/handbook)")
     init_parser.add_argument("--visibility", choices=("private", "public"), default="private",
                              help="visibility of the handbook repository (default: private)")

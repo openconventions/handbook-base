@@ -28,7 +28,7 @@ class ReferenceKitTest(unittest.TestCase):
     def setUp(self):
         self.org = Org()
         self.addCleanup(self.org.cleanup)
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nupdate_schedule = "monthly"\n'
                       'min_release_days = "5"\n'
                       'ci_runs = "releases-and-updates"')
@@ -43,7 +43,7 @@ class ReferenceKitTest(unittest.TestCase):
     def test_the_reference_pack_is_opt_in(self):
         code, out, _ = run("check", test_handbook.PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("and 7 kit components", out)  # the fixture adopts core and software only
+        self.assertIn("and 6 kit components", out)  # the fixture does not adopt it
         self.assertTrue(set(REFERENCE) <= set(self.kit()))
 
     def test_a_release_component_ships_only_in_the_release(self):

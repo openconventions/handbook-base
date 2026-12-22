@@ -9,30 +9,22 @@ short = "Builds, Prüfungen und CI kommen ohne private Repositorys aus; keine pe
 
 Ein Repository zu bauen, seine Prüfungen und seine CI laufen zu lassen braucht keinen Zugang zu
 privaten Repositorys oder anderen privaten Quellen: Was mehrere Repositorys teilen, kommt als
-vendortes Release (CODE-8). Zugang braucht nur, wer einen solchen geteilten Stand aktualisiert, mit
-einer eigenen Anmeldung:
-
-| Wer | Anmeldung |
-| --- | --- |
-| Menschen | ihr eigener Schlüssel oder der Login ihres Plattformkontos |
-| Ein Update-Dienst | ein kurzlebiger Token, beschränkt auf die Organisation (DEP-3) |
+vendortes Release, also als Kopie im Repository. Zugang braucht nur, wer eine solche Kopie
+aktualisiert, mit einer eigenen Anmeldung: Menschen mit ihrem eigenen Schlüssel oder Login, ein
+Update-Dienst mit einem kurzlebigen Token, das auf die Organisation beschränkt ist.
 
 Halte persönliche Zugriffstokens aus Repositorys, Konfigurationsdateien, Images und Build-Speichern
-heraus. Ein Rechner, der private Images oder Pakete zieht, nutzt dafür eine nur lesende Anmeldung je
-Organisation; wo eine Registry nur Tokens für ein ganzes Konto anbietet, nutzt der Rechner den
-engsten, den sie anbietet, und das Repository, das den Rechner betreibt, notiert, was dieser Token
-lesen kann. Ein Repository, dessen Build aus einer privaten Quelle abrufen muss, erklärt das, und
-seine Prüfungen nutzen stattdessen eine Fixture.
+heraus. Ein Rechner, der private Images oder Pakete zieht, nutzt je Organisation eine nur lesende
+Anmeldung, die engste, die die Registry anbietet, und das Repository, das den Rechner betreibt,
+notiert, was sie lesen kann. Ein Repository, dessen Build aus einer privaten Quelle abrufen muss,
+erklärt das, und seine Prüfungen nutzen stattdessen eine Fixture.
 
 ## Why
 
 Jeder Ort, an dem sich ein Build anmelden muss, ist ein Geheimnis mehr, das gepflegt, erneuert und
-geschützt werden muss. So bleiben die Menschen, die aktualisieren, der Update-Dienst und der
-Lesezugriff eines Rechners auf seine Images, und keiner von ihnen legt einen langlebigen Token in
-ein Repository.
+geschützt werden muss.
 
 ## Example
 
-In der Referenzumsetzung holt vendir das Handbuch-Release nach `external/handbook/`, und ein Mensch
-aktualisiert es nach `gh auth setup-git` über HTTPS. Renovate läuft als GitHub-App, deren Token eine
-Stunde gilt und nur die Repositorys der Organisation erreicht.
+Die Website nutzt die Marke der Schule. Das Release der Marke liegt als Kopie im Repository; wer die
+Website lesen darf, kann sie also auch bauen, ohne Zugang zum Repository der Marke.

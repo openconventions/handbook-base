@@ -544,7 +544,7 @@ class AudienceTest(Case):
         self.assertEqual(code, 0, out)  # style, so warnings
         self.assertIn("warning: handbook.toml: settings.docs.emoji.weather: not an area with rules", out)
         self.assertIn("warning: handbook.toml: settings.docs.emoji.agents: 'AI' is not one emoji", out)
-        self.assertRegex(out, r"emoji_style is guided, but the legend has no emoji for [^\n]*\bsecurity\b")
+        self.assertRegex(out, r"emoji_style is guided, but the legend has no emoji for [^\n]*\bhardware\b")
 
     def test_one_emoji_is_one_grapheme(self):
         for value in ("🔒", "1️⃣", "🏷️", "👨\u200d👩\u200d👧", "🇩🇪", "👍🏽", "⏳"):
@@ -627,16 +627,6 @@ class FrictionTest(Case):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("params.release_version: a built-in parameter", out)
-
-    def test_agt_4_says_that_pushing_a_version_tag_is_publishing(self):
-        for lang, local, version in (("en", "Creating a tag in the local repository is Git work",
-                                      "pushing one is publishing and needs the operator's explicit instruction at "
-                                      "every level"),
-                                     ("de", "Git-Tag im lokalen Repository anzulegen", "Versions-Tag")):
-            rule = (ROOT / f"catalog/rules/agt/AGT-{4}.{lang}.md").read_text().split("## Why")[0]
-            self.assertIn(local, rule)
-            self.assertIn(version, " ".join(rule.split()))
-            self.assertIn("revision = 3\n", rule)
 
 
 class InitFrictionTest(unittest.TestCase):

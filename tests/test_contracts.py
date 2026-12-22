@@ -172,7 +172,7 @@ class StrictCheckTest(unittest.TestCase):
     def setUp(self):
         self.org = Org()
         self.addCleanup(self.org.cleanup)
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         self.repo = self.org.repos / "website"
         (self.repo / ".github/workflows").mkdir(parents=True)
         (self.repo / ".github/workflows/check.yml").write_text(self.WORKFLOW)
@@ -290,7 +290,7 @@ class AdvisingAuditTest(unittest.TestCase):
         self.assertEqual(data["exceptions"][0]["status"], "expired")
         markdown = self.org.root / "report.md"
         run("audit", self.org.profile, self.repo, "--today", "2027-02-02", "--no-checks", "--markdown", markdown)
-        self.assertIn("| AGT-4 | 3 | deploy-bot | 2026-02-01 | 2027-02-01 | abgelaufen |", markdown.read_text())
+        self.assertIn("| AGT-4 | 4 | deploy-bot | 2026-02-01 | 2027-02-01 | abgelaufen |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: keine", markdown.read_text())
 
     def test_an_entry_for_unaudited_repositories_is_a_note_unless_all_are_audited(self):

@@ -1,7 +1,7 @@
 # An agent skill that reviews the repository's deviations before a change (rule PRE-1).
 id = "review-deviations"
 kind = "skill"
-pack = "core"
+pack = "agents"
 description = "An agent skill that checks the rules and deviations a change touches before it is made."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["PRE-1"]

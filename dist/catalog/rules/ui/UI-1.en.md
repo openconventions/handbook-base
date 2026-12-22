@@ -46,6 +46,6 @@ in.
 
 ## Example
 
-In the reference setup, the browser tests run axe on every page and fail on a violation of the
+The browser tests of `app` run an accessibility check on every page and fail on a violation of the
 chosen level. The new booking flow of a sports club is also tried once with the keyboard alone and
 with a screen reader before it goes live.

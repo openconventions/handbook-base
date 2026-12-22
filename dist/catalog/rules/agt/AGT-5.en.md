@@ -1,6 +1,6 @@
 +++
 id = "AGT-5"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
@@ -33,11 +33,5 @@ agent sees the same skills. A procedure written as a skill costs context only wh
 
 ## Example
 
-In the reference setup, Claude Code finds the skills through a link `.claude/skills`, and a
-skill of the handbook release is linked from `external/handbook/skills/`:
-
-```sh
-mkdir -p .claude .agents/skills
-ln -s ../.agents/skills .claude/skills
-ln -s ../../external/handbook/skills/release-notes .agents/skills/release-notes
-```
+The club writes down once how its minutes are written, as the skill `minutes`. An agent loads it
+only when minutes are due.
