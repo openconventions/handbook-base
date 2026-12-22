@@ -107,6 +107,63 @@ class RepositoryParametersTest(Case):
         self.assertEqual(code, 0, findings)
         self.assertEqual(data["repositories"][0]["params"][0]["status"], "deviation")
 
+    def test_no_exception_loosens_what_agents_never_do(self):
+        self.pin()
+        message = "gives agents more rights than the handbook's '{}', which AGT-4 allows in no repository"
+        self.declare("deploy-bot", 'agent_user_data = "on-instruction"')  # an exception covers AGT-4 there
+        code, _, findings, _ = self.audit("deploy-bot")
+        self.assertEqual(code, 1, findings)
+        self.assertTrue([f for f in findings if f[0] == "error" and message.format("never") in f[2]], findings)
+
+    def test_agent_exceptions_none_locks_every_right(self):
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nagent_exceptions = "none"')
+        self.pin()
+        message = "gives agents more rights than the handbook's '{}', which AGT-4 allows in no repository"
+        for line, handbook in (('git_autonomy = "merge"', "branch"), ('agent_exceptions = "allowed"', "none")):
+            with self.subTest(line):
+                path = self.org.repos / "deploy-bot/repository.toml"
+                before = path.read_text()
+                self.declare("deploy-bot", line)
+                _, _, findings, _ = self.audit("deploy-bot")
+                path.write_text(before)
+                self.assertTrue([f for f in findings if f[0] == "error" and message.format(handbook) in f[2]], findings)
+
+    def test_production_stays_closed_also_with_an_exception(self):
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nagent_deploys = "outside-production"')
+        self.pin()
+        self.declare("deploy-bot", 'agent_deploys = "on-instruction"')
+        _, _, findings, _ = self.audit("deploy-bot")
+        self.assertTrue([f for f in findings if f[0] == "error" and "than the handbook's 'outside-production'" in f[2]],
+                        findings)
+
+    def test_a_repository_may_close_itself_to_exceptions(self):
+        self.pin()
+        self.declare("deploy-bot", 'agent_exceptions = "none"\ngit_autonomy = "merge"')
+        _, _, findings, _ = self.audit("deploy-bot")
+        self.assertTrue([f for f in findings if f[0] == "error" and "than the handbook's 'branch'" in f[2]], findings)
+
+    def test_the_lock_covers_only_the_rights_of_agents(self):
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nagent_exceptions = "none"')
+        self.pin("website")
+        self.declare("website", 'emoji_style = "guided"')
+        _, _, findings, _ = self.audit("website")
+        self.assertIn(("warning", "website/repository.toml", "params.emoji_style: 'guided' is looser than the "
+                       "handbook's 'none', which is a deviation from DOC-3"), findings)
+
+    def test_check_warns_about_an_exception_that_gives_nothing(self):
+        message = "exception AGT-4: params.agent_exceptions is 'none', so no exception gives agents more rights"
+        self.assertNotIn(message, self.check()[1])
+        self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nagent_exceptions = "none"')
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn(message, out)
+
+    def test_a_stricter_deployment_right_needs_no_deviation(self):
+        self.pin("website")
+        self.declare("website", 'agent_deploys = "outside-production"')
+        _, data, findings, _ = self.audit("website", strict=True)
+        self.assertEqual(data["repositories"][0]["params"][0]["status"], "stricter", findings)
+
     def test_a_repository_audits_its_parameters_against_its_vendored_release(self):
         self.pin("website")
         self.declare("website", 'git_autonomy = "merge"')

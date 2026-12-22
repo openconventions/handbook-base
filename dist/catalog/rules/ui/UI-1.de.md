@@ -9,14 +9,15 @@ short = "Jede Oberfläche, die ein Repository baut, erfüllt WCAG 2.2 in Stufe `
 
 Sorg dafür, dass jede Oberfläche, die das Repository baut,
 [WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/) in Stufe `{{wcag_level}}` erfüllt; eine
-Anwendung, die nur betrieben und nicht gebaut wird, folgt ihrem Upstream-Projekt. Diese Kriterien
-scheitern am häufigsten:
+Anwendung, die nur betrieben und nicht gebaut wird, folgt ihrem Upstream-Projekt. Im Alltag heißt
+das vor allem:
 
 | Was | Kriterium | Stufe |
 | --- | --- | --- |
+| Jedes Bild mit einer Aussage hat einen Alternativtext, ein schmückendes ist als solches markiert | 1.1.1 | A |
 | Alles ist mit der Tastatur bedienbar | 2.1.1 | A |
 | Informationen und Fehler stehen in Worten, nicht nur in Farbe | 1.4.1, 3.3.1 | A |
-| Jedes Bedienelement hat eine sichtbare Beschriftung, die Teil seines zugänglichen Namens ist | 2.5.3, 3.3.2 | A |
+| Jeder Link, jeder Knopf und jedes Feld hat einen zugänglichen Namen, der die sichtbare Beschriftung enthält, und jedes Feld eine sichtbare Beschriftung | 2.4.4, 2.5.3, 3.3.2, 4.1.2 | A |
 | Ein Zeitlimit, etwa das Ablaufen einer Sitzung, lässt sich verlängern | 2.2.1 | A |
 | Kontrast für Text mindestens 4,5:1, für großen Text 3:1; in AAA 7:1 und 4,5:1 | 1.4.3, 1.4.6 | AA, AAA |
 | Der Fokus ist immer sichtbar und nie ganz verdeckt | 2.4.7, 2.4.11 | AA |
@@ -31,8 +32,8 @@ Ablauf neu ist.
 
 Oberflächen werden in Eile bedient, auf dem Handy, bei schlechtem Licht, mit einer Hand oder mit
 assistiver Technik. Was mit Tastatur, Bildschirmleser und schlechtem Licht geht, geht für alle
-besser, und Barrierefreiheit ist zunehmend gesetzliche Pflicht. Sie nachzurüsten kostet ein
-Vielfaches dessen, was sie von Anfang an kostet.
+besser, und Barrierefreiheit ist zunehmend gesetzliche Pflicht. Von Anfang an mitgebaut ist sie
+einfacher, als fertige Bildschirme zu ändern.
 
 ## Example
 

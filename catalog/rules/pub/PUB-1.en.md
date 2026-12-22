@@ -3,7 +3,7 @@ id = "PUB-1"
 pack = "publishing"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 4
+revision = 5
 status = "active"
 title = "A person releases what is published"
 short = "A person whom the organisation names releases what goes public; where a mistake is costly, a second one reads it too."
@@ -20,7 +20,9 @@ What is costly to get wrong or cannot be corrected, such as a press release, a l
 a legal text, is read by a second person before that; where there is none, by the same person again
 after a pause.
 
-An agent may draft and check, but it neither releases anything nor counts as the second person.
+An agent may draft and check, but the decision is never its own, and it does not count as the second
+person. Once a person has released exactly this version, an agent may carry out the step on their
+instruction (AGT-4).
 
 ## Why
 

@@ -22,6 +22,9 @@ rechtlichen Angaben verantwortlich und liefert sein Material mit den Rechten dar
 bereitet die Texte aus den Angaben des Kunden vor, hält fest, welches Material vom Kunden kam und zu
 welchen Bedingungen, und weist auf Fehlendes hin, bevor es online geht.
 
+Diese Regel ist eine Arbeitshilfe, keine Rechtsberatung: Das Recht, das für die Organisation gilt,
+geht vor.
+
 ## Why
 
 Fehlende oder veraltete Angaben können Bußgelder und Abmahnungen kosten, und Material ohne

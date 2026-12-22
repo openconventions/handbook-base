@@ -16,7 +16,9 @@ rule itself allows, needs no record.
 
 Setting a parameter in the handbook is never a deviation. A repository that sets a parameter in its
 [declaration](profiles.md#repository-declaration) deviates only when its value is looser than the
-handbook's (decision 0027 of the project).
+handbook's (decision 0027 of the project). What agents may do has a limit that no exception moves:
+what the handbook closes with `never` or `outside-production`, and with `agent_exceptions = "none"`
+every parameter of AGT-4.
 
 ## Explanations
 
@@ -156,9 +158,9 @@ only where a rule that must hold is not met or the pinned rules cannot be truste
   name than the organisation's, and a release with the name and version of the auditor's own
   release whose files differ from it by the hashes of the two manifests;
 - a parameter in `repository.toml` looser than the handbook's, by the `order` its rules declare,
-  without a deviation from a `MUST` rule that uses it, a value outside the allowed values of a
-  parameter with an `order`, and a `repository.toml` that does not parse, whose parameters the audit
-  cannot see;
+  without a deviation from a `MUST` rule that uses it, or where AGT-4 allows none, a value outside
+  the allowed values of a parameter with an `order`, and a `repository.toml` that does not parse,
+  whose parameters the audit cannot see;
 - two audited repositories that declare the same `name`, since the scope of an exception could match
   the wrong one;
 - the profile itself, when `check` would report an error in it, and a handbook release that could

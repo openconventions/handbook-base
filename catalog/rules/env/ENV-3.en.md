@@ -28,9 +28,9 @@ For repositories that run or deploy a service:
 ## Why
 
 An invoice, a reminder or an indexed test page that reaches real people cannot be taken back. A
-service reachable from the internet is probed within hours, so the list of exposed ones stays short
-and known. Host-only cookies keep one service from seeing another one's session on the shared
-domain.
+service reachable from the internet gets automated attacks sooner or later, so the list of exposed
+ones stays short and known. Host-only cookies keep one service from seeing another one's session on
+the shared domain.
 
 ## Example
 

@@ -25,7 +25,7 @@ class Case(unittest.TestCase):
 class LossTest(Case):
     def test_a_parameter_of_a_pack_that_is_not_adopted_is_named(self):
         self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software"]')
-        self.org.edit("exceptions.toml", r'^rule = "AGT-4"\nrevision = 5$', 'rule = "DOC-5"')
+        self.org.edit("exceptions.toml", r'^rule = "AGT-4"\nrevision = 6$', 'rule = "DOC-5"')
         code, out = self.check()
         self.assertEqual(code, 0, out)
         self.assertIn("warning: handbook.toml: params.git_autonomy has no effect: it belongs to AGT-4, a rule of the "

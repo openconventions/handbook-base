@@ -24,9 +24,10 @@ oder austauschen, dann aufräumen.
 ## Why
 
 Jeder Klon kopiert die ganze Historie, und eine gelöschte Datei bleibt in jeder vorher gemachten
-Kopie. Was ein KI-Agent liest, geht an den Anbieter des Modells und kann in Ausgaben oder
-Zusammenfassungen wieder auftauchen. Eine technische Sperre hält auch dann, wenn ein KI-Agent die
-geschriebene Regel in einem langen Lauf aus den Augen verliert.
+Kopie. Was ein KI-Agent liest, kann in Ausgaben oder Zusammenfassungen wieder auftauchen und geht an
+den Anbieter des Modells, wenn es nicht auf eigenen Rechnern der Organisation läuft. Eine technische
+Sperre hält auch dann, wenn ein KI-Agent die geschriebene Regel in einem langen Lauf aus den Augen
+verliert.
 
 ## Example
 

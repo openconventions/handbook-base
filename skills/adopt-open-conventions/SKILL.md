@@ -84,10 +84,12 @@ yourself.
 | Name of the organisation, and the owner of its repositories on the Git host | `init --name`, `--release <owner>/handbook` |
 | Language of the handbook (BCP 47, such as `en` or `de`); own rules are written in it | `--language` |
 | Licence of the organisation's own texts and the copyright holder. A legal choice: for example `CC-BY-4.0` (shareable with attribution, like the catalogue), `CC0-1.0`, or `LicenseRef-<Name>` for own terms such as "all rights reserved", whose text the operator supplies | `--licence`, `--copyright` |
-| Packs beyond `core`: `agents` where AI agents work (the default takes it), `software` for repositories with code, `governance` and `publishing` for every field (list in `catalog/catalog.toml` of handbook-base) | `--packs` |
+| Packs beyond `core`: `agents` where AI agents work (the default takes it), `software` for repositories with code, `governance` and `publishing` for every field (list in `catalog/catalog.toml` of handbook-base, which also says what nobody has tried yet) | `--packs` |
 | Whether the organisation uses the reference kit (Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code); recommend it only where the organisation already uses or wants these tools | pack `reference`, see [references/handbook.md](references/handbook.md#the-reference-kit) |
 | Language of prose, if it differs from the handbook language, and of commits and pull requests, if it differs from that of prose (such as German prose with English commits); when emojis are welcome on pages for people | `params.prose_language`, `params.commit_language`, `params.emoji_style` |
-| Whether agents may deploy or read real user data when the operator tells them to (`on-instruction`, the default) or `never` | `params.agent_deploys`, `params.agent_user_data` |
+| Whether agents may deploy when the operator tells them to: `on-instruction` (default), `outside-production` or `never` | `params.agent_deploys` |
+| Whether agents may read real user data: `never` (default) or `on-instruction` | `params.agent_user_data` |
+| Whether an exception may give agents more rights in a single repository than the handbook does: `allowed` (default) or `none` | `params.agent_exceptions` |
 | How far agents may go in Git: `propose`, `edit`, `local` (default), `branch` or `merge`; recommend `edit` to an organisation without Git experience, where people review and commit every change | `params.git_autonomy` |
 | Which repositories follow the handbook, each with its repository kinds (`code`, `docs`, `assets`, `data`, `infra`), its visibility (`private` or `public`) and the licence of its own files | `init-repository --kind --visibility --licence --copyright` |
 | Visibility of the handbook repository itself | `init --visibility` |

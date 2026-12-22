@@ -6,6 +6,47 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+A last check before the publication: does every sentence hold, and can the project stand behind it?
+
+### Migration
+
+- **User data.** `agent_user_data` is now `never` unless the handbook sets it. To allow an agent to
+  read real user data on an explicit instruction, set `agent_user_data = "on-instruction"`.
+- **Agents' rights.** The audit now reports an error where a repository gives agents a right that the
+  handbook sets to `never`, also with an exception. The rule has said so since 0.7.2.
+- **Research data.** The pack `research-data` is gone; remove it from `packs`. Entries about its
+  rules, and about REPO-4, become notes. A handbook from 1.0 on that had the pack needs a new major
+  version, because its area `data` goes.
+
+### Added
+
+- AGT-4 (revision 6): the value `outside-production` of `agent_deploys`. An agent deploys on an
+  explicit instruction, but never in production, also not with an exception.
+- AGT-4: the parameter `agent_exceptions`. With `none`, no exception gives agents more rights in a
+  single repository than the handbook does, and `check` warns about one for AGT-4.
+- WORK-3 (revision 4): a person stays responsible for what is taken over, also where an agent wrote
+  or reviewed it.
+- OSS-2 (revision 3): the contributing guide says whether changes written with AI are welcome and
+  what is expected of them.
+- UI-1 names alternative texts and the accessible names of links, buttons and fields.
+- PUB-2, PUB-3, the README and the specification say that the rules are no legal advice.
+
+### Changed
+
+- PUB-1 (revision 5): a person releases what is published; an agent may then carry out the step on
+  their instruction. The text could be read as forbidding what AGT-4 allows.
+- The pack `governance` says that no organisation has tried it yet.
+- Reasons that claimed more than we can show are worded more carefully (AGT-4, SEC-1, DOC-4, ENV-3,
+  UI-1), such as which accessibility problems are the most frequent and that everything an agent
+  reads goes to a provider, which is not so for a model on own machines.
+
+### Removed
+
+- The pack `research-data` with DATA-1 and DATA-2: no organisation had tried it.
+- The text of REPO-4, which was retired in 0.4.0.
+
 ## [0.7.2] - 2026-12-22
 
 ### Changed

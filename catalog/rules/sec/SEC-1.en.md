@@ -26,8 +26,9 @@ up.
 ## Why
 
 Every clone copies the whole history, and a removed file stays in every copy made before. What an
-agent reads goes to the model's provider and can come back in output or summaries. A technical
-block still holds when an agent loses sight of the written rule in a long run.
+agent reads can come back in output or summaries, and goes to the model's provider unless the model
+runs on the organisation's own machines. A technical block still holds when an agent loses sight of
+the written rule in a long run.
 
 ## Example
 

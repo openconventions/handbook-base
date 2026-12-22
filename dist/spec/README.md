@@ -24,6 +24,8 @@ capitals, as shown here.
   warning or a note.
 - **Rules with reasons.** Every rule has a stable ID, a level, a revision and a reason, and may
   have an example ([rules](rules.md)).
+- **No legal advice.** A rule that touches the law, such as one about personal data or consent, is a
+  working aid; the law that applies to the organisation comes first.
 - **Two audiences.** Agents load a short core and read an area file before work it covers; people
   read the full text with its reasons ([profiles](profiles.md#two-audiences)).
 - **Adopted, not inherited.** An organisation adopts and vendors a release of the catalogue, then

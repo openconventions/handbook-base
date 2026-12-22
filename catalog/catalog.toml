@@ -6,7 +6,11 @@ languages = ["en", "de"]
 canonical = "en"
 
 # IDs that are never assigned again, with their reason.
-retired = []
+retired = [
+  { id = "REPO-4", reason = "AGT-1, AGT-3, DOC-6 and OSS-1 say each of its points in a better place." },
+  { id = "DATA-1", reason = "No organisation had tried the rules for research data; they return once a research group uses them." },
+  { id = "DATA-2", reason = "No organisation had tried the rules for research data; they return once a research group uses them." },
+]
 
 [packs.core]
 description = "Every organisation and every repository."
@@ -40,12 +44,8 @@ families = ["BRAND"]
 description = "Public repositories."
 families = ["OSS"]
 
-[packs.research-data]
-description = "Research data and datasets."
-families = ["DATA"]
-
 [packs.governance]
-description = "Every field: decisions and minutes, roles instead of names, hand-overs."
+description = "Every field: decisions and minutes, roles instead of names, hand-overs. New: no organisation has tried it yet."
 families = ["GOV"]
 
 [packs.reference]
@@ -74,7 +74,6 @@ environments = "🖥️"
 user-interfaces = "♿"
 brand = "🎨"
 open-source = "🤝"
-data = "🔬"
 governance = "🏛️"
 publishing = "🌍"
 deviations = "🧭"
@@ -153,11 +152,6 @@ when = { en = "use a logo, font, colour or the name of the brand", de = "ein Log
 families = ["OSS"]
 title = { en = "Open source", de = "Open Source" }
 when = { en = "work on a public repository", de = "an einem öffentlichen Repository arbeitest" }
-
-[areas.data]
-families = ["DATA"]
-title = { en = "Research data", de = "Forschungsdaten" }
-when = { en = "add, change or process a dataset", de = "einen Datensatz hinzufügst, änderst oder verarbeitest" }
 
 [areas.governance]
 families = ["GOV"]

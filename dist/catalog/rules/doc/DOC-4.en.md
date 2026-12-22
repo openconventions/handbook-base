@@ -22,8 +22,9 @@ file names the block in one line, so people and agents know it is there.
 
 ## Why
 
-Piled-up emphasis does not make a model more obedient; it makes it apply rules too widely and
-copy the tone into its own texts. A sentence can be overlooked or argued away, a block cannot.
+Where everything is marked as important, nothing stands out, and an agent may take a rule further
+than it was meant or copy the tone into its own texts. A sentence can be overlooked or argued away;
+a block still holds then.
 
 ## Example
 

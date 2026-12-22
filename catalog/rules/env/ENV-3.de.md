@@ -24,9 +24,9 @@ Für Repositorys, die einen Dienst betreiben oder ausliefern:
 ## Why
 
 Eine Rechnung, eine Mahnung oder eine indexierte Testseite, die echte Menschen erreicht, lässt sich
-nicht zurückholen. Ein Dienst, der aus dem Internet erreichbar ist, wird binnen Stunden abgetastet;
-deshalb bleibt die Liste der erreichbaren kurz und bekannt. Host-only-Cookies verhindern, dass ein
-Dienst die Sitzung eines anderen auf derselben Domain zu sehen bekommt.
+nicht zurückholen. Einen Dienst, der aus dem Internet erreichbar ist, treffen früher oder später
+automatische Angriffe; deshalb bleibt die Liste der erreichbaren kurz und bekannt. Host-only-Cookies
+verhindern, dass ein Dienst die Sitzung eines anderen auf derselben Domain zu sehen bekommt.
 
 ## Example
 

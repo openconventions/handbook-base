@@ -21,6 +21,8 @@ Note each consent, outside every repository (SEC-2): who gave it, for which mate
 and when. Consent can be withdrawn at any time; then remove the material without delay from every
 channel the organisation controls and note the withdrawal.
 
+This rule is a working aid, no legal advice: the law that applies to the organisation comes first.
+
 ## Why
 
 A published photo or name cannot be called back: it is copied, shared and found by search engines

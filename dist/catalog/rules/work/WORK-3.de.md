@@ -1,6 +1,6 @@
 +++
 id = "WORK-3"
-revision = 3
+revision = 4
 title = "Prüfen mit Augenmaß"
 short = "Jeden Lauf prüfen; unabhängig, wo ein Fehler Daten, Zugänge, Geld oder Betrieb kostet, und immer bei Live-Systemen."
 +++
@@ -14,6 +14,8 @@ short = "Jeden Lauf prüfen; unabhängig, wo ein Fehler Daten, Zugänge, Geld od
   durch einen KI-Agenten oder Menschen, der sie nicht geschrieben hat, bevor sie übernommen werden.
   Das gilt auch für jede Änderung in einem Repository, das Live-Systeme steuert, etwa einer
   Host-Konfiguration. Anderswo deckt das Prüftor Routine-Updates ab, die ein Update-Dienst mergt.
+- Verantwortlich für das, was übernommen wird, bleibt ein Mensch, auch wo ein KI-Agent es
+  geschrieben oder geprüft hat: wer den Auftrag gab, wenn die Organisation niemand anderen nennt.
 - Ein lokaler Build belegt weder das Verhalten in der Produktion noch die Wiederherstellung.
 - Eine weitere Prüfrunde gibt es nur, wenn die vorige echte Fehler fand.
 - Unteragenten nur für wirklich unabhängige Arbeit oder eine unabhängige Prüfung, nicht für jeden

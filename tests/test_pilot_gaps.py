@@ -400,7 +400,7 @@ class MigrationTest(Case):
         code, data = run_json(self, "check", self.org.profile, "--since", listing)
         self.assertEqual(code, 0, data)
         messages = [(f["level"], f["message"]) for f in data["findings"]]
-        self.assertIn(("note", "OPS-4 is mapped to REPO-4, which is retired now; AGT-1, AGT-3, DOC-6, OSS-1 replace it"),
+        self.assertIn(("note", "OPS-4 is mapped to REPO-4, which is retired now"),
                       messages)
         self.assertIn(("note", "2 old ID(s): 0 kept, 1 mapped, 1 retired"), messages)
 
@@ -446,7 +446,7 @@ class RetiredRuleTest(Case):
     """An organisation that amended, explained or mapped a rule the catalogue retires (REPO-4 in 0.4.0)
     updates in a minor version: nothing of it becomes an error."""
 
-    SUCCESSORS = "AGT-1, AGT-3, DOC-6, OSS-1"
+    REASON = "AGT-1, AGT-3, DOC-6 and OSS-1 say each of its points in a better place."
 
     def test_an_amendment_of_a_retired_rule_is_a_note_and_left_out(self):
         self.org.write("amend/REPO-4.de.md", '+++\nrule = "REPO-4"\nshort = "Dazu eine CODEOWNERS-Datei."\n+++\n\n'
@@ -455,9 +455,9 @@ class RetiredRuleTest(Case):
         self.assertEqual(code, 0, data)
         [note] = [f for f in data["findings"] if f["where"] == "amend/REPO-4.de.md"]
         self.assertEqual(note["level"], "note")
-        self.assertIn("REPO-4 is retired, so the entry does nothing and the build leaves it out", note["message"])
-        self.assertIn(f"Remove the file from amend/REPO-4.de.md, or move what it says to {self.SUCCESSORS}",
-                      note["hint"])
+        self.assertIn(f"REPO-4 is retired ({self.REASON}), so the entry does nothing and the build leaves it out",
+                      note["message"])
+        self.assertEqual(note["hint"], "Remove the file from amend/REPO-4.de.md.")
         dist = self.build()
         for rel in ("agents/handbook.md", "agents/repositories.md", "docs/repositories.md", "rules.json"):
             self.assertNotIn("CODEOWNERS", (dist / rel).read_text(), rel)

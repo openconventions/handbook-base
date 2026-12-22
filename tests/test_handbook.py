@@ -159,7 +159,7 @@ class CheckTest(unittest.TestCase):
                                    .read_text().replace('"X-HW-1"', '"HW-2"'))],
             "pack 'ui' is not one of the adopted packs": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r'^pack = "core"$', 'pack = "ui"')],
-            "AGT-4.de.md: revision 5 differs from revision 6": [lambda o: o.bump(languages=("en",))],
+            "AGT-4.de.md: revision 6 differs from revision 7": [lambda o: o.bump(languages=("en",))],
             "unknown parameter {{lab_dir}}": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar `{{lab_dir}}`.")],
             "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge": [
@@ -193,7 +193,7 @@ class CheckTest(unittest.TestCase):
         """What breaks nothing is a warning or a note (decision 0032 of the project): the check passes."""
         cases = {
             ("note", "GIT-1 is a SHOULD rule; its exception counts, an explanation would be enough"): [
-                lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"\nrevision = 5$', 'rule = "GIT-1"')],
+                lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"\nrevision = 6$', 'rule = "GIT-1"')],
             ("warning", "kit.deselect: nothing is not a component of the catalogue, so it leaves nothing out"): [
                 lambda o: o.append("handbook.toml", '\n[kit]\ndeselect = ["nothing"]\n')],
             ("warning", "differs from revision 1 of the canonical file; the build uses X-HW-1.de.md instead"): [
@@ -244,7 +244,7 @@ class CheckTest(unittest.TestCase):
     def test_outdated_exception_is_a_warning(self):
         code, out, _ = self.check(lambda o: o.bump())
         self.assertEqual(code, 0, out)
-        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 5; review it against revision 6",
+        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 6; review it against revision 7",
                       out)
 
 
@@ -343,7 +343,7 @@ class BuildTest(unittest.TestCase):
     def test_rules_json_carries_deviations(self):
         rules = {r["id"]: r for r in json.loads(self.read("rules.json"))["rules"]}
         self.assertEqual(rules["AGT-4"]["params"], {"git_autonomy": "branch", "agent_deploys": "on-instruction",
-                                                    "agent_user_data": "on-instruction"})
+                                                    "agent_user_data": "never", "agent_exceptions": "allowed"})
         [exception] = rules["AGT-4"]["deviations"]
         self.assertEqual((exception["type"], exception["for_current_revision"]), ("exception", True))
         self.assertEqual(rules["DOC-7"]["deviations"][0]["type"], "explanation")
@@ -387,7 +387,7 @@ class BuildTest(unittest.TestCase):
         org.bump()
         code, _, err, dist = self.build(org)
         self.assertEqual(code, 0, err)
-        self.assertIn("**Gegeben für Revision 5; gegen Revision 6 prüfen, gilt weiter.**",
+        self.assertIn("**Gegeben für Revision 6; gegen Revision 7 prüfen, gilt weiter.**",
                       (dist / "docs/deviations.md").read_text())
 
     def test_build_is_deterministic_and_check_compares(self):
@@ -568,8 +568,8 @@ class AuditTest(unittest.TestCase):
         self.pin()
         code, _, data, findings = self.audit("deploy-bot", today="2026-02-15")
         self.assertEqual(code, 0, findings)  # a new revision asks for a review; the exception still counts
-        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 5 of AGT-4; "
-                           "review it against revision 6, it still counts")
+        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 6 of AGT-4; "
+                           "review it against revision 7, it still counts")
         self.assertEqual(len([f for f in findings if "review it against" in f[2]]), 1)  # not also from check
         self.assertEqual(data["exceptions"][0]["status"], "valid")
         self.assertEqual(data["repositories"][0]["exceptions"], ["AGT-4"])
@@ -1764,12 +1764,12 @@ class CatalogueEvolutionTest(unittest.TestCase):
         self.addCleanup(self.org.cleanup)
 
     def test_retired_ids_are_never_assigned_again(self):
-        self.org.edit("base/catalog/catalog.toml", r"^retired = \[\]$",
-                      'retired = [{ id = "DOC-7", reason = "It moved to the governance pack." }]')
+        self.org.edit("base/catalog/catalog.toml", r"^retired = \[$",
+                      'retired = [\n  { id = "DOC-7", reason = "It moved to the governance pack." },')
         code, out, _ = run("check", self.org.profile)
         self.assertEqual(code, 1)
         self.assertIn("DOC-7 is retired (It moved to the governance pack.) and never assigned again", out)
-        self.org.edit("base/catalog/catalog.toml", r"^retired = .*$", 'retired = ["DOC-7"]')
+        self.org.edit("base/catalog/catalog.toml", r"^retired = \[$", 'retired = [\n  "DOC-7",')
         self.assertIn("retired: 'DOC-7' is not", run("check", self.org.profile)[1])
 
     def test_explanations_may_record_the_revision(self):
@@ -1886,7 +1886,7 @@ class ReleaseToolsTest(unittest.TestCase):
         self.assertEqual(code, 0, data)
         self.assertEqual([f for f in data["findings"] if f["level"] != "note"], [])
         self.assertIn("# Konformitätsbericht: Example Co", markdown.read_text())
-        self.assertIn("| AGT-4 | 5 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
+        self.assertIn("| AGT-4 | 6 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: AGT-4", markdown.read_text())
         code, data = self.tool("audit", "external/handbook", ".", "--today", "2027-03-01")
         self.assertEqual(code, 1)
