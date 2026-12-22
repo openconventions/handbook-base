@@ -7,3 +7,4 @@ applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CI-2"]
 licence = "CC0-1.0"
 run = "check.py"
+level = "error"
