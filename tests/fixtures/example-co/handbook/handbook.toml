@@ -1,4 +1,5 @@
 # The profile of the fictional organisation Example Co, used by the tests.
+release = "example-co/handbook"   # the version is in VERSION
 packs = ["core", "software"]
 
 [standard]
@@ -10,9 +11,6 @@ name = "Example Co"
 repositories = "https://git.example.com/example-co"
 copyright = "2026 Example Co"
 licence = "LicenseRef-Example-Co"     # own texts; its text is LICENSES/LicenseRef-Example-Co.txt
-
-[release]
-name = "example-co/handbook"   # the version is in VERSION
 
 [params]
 private_dir = "../private/<repo>/"

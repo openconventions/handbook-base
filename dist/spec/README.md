@@ -1,6 +1,6 @@
 # Handbook specification
 
-Version 0.1.0 (draft). This specification defines how an organisation keeps one handbook of rules
+This specification defines how an organisation keeps one handbook of rules
 for people and AI agents, built from a shared catalogue, and how every repository of the
 organisation follows it.
 
@@ -80,7 +80,7 @@ Everything has a default; an organisation adds a place only when it needs it.
 | --- | --- | --- |
 | More packs, parameter values (`git_autonomy`, folders) | `handbook.toml` | [profiles](profiles.md#profile-file) |
 | A stricter parameter value for one repository | `[params]` in `repository.toml` | [repository declaration](profiles.md#repository-declaration) |
-| Own titles of catalogue areas, and pages that are no rule | `[areas]`, `pages/<key>.md` | [own rules](profiles.md#own-rules), [own pages](profiles.md#own-pages) |
+| Own titles of catalogue areas, and pages that are no rule | `[areas]`, `pages/<key>.md` | [own rules](profiles.md#own-rules), [own pages](profiles.md#pages) |
 | Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](profiles.md#own-rules) |
 | The organisation's details on a catalogue rule, or a wider scope of it | `amend/<ID>.<lang>.md` | [amendments](profiles.md#amendments) |
 | How the agents' core and the pages for people look (rules and budget of the core, emojis) | `[settings]` in `handbook.toml` | [two audiences](profiles.md#two-audiences) |

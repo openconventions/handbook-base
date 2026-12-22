@@ -28,7 +28,7 @@ class FindingsInTheHandbookLanguageTest(Case):
                                'reason = "This rule does not exist anymore."\n')
         report = self.org.root / "report.json"
         code, markdown, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
-                                "--report", report)
+                                "--report", report, "--verbose")
         self.assertEqual(code, 0, markdown)
         self.assertIn("| Stufe | Ort | Befund | Behebung |", markdown)
         de = tomllib.loads((ROOT / "locales/de.toml").read_text())
@@ -396,12 +396,6 @@ class FrictionTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("pages/security.md: 'security' is the key of an area, of a generated file or of a place of the legend", out)
         self.assertIn("pages/Bad Name.md: pages are Markdown files pages/<key>.md", out)
-
-    def test_the_note_of_a_wider_scope_names_kind_and_visibility(self):
-        self.org.write("amend/GIT-1.de.md", '+++\nrule = "GIT-1"\nwiden = { kind = ["all"], visibility = ["all"] }\n+++\n')
-        code, data = run_json(self, "check", self.org.profile)
-        self.assertIn("widens where the rule applies to kind all; visibility all",
-                      [f["message"] for f in data["findings"]])
 
 
 if __name__ == "__main__":

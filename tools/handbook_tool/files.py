@@ -23,6 +23,8 @@ def read_toml(path, findings, where):
         hint = (f"Create {where}; for a new handbook, handbook.py init writes a skeleton."
                 if where == "handbook.toml" else f"Make {where} a readable file.")
         findings.error(where, f"cannot be read: {error.strerror}", hint)
+    except UnicodeDecodeError:
+        findings.error(where, "is not UTF-8 text", f"Save {where} as UTF-8.")
     except tomllib.TOMLDecodeError as error:
         findings.error(where, f"does not parse: {error}", f"Fix the TOML syntax of {where} where the "
                        "message points.")

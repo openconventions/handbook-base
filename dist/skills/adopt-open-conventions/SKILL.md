@@ -143,9 +143,9 @@ rule asks for the same: for a `MUST` rule compare duty by duty
 ([texts](references/migrate.md#4-texts)). Then go on with step 3 and build again, vendor the
 handbook's own release and run `apply`. For the other bases, and without `update`:
 
-1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`; the audit reports
-   a pull request that changes only the `ref`. Dependabot does not update vendir sources; Renovate's
-   `vendir` manager does.
+1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync --lazy=false`; the
+   audit reports a pull request that changes only the `ref`. Dependabot does not update vendir
+   sources; Renovate's `vendir` manager does.
 2. For a parent brand, record the new version in `parent.version` of `identity.json`; `check`
    reports the mismatch. handbook-base needs nothing more: its vendored `VERSION` is the
    catalogue's version.

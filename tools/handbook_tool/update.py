@@ -24,9 +24,10 @@ NETWORK = "Check the network and the access to the source, such as gh auth setup
 def run(folder, *command):
     """The output of a program that update needs; a UsageError when it is missing or fails."""
     if not shutil.which(command[0]):
-        raise UsageError(f"{command[0]} is not installed", f"Run update in the dev shell of the handbook repository, "
-                         f"or install {command[0]}"
-                         + (" (https://carvel.dev/vendir/)." if command[0] == "vendir" else "."))
+        raise UsageError(f"{command[0]} is not installed", f"Install {command[0]}"
+                         + (" (https://carvel.dev/vendir/), or update by hand: replace the folder of the release with dist/ "
+                            "of the new tag, set its ref in vendir.yml if there is one, then run check and build."
+                            if command[0] == "vendir" else "."))
     done = subprocess.run(command, cwd=folder, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if done.returncode:
         raise UsageError(f"{' '.join(command[:2])} failed (exit code {done.returncode}):\n{reason(done)}", NETWORK)
@@ -84,7 +85,7 @@ def with_ref(text, leaf, old, new):
         elif inside and re.match(rf"^\s*ref:\s*[\"']?{re.escape(old)}[\"']?\s*(#.*)?$", line):
             lines[index] = line.replace(old, new, 1)
             return "\n".join(lines)
-    raise UsageError(f"vendir.yml: the ref {old} of {leaf} was not found", "Raise the ref by hand and run vendir sync.")
+    raise UsageError(f"vendir.yml: the ref {old} of {leaf} was not found", "Raise the ref by hand and run vendir sync --lazy=false.")
 
 
 def catalogue(source, packs):
@@ -121,8 +122,8 @@ def covered(amendment, texts):
 
 def changes(folder, source, packs, before, version):
     """Notes about what the new release changes for this handbook: the changelog, rules with another
-    revision, and amendments of retired rules or that the rule now says itself."""
-    findings, (old, _), (new, texts) = Findings(), before["catalogue"], catalogue(source, packs)
+    revision, and amendments of retired rules or that the rule says itself since this release."""
+    findings, (old, earlier), (new, texts) = Findings(), before["catalogue"], catalogue(source, packs)
     amended = {path.name.split(".")[0]: path for path in sorted((folder / "amend").glob("[!.]*.md"))}
     text = (source / "CHANGELOG.md").read_text(encoding="utf-8")
     for found in re.findall(r"^## \[?([^\]\s]+)", text, re.M):
@@ -143,9 +144,12 @@ def changes(folder, source, packs, before, version):
                           + (", ".join(new[rule_id].get("replaced_by", [])) or "another rule"))
             continue
         try:
-            same, total = covered(parse_amendment_file(path)[1], texts.get(rule_id, []))
+            text = parse_amendment_file(path)[1]
         except (OSError, ValueError):
             continue  # check reports the file
+        same, total = covered(text, texts.get(rule_id, []))
+        known = covered(text, earlier.get(rule_id, []))[0]  # an earlier update named these already
+        same = [sentence for sentence in same if sentence not in known]
         if not same:
             continue
         listed = "".join(f"\n  - {sentence}" for sentence in same)
@@ -212,7 +216,7 @@ def update(args, out):
         before = {"version": (source / "VERSION").read_text(encoding="utf-8").strip(),
                   "catalogue": catalogue(source, packs)}
     except (OSError, ValueError) as error:
-        raise UsageError(f"{path} holds no readable release of {STANDARD}: {error}", "Run vendir sync first.") from None
+        raise UsageError(f"{path} holds no readable release of {STANDARD}: {error}", "Run vendir sync --lazy=false first.") from None
     if version == before["version"] and content["ref"] == f"v{version}":
         print(f"update: {STANDARD} is at {version} already", file=out)
         return 0, Findings()

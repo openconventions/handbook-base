@@ -72,9 +72,6 @@ catalogue rule with an [amendment](profiles.md#amendments), not by changing the 
 | `replaced_by` | no | IDs that replace a deprecated or retired rule. |
 | `checks` | no | Keys of automated checks outside the kit that test this rule, such as a job of a build server. A check that the audit runs is a [kit component](kit.md#checks) of kind `check`, which names the rule in its `implements`. |
 | `params` | no | Declared parameters with `description`, `default` and optionally `enum`, the allowed values, `order`, those values from the loosest to the strictest, and `per_repository`, whether the parameter describes the repository ([parameters](#parameters)). |
-| `mappings` | no | References to other frameworks, for example `{ framework = "OSPS Baseline", id = "OSPS-AC-01.01" }`. |
-| `review_by` | no | Date by which the rule should be reviewed. |
-| `must_from` | no | Only for a `SHOULD` rule: the version of the catalogue (for an own rule, of the handbook) in which it becomes a `MUST` rule. The announcement one minor version ahead that [versioning][common-releases-versioning] requires; `check` notes it, warns when the organisation explains the rule, and the built rule says so. |
 
 ## Levels and scope
 
@@ -145,9 +142,15 @@ A rule MAY declare parameters and use them as `{{name}}` in `title`, `short` and
 canonical file and in translations. A parameter name consists of lower-case letters, digits and
 underscores and may have spaces inside the braces (`{{ name }}`); other text in double braces is not
 a parameter and stays as it is. Only declared parameters may be used, and an unknown one is an
-error; there is no other templating. Two parameters are built in and declared by nobody:
-`{{release_version}}`, the version of the handbook release that the build writes, and
-`{{release_name}}`, its name from `[release]` of the profile, such as `example-co/handbook`. A
+error; there is no other templating. The build itself fills in, and nobody
+declares:
+
+- `{{organisation}}`, `{{licence}}`, `{{copyright}}` and `{{repositories}}`, the address of the
+  repositories without a slash at the end, from `[organisation]` of the profile; of several copyright
+  lines it takes the first;
+- `{{release_name}}` and `{{release_version}}`, `release` of the profile and `VERSION`.
+
+A
 `default` MUST be one of the `enum` values if the parameter has any. A `default` that is exactly
 another declared parameter in braces, such as `default = "{{prose_language}}"` of `commit_language`,
 takes that parameter's value, so the two agree until the handbook sets the first one; with `enum`,
@@ -186,5 +189,3 @@ a profile or a repository that still names a retired rule, such as an amendment,
 exception or an old ID mapped to it, does nothing and is a note, and the build leaves it out, so an
 update that retires a rule breaks nothing and needs no major version; one that names a `draft` rule
 is a warning.
-
-[common-releases-versioning]: common/releases.md#versioning

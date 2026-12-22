@@ -69,9 +69,12 @@ quotes, `"{{manual_runtimes}}"`, the placeholder is replaced together with its q
 template stays valid JSON: `"matchPackageNames": "{{manual_runtimes}}"` becomes
 `"matchPackageNames": ["node"]`; a text value keeps its quotes.
 
-The build also fills in the built-in parameters `{{release_version}}`, the version of the handbook
-release from `VERSION`, and `{{release_name}}`, its name from `[release]`, in templated files and
-target paths as in rule texts; nothing declares them and `[params]` cannot set them.
+An option MAY follow a parameter: `default_when` lists `{ param, value, default }`, and the first
+entry whose parameter has that value gives the option its default, such as the triggers of the check
+workflow, which follow from `ci_runs`. A value in `[params]` comes before it.
+
+The build also fills in the [built-in parameters](rules.md#parameters), such as
+`{{release_version}}`, in templated files and target paths as in rule texts.
 
 Only a name of lower-case letters, digits and underscores in double braces, such as
 `{{decisions_dir}}` or `{{ ci_image }}`, and not preceded by `$`, is a parameter; an undeclared
@@ -142,10 +145,7 @@ default = ["Attendees", "Decisions", "Tasks"]
   that: an error about a rule that is no `MUST` rule (the rule the finding names, else every rule in
   `implements`) becomes a warning, unless the organisation says `level = "error"` in the component;
   `level = "warning"` turns every error into a warning. The errors of a check that implements no
-  rule are warnings, and errors only with `audit --strict`. For a catalogue check, or any check of
-  the handbook, the organisation says the same with `strict = ["<component id>", …]` under `[kit]`
-  of its `handbook.toml`: the build writes `"level": "error"` into the component's entry in
-  `kit.json`, also over a `level` of the component.
+  rule are warnings, and errors only with `audit --strict`.
 - A Python check SHOULD need only the standard library. One that needs more lists the packages in
   `requirements`. The auditor provides them in the environment of the Python that runs the audit;
   nothing is ever installed from or taken out of an audited repository. A check whose requirements
@@ -159,14 +159,13 @@ boundary against someone who controls the repository and wants to deceive it, wh
 changes and the permissions of the Git platform cover ([threat model](deviations.md#threat-model)).
 
 A check is code of the organisation, and the audit runs it on the auditor's machine, so it runs
-only checks of its own handbook release: when it audits from the profile, the release it builds
-from the profile into a temporary folder; when it is given a built release, that release, which
-must verify against its manifest and lie outside every audited repository. It never runs a file of
-an audited repository, also not of the release vendored there, since a matching manifest proves
-only that a folder is unchanged since someone wrote it, and a release holds no symbolic links
-([releases][common-releases]). A release given to `audit` that lies inside an audited repository,
-as when a repository audits itself with its vendored release, runs no check; every check is then
-skipped with that reason. The audited repository is input that the check reads; it only chooses
+only checks of its own handbook release, which must verify against its manifest: the one it builds
+from the profile into a temporary folder, a built release outside every audited repository, or the
+release that the running tool itself belongs to, as when a repository audits itself with its
+vendored release. Whoever starts that tool runs the code of that release anyway. A release vendored
+in an audited repository that the running tool does not belong to runs no check, since a matching
+manifest proves only that a folder is unchanged since someone wrote it; its checks are skipped with
+that reason. The audited repository is input that the check reads; it only chooses
 which checks apply to it, through its kinds, visibility and `kit.deselect`, and the options come
 from the handbook, except those that describe the repository: the parameters a rule declares
 `per_repository`, such as `check_command`, which take the repository's value from its declaration
@@ -199,13 +198,13 @@ one valid findings object, names another `tool`, a `command` other than `check` 
 than the repository's absolute path, names a rule in `rule` that it does not implement, lacks its
 `requirements`, or whose exit code disagrees with `ok` becomes one finding at the repository, which
 counts like an error the check would have reported: an error where it checks a `MUST` rule or says
-`level = "error"` (also through `[kit] strict`), a note where the repository explains every rule it
+`level = "error"`, a note where the repository explains every rule it
 checks, and otherwise a warning (an error with `audit --strict`); the audit goes on. So a check that
 guards a `MUST` rule cannot pass by flooding its output or running out of time. The conformance
 report lists every check of the handbook per repository as passed, failed, could not run or skipped,
 with the reason of a skip: deselected, does not apply, the rules it checks do not apply to the
 repository, it needs the network without `--network`, `--no-checks`, the release lies in an audited
-repository, or the release could not be built.
+repository and the tool is not its own, or the release could not be built.
 
 ## Delivery
 
@@ -221,10 +220,9 @@ repository, or the release could not be built.
   replaced, because tools find its file under the catalogue component's ID; an organisation that
   needs another file deselects it with the components that point to it.
 
-On a system without symbolic links, a link becomes a small text file that holds the link's
-target. `apply` and the audit recognise such a file and report it; a repository checks the file
-out again once links work ([on Windows](../docs/reference-tool.md#symbolic-links-on-windows)), or
-deselects the component and keeps a file of its own.
+On a system without symbolic links, a copy of the vendored file with the same content counts like
+the link; it is copied again after an update of the release. A link that Git checked out as a small
+text file is reported ([on Windows](../docs/reference-tool.md#symbolic-links-on-windows)).
 
 ## In the build and in repositories
 
@@ -345,6 +343,5 @@ as `Read(!**/.env.example)` exempts a file from the rules before it in the same 
 from rules of other settings files, so a repository that adds the kit's rules to its own settings
 by hand keeps each exemption after the rule it exempts from.
 
-[common-releases]: ../external/common/spec/releases.md
 [common-releases-licences]: ../external/common/spec/releases.md#licences
 [common-tooling-checks]: ../external/common/spec/tooling.md#checks

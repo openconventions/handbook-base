@@ -239,8 +239,6 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
             entry["status"] = "not needed"
         else:
             entry["status"] = "explained"
-            if "must_from" in rule.meta:
-                say(f, "warning", where, "becomes_must", version=rule.meta["must_from"], **values)
         if rule is not None and "revision" in item:
             entry["revision"] = item["revision"]
             if item["revision"] > rule.revision:
@@ -472,7 +470,7 @@ def audit_kit(hb, repo, name, declaration, base, result):
             elif state == "not a link" and link_as_text(repo / path, os.path.relpath(
                     repo / base / source, (repo / path).parent.resolve())):
                 say(f, "warning", where, "link_as_text", **values)
-            elif state != "ok":
+            elif state not in ("ok", "copy"):
                 say(f, "warning", where, "link_other", state=state, **values)
     audit_stale_links(f, repo, name, base, {path for c in components for _, path in hb.targets(c) if path})
 

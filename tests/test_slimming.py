@@ -208,7 +208,7 @@ class RepositoryTest(Case):
         for ref, stale in (("v1.0.0", False), ("v1.1.0", True), ("main", False)):
             (repo / "vendir.yml").write_text(vendir.format(ref))
             code, data = run_json(self, "audit", self.org.profile, repo)
-            found = [f for f in data["findings"] if "run vendir sync" in f["message"]]
+            found = [f for f in data["findings"] if "vendir.yml names" in f["message"]]
             self.assertEqual(bool(found), stale, (ref, data["findings"]))
             if stale:
                 self.assertEqual((code, found[0]["level"], found[0]["where"]), (1, "error", "app/external/handbook/"))
@@ -338,12 +338,21 @@ class UpdateTest(Case):
     def test_update_warns_before_a_duty_of_a_must_rule_is_deleted(self):
         text = "Live-Systeme bleiben auch auf ausdrückliche Anweisung des Operators für diese Aufgabe tabu."
         self.org.write("amend/AGT-4.de.md", f'+++\nrule = "AGT-4"\nshort = "Nie ausliefern."\n+++\n\n{text}\n')
+        for lang in ("en", "de"):  # the rule says it only since the new release
+            path = self.org.path(f"external/handbook-base/catalog/rules/agt/AGT-4.{lang}.md")
+            path.write_text(re.sub(r"\n## Rule\n.*?(?=\n## )", "\n## Rule\n\nText.\n", path.read_text(), flags=re.S))
         code, data = run_json(self, "update", self.org.profile)
         self.assertEqual(code, 0, data)
         [finding] = [f for f in data["findings"] if "use the words of AGT-4" in f["message"]]
         self.assertEqual((finding["level"], finding["where"]), ("warning", "amend/AGT-4.de.md"))
         self.assertIn(f"\n  - {text}", finding["message"])
         self.assertIn("is stricter than", finding["hint"])
+
+    def test_update_names_a_repetition_only_once(self):
+        text = "Live-Systeme bleiben auch auf ausdrückliche Anweisung des Operators für diese Aufgabe tabu."
+        self.org.write("amend/AGT-4.de.md", f'+++\nrule = "AGT-4"\nshort = "Nie ausliefern."\n+++\n\n{text}\n')
+        _, data = run_json(self, "update", self.org.profile)  # the rule said the same before the update
+        self.assertFalse([f for f in data["findings"] if "use the words of AGT-4" in f["message"]])
 
     def test_the_ref_is_found_in_either_form_of_vendir_yml(self):
         with_ref = UPDATE.with_ref

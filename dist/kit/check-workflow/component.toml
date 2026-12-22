@@ -1,6 +1,6 @@
 # A GitHub Actions workflow that runs the whole check gate as one step (rules CI-1 to CI-3), copied
 # once, into repositories of every kind, since update-gate asks every repository with a renovate.json
-# for one. The option check_on sets its triggers.
+# for one. Its triggers follow from ci_runs (CI-1); the option check_on sets others.
 id = "check-workflow"
 kind = "workflow"
 pack = "reference"
@@ -12,8 +12,13 @@ delivery = "scaffold"
 templated = ["check.yml"]
 
 [options.check_on]
-description = "The triggers of the check workflow as one line of YAML. For ci_runs = \"releases-and-updates\": { push: { branches: [\"renovate/**\"], tags: [\"v*\"] }, workflow_dispatch: {} }"
+description = "The triggers of the check workflow as one line of YAML; by default they follow from ci_runs."
 default = "{ pull_request: {}, push: { branches: [main], tags: [\"v*\"] }, workflow_dispatch: {} }"
+
+[[options.check_on.default_when]]
+param = "ci_runs"
+value = "releases-and-updates"
+default = "{ push: { branches: [\"renovate/**\"], tags: [\"v*\"] }, workflow_dispatch: {} }"
 
 [[targets]]
 source = "check.yml"

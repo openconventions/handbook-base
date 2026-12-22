@@ -33,7 +33,7 @@ Then, before the first build:
 2. Delete the commented `handbook` entry at the end of `vendir.yml`: the release is used where it
    is built. Add brand-base and design-system-base to the same `vendir.yml` as in
    [brand](brand.md#a-separate-brand-repository) (only the base entries, not a second
-   `init-repository`), then run `vendir sync`.
+   `init-repository`), then run `vendir sync --lazy=false`.
 3. Check, build and apply the handbook:
 
    ```sh

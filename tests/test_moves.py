@@ -185,7 +185,7 @@ class AuditTest(unittest.TestCase):
 
     def test_a_repository_names_its_own_gate_command(self):
         (self.repo / ".github/workflows/check.yml").write_text(self.WORKFLOW.replace("{command}", "npm run check"))
-        self.assertEqual(self.gate(self.audit()), [("warning", "has no unconditional step that runs the whole gate")])
+        self.assertEqual(self.gate(self.audit()), [("error", "has no unconditional step that runs the whole gate")])
         self.declare('\n[params]\ncheck_command = "npm run check"\n')
         data = self.audit()
         self.assertEqual(self.gate(data), [])  # the check got the repository's command
@@ -201,7 +201,7 @@ class AuditTest(unittest.TestCase):
                      'time."\nchecks = ["update-gate:gate"]\n')
         data = self.audit()
         [(level, message)] = self.gate(data)  # the aspect safety still counts
-        self.assertEqual(level, "warning")
+        self.assertEqual(level, "error")
         self.assertTrue(message.startswith("uses secrets outside jobs that run only for version tags; CI-3 is "
                                            "explained, but its explanation does not name this check, or the "
                                            "aspect of this finding"), message)

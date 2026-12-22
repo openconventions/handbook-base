@@ -131,9 +131,7 @@ and `build` pass with it, among them:
   amendment), and a core over its budget in `[settings.core]`;
 - an emoji in an own text that reaches the files for agents, a legend key the build does not use
   and a legend value that is not one emoji;
-- an entry in `kit.deselect` or `[areas]` that changes nothing, an entry in `kit.strict` for a
-  component that is no check or not part of the handbook (one that names no component at all is an
-  error, since it would silently switch off a gate), a licence on a
+- an entry in `kit.deselect` or `[areas]` that changes nothing, a licence on a
   component without files of its own, and an entry of `exceptions.toml` about a `MAY` rule or a
   rule outside the adopted packs (an exception of a `SHOULD` rule counts, with a note);
 - an amendment, explanation or exception of a retired rule, and an old ID that `--since` maps to
@@ -186,13 +184,14 @@ pre-releases). It works only in the working tree and never commits, tags or push
 
 1. It raises the `ref` of handbook-base in `vendir.yml`, changing nothing else in the file, and runs
    `vendir sync --directory <folder>` for this release alone, so another source that cannot be read
-   here does not matter.
+   here does not matter. Without vendir it says how to update by hand.
 2. It prints what changed: the sections of the changelog of handbook-base between the two releases,
    the new and retired rules, the rules with another revision and which of them the organisation
    amends, amendments of retired rules, and the sentences of amendments whose words the rule or a
-   text of a pack now nearly all holds. The comparison knows words, not duties: for a `MUST` rule it
-   is a warning, because the text may ask for less, such as "only on instruction" where the
-   amendment says "not even on instruction", or be a `SHOULD` rule. People decide what goes.
+   text of a pack now nearly all holds and did not before. The comparison knows words, not duties:
+   for a `MUST` rule it is a warning, because the text may ask for less, such as "only on
+   instruction" where the amendment says "not even on instruction", or be a `SHOULD` rule. People
+   decide what goes.
 3. It runs `check` and `build` with the tool of the new release, and stops at the first one with an
    error (exit code 1). Then it compares the new `dist/` with the one before and names the own rules
    and the amendments of `MUST` rules that the agents' core no longer shows.
@@ -232,28 +231,28 @@ command, and that of 0.5.0 advises deleting sentences that ask for more than the
 
 ### Symbolic links on Windows
 
-Git on Windows checks a link out as a small text file unless symbolic links are turned on:
-Developer Mode (or the right to create symbolic links) and `git config core.symlinks true` before
-the checkout, or work in WSL, where links work as on Linux. `apply` and the audit recognise such a
-file and name the cause in their hint; check the file out again once links work, or deselect the
-component and keep a file of your own.
+Where Windows allows no symbolic links, `apply` copies the file instead. After an update of the
+handbook, delete the copies that `apply --check` names and run `apply` again. For links, turn on
+Developer Mode and `git config core.symlinks true` before the checkout, or work in WSL. Without
+them, Git checks a committed link out as a small text file; `apply` and the audit say so.
 
 ## 🔍 audit
 
 `audit` takes the profile folder or a built handbook release, then the repositories. It prints the
-conformance report of [deviations](../spec/deviations.md#audit-and-conformance-report) in
-Markdown, writes it with `--markdown FILE` and as JSON with `--report FILE`; `--strict` makes the
+errors and warnings with what to do and one line with their number. `--verbose` prints the whole
+conformance report of [deviations](../spec/deviations.md#audit-and-conformance-report) in Markdown,
+`--markdown FILE` writes it and `--report FILE` does so as JSON; `--strict` makes the
 warnings that [deviations](../spec/deviations.md#audit-and-conformance-report) lists errors, for a
 hard gate, `--all` says that the repositories given are all of the organisation's, `--network` also
 runs the checks that need the network and `--no-checks` runs none. When checks that apply did not run,
-as in every self-audit with the vendored release, a note names them and the summary counts them, so
-that "0 errors" does not read as if they had passed.
+a note names them and the summary counts them, so that "0 errors" does not read as if they had
+passed.
 
 - **Tags of vendored releases.** For every vendored release that `vendir.yml` takes from a tag
   `vX.Y.Z`, the audit compares the tag with the version in the release's manifest and reports a
-  difference as an error, with the hint to run `vendir sync`: an update service that cannot read one
-  source changes only the tag, and the old release still matches its own manifest. It compares no other
-  ref, and nothing when it cannot read `vendir.yml`.
+  difference as an error, with the hint to run `vendir sync --lazy=false`: an update service that
+  cannot read one source changes only the tag, and the old release still matches its own manifest.
+  It compares no other ref, and nothing when it cannot read `vendir.yml`.
 - **Git sources of vendored releases.** For every content of `vendir.yml` with a `git` source whose
   folder holds a release, the audit compares the owner in the URL (the first part of its path,
   ignoring case, for `https://`, `ssh://` and `git@host:path`) with that of the release's manifest

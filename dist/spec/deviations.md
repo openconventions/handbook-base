@@ -57,9 +57,7 @@ For the whole organisation it is an `[[explanation]]` entry with `rule`, `scope`
 optionally `checks` in `exceptions.toml` of the handbook repository; `check` reports a name in
 `checks` that is no check of the handbook implementing the rule. It MAY record the `revision` of the
 rule the reason was given for; `check` then warns once the rule has a newer revision, so the reason
-is reviewed, and the explanation still counts. A rule announced to become `MUST` (`must_from`) makes
-`check` and the audit warn about every explanation of it: from that version on, only an exception
-allows the deviation.
+is reviewed, and the explanation still counts.
 
 ## Exceptions
 
@@ -150,8 +148,8 @@ only where a rule that must hold is not met or the pinned rules cannot be truste
   that no valid exception covers, and an expired exception of a `MUST` rule whose scope covers an
   audited repository (any expired one with `audit --all`); an expired exception of a `SHOULD` rule,
   or one that covers no audited repository, is a warning;
-- an error of a [check](kit.md#checks) about a `MUST` rule, or of a check with `level = "error"` or
-  named in `[kit] strict` of the profile, and such a check that could not run or misbehaved;
+- an error of a [check](kit.md#checks) about a `MUST` rule, or of a check with `level = "error"`, and
+  such a check that could not run or misbehaved;
 - a vendored handbook release that cannot be trusted: one that does not verify against its
   manifest, a folder at `handbook_dir` that holds files but no `manifest.json`, a folder at
   `handbook_dir` that is a symbolic link or resolves outside the repository, a release of another

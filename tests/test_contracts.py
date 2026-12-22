@@ -47,16 +47,12 @@ class AmendmentTest(unittest.TestCase):
         self.assertEqual(amendment["applies_to"], {"kind": ["code"], "visibility": ["public"]})
         self.assertEqual(rules["GIT-1"]["applies_to"], {"kind": ["all"], "visibility": ["all"]})  # the rule's own
 
-    def test_widen_and_a_text_for_the_wider_scope(self):
+    def test_no_amendment_widens_a_rule(self):
         self.org.write("amend/CODE-4.de.md", '+++\nrule = "CODE-4"\nwiden = { kind = ["code", "infra"], visibility = '
-                       '["all"] }\napplies_to = { kind = ["infra"], visibility = ["all"] }\n+++\n\n'
-                       "Auch Ansible-Rollen haben Tests.\n")
+                       '["all"] }\n+++\n\nAuch Ansible-Rollen haben Tests.\n')
         code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 0, out)
-        dist, _ = self.build()
-        rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
-        self.assertEqual(rules["CODE-4"]["applies_to"], {"kind": ["code", "infra"], "visibility": ["all"]})
-        self.assertIn("**Ergänzung von Example Co für Repositorys der Art infra:** Auch Ansible-Rollen", (dist / "docs/code.md").read_text())
+        self.assertEqual(code, 1, out)
+        self.assertIn("'widen' was unexpected", out)
 
     def test_the_text_falls_back_like_an_own_rule(self):
         self.org.path("amend/DEP-1.de.md").unlink()
@@ -116,7 +112,7 @@ class RepositoryExplanationTest(unittest.TestCase):
     def audit(self):
         report = self.org.root / "report.json"
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks",
-                           "--report", report)
+                           "--report", report, "--verbose")
         data = json.loads(report.read_text())
         return code, out, data, [(f["level"], f["where"], f["message"]) for f in data["findings"]]
 
@@ -187,37 +183,24 @@ class StrictCheckTest(unittest.TestCase):
         return [(f["level"], f["message"]) for f in json.loads(report.read_text())["findings"]
                 if f["where"] == "website/.github/workflows/check.yml" and "update-gate" in f["message"]]
 
-    def test_a_defect_of_the_gate_counts_by_the_rule_unless_the_check_is_strict(self):
-        self.assertEqual(self.gate(), [("warning", "check update-gate (CI-3): has no unconditional step that runs the "
-                                                   "whole gate")])  # CI-3 is a SHOULD rule
-        self.org.append("handbook.toml", '\n[kit]\nstrict = ["update-gate"]\n')
-        code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 0, out)
-        self.assertIn('kit.strict: the errors of the check update-gate count like level = "error"', out)
+    def test_a_defect_of_the_gate_is_an_error(self):
+        """The level of the component decides: a green gate that checked nothing merges updates unseen."""
         self.assertEqual(self.gate(), [("error", "check update-gate (CI-3): has no unconditional step that runs the whole "
                                                  "gate")])
         dist = self.org.root / "dist"
         self.assertEqual(run("build", self.org.profile, "--out", dist)[0], 0)
         kit = {c["id"]: c for c in json.loads((dist / "kit.json").read_text())["components"]}
-        self.assertEqual(kit["update-gate"]["level"], "error")
-        self.assertNotIn("level", kit["workflow-pins"])
+        self.assertEqual({kit[c]["level"] for c in ("update-gate", "workflow-pins")}, {"error"})
+        self.assertNotIn("level", kit["agents-entry"])
 
-    def test_an_own_check_counts_strictly_too(self):
-        self.org.write("kit/x-tool/component.toml", 'id = "x-tool"\nkind = "check"\npack = "core"\n'
-                       'description = "A check."\napplies_to = { kind = ["all"], visibility = ["all"] }\n'
-                       'licence = "CC0-1.0"\nrun = "check.py"\n')
-        self.org.write("kit/x-tool/check.py", "print('{}')\n")
-        self.org.append("handbook.toml", '\n[kit]\nstrict = ["x-tool"]\n')
+    def test_the_forms_before_0_7_0_name_their_successor(self):
+        self.org.edit("handbook.toml", r"^release = .*$", "")
+        self.org.append("handbook.toml", '\n[release]\nname = "example-co/handbook"\n\n[kit]\nstrict = ["update-gate"]\n')
         code, data = run_json(self, "check", self.org.profile)
-        self.assertEqual(code, 0, data)
-        self.assertIn('kit.strict: the errors of the check x-tool count like level = "error"',
-                      " ".join(f["message"] for f in data["findings"] if f["level"] == "note"))
-        dist = self.org.root / "dist"
-        code, out, err = run("build", self.org.profile, "--out", dist)
-        self.assertEqual(code, 0, err + out)
-        [entry] = [c for c in json.loads((dist / "kit.json").read_text())["components"] if c["id"] == "x-tool"]
-        self.assertEqual(entry["level"], "error")
-
+        self.assertEqual(code, 1, data)
+        hints = " ".join(f["hint"] for f in data["findings"] if f["level"] == "error")
+        self.assertIn('write release = "example-co/handbook" above the first table', hints)
+        self.assertIn("Remove strict from [kit]", hints)
 
 
 class AdvisingAuditTest(unittest.TestCase):
@@ -507,7 +490,7 @@ class HonestMistakesTest(unittest.TestCase):
         self.assertEqual([f[0] for f in findings if f[1].startswith("deploy-bot/repository.toml")], ["error"])
 
     def test_a_release_of_another_name_is_an_error(self):
-        self.org.edit("handbook.toml", r'^name = "example-co/handbook".*$', 'name = "example-co/rules"')
+        self.org.edit("handbook.toml", r'^release = .*$', 'release = "example-co/rules"')
         code, findings = self.audit()
         self.assertEqual(code, 1, findings)
         self.assertIn(("error", "deploy-bot", "pins example-co/handbook, not example-co/rules"), findings)
@@ -523,7 +506,8 @@ class HonestMistakesTest(unittest.TestCase):
         (self.repo / "vendir.yml").write_text('apiVersion: vendir.k14s.io/v1alpha1\nkind: Config\ndirectories:\n'
                                               '  - path: external/handbook\n    contents:\n      - path: .\n'
                                               '        directory:\n          path: ../../handbook/dist\n')
-        code, markdown, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks")
+        code, markdown, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks",
+                                "--verbose")
         self.assertIn("## Hinweise", markdown)  # the notes reach the report people and agents read
         self.assertIn("deploy-bot/vendir.yml", markdown.split("## Hinweise", 1)[1])
         code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--json")

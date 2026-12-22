@@ -14,6 +14,8 @@ from unittest import mock
 import test_handbook
 from test_handbook import FIXTURE, ROOT, Org, handbook, oc_release, run, run_json
 
+from handbook_tool.runner import IN_A_REPOSITORY
+
 CHECK = '''import json, sys
 from pathlib import Path
 CID = "{cid}"
@@ -57,7 +59,8 @@ class Case(unittest.TestCase):
     def audit(self, *repos, today="2026-02-15", strict=False):
         report = self.org.root / "report.json"
         code, out, err = run("audit", self.org.profile, *[self.org.repos / r for r in repos], "--today", today,
-                             "--report", report, *(["--strict"] if strict else []))
+                             "--report", report, "--verbose",
+                             *(["--strict"] if strict else []))
         data = json.loads(report.read_text())
         return code, data, [(f["level"], f["where"], f["message"]) for f in data["findings"]], out
 
@@ -201,11 +204,10 @@ class CheckComponentTest(Case):
                           "2026-02-15", "--report", report)
         self.assertFalse(marker.exists())
         self.assertRegex(err, r"error\(s\), \d+ warning\(s\); 2 check\(s\) of the kit did not run\n")
-        self.assertIn("2 Prüfung(en) des Kits sind nicht gelaufen: agents-entry, no-secret-files", out)
         self.assertEqual(json.loads(report.read_text())["summary"]["checks_not_run"], 2)
         for repository in json.loads(report.read_text())["repositories"]:
             self.assertEqual(repository["checks"], [
-                {"component": name, "status": "skipped", "reason": "the release lies in an audited repository"}
+                {"component": name, "status": "skipped", "reason": IN_A_REPOSITORY}
                 for name in ("agents-entry", "no-secret-files")])
         # The same release outside every audited repository is the auditor's own and runs.
         outside = self.org.root / "own-release"
@@ -319,7 +321,7 @@ class CheckComponentTest(Case):
         self.pin()
         report = self.org.root / "report.json"
         code, out, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
-                           "--report", report, "--no-checks")
+                           "--report", report, "--no-checks", "--verbose")
         self.assertEqual(code, 0, out)
         checks = json.loads(report.read_text())["repositories"][0]["checks"]
         self.assertEqual({(c["component"], c["status"], c["reason"]) for c in checks},
@@ -494,18 +496,17 @@ class CoreTest(Case):
                         data["findings"])
 
     def test_budget(self):
-        self.org.edit("handbook.toml", r"^\[params\]$", "[settings.core]\nmax_lines = 10\nmax_words = 100000\n\n[params]")
+        self.org.edit("handbook.toml", r"^\[params\]$", "[settings.core]\nmax_lines = 10\n\n[params]")
         code, data = run_json(self, "check", self.org.profile)
         self.assertEqual(code, 0, data)  # a budget is advice
         messages = [f["message"] for f in data["findings"] if f["where"] == "agents/handbook.md"
                     and f["level"] in ("warning", "note")]
         self.assertTrue(any(m.startswith("the agents' core has ") and "more than settings.core.max_lines (10)" in m
                             for m in messages), messages)
-        self.assertFalse(any("max_words" in m for m in messages))
         self.org.edit("handbook.toml", r"^max_lines = 10$", "max_lines = 10000")
         code, data = run_json(self, "check", self.org.profile)
         self.assertEqual(code, 0, data)
-        self.assertTrue(any(f["level"] == "note" and "lines and" in f["message"] for f in data["findings"]))
+        self.assertTrue(any(f["level"] == "note" and f["message"].endswith(" lines") for f in data["findings"]))
         # The budget's rendering reports no translation fallbacks of its own; the build reports them once.
         code, out, err = run("build", self.org.profile, "--out", self.org.root / "dist")
         self.assertEqual(code, 0, err)
@@ -599,24 +600,8 @@ class FrictionTest(Case):
             self.assertIn("*Begründete Abweichung für die ganze Organisation: Commit messages follow the language of "
                           "each team.*", (dist / f"{folder}/git.md").read_text())
 
-    def test_amend_widens_applies_to(self):
-        self.org.write("amend/CODE-4.de.md", '+++\nrule = "CODE-4"\nwiden = { kind = ["code", "infra"], '
-                       'visibility = ["all"] }\n+++\n')
-        rule = json.loads((self.build() / "rules.json").read_text())
-        code4 = next(r for r in rule["rules"] if r["id"] == "CODE-4")
-        self.assertEqual(code4["applies_to"], {"kind": ["code", "infra"], "visibility": ["all"]})
-        dep1 = next(r for r in rule["rules"] if r["id"] == "DEP-1")
-        self.assertEqual(len(dep1["amendments"]), 1)  # the text amendment of the fixture stays
-        self.assertEqual(next(r for r in rule["rules"] if r["id"] == "CODE-4")["amendments"], [])  # no text
-        self.org.edit("amend/CODE-4.de.md", r'kind = \["code", "infra"\], visibility = \["all"\]',
-                      'kind = ["infra"], visibility = ["public"]')
-        code, out = self.check()
-        self.assertEqual(code, 1, out)
-        self.assertIn("widen leaves out kind and visibility the rule applies to (code; all)", out)
-
-    def test_an_amendment_of_a_must_rule_may_widen_and_add_obligations(self):
-        self.org.write("amend/SEC-2.de.md", '+++\nrule = "SEC-2"\nwiden = { kind = ["all"], visibility = ["all"] }\n'
-                       '+++\n\nAuch Testdaten aus Partnersystemen zählen dazu.\n')
+    def test_an_amendment_of_a_must_rule_may_add_obligations(self):
+        self.org.write("amend/SEC-2.de.md", '+++\nrule = "SEC-2"\n+++\n\nAuch Testdaten aus Partnersystemen zählen dazu.\n')
         code, out = self.check()
         self.assertEqual(code, 0, out)
         self.assertIn("note: amend/SEC-2.de.md: SEC-2 is a MUST rule: its amendment may only add obligations", out)
