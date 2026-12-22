@@ -1,7 +1,7 @@
 # Links the agents' core of the handbook release to .agents/handbook.md (rule AGT-3).
 id = "handbook-core"
 kind = "config"
-pack = "agents"
+pack = "core"
 description = "Links the agents' core of the vendored handbook release to .agents/handbook.md."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["AGT-3"]

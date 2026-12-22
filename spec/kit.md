@@ -16,7 +16,7 @@ its handbook repository, with IDs that start with `x-`.
 ```toml
 id = "review-deviations"
 kind = "skill"
-pack = "core"
+pack = "agents"
 description = "An agent skill that checks the rules and deviations a change touches before it is made."
 licence = "CC0-1.0"
 applies_to = { kind = ["all"], visibility = ["all"] }
@@ -283,7 +283,7 @@ repository, a licence that lets them belong to it is the practical choice.
 
 ## Catalogue components
 
-The components of the packs `core` and `software` apply wherever their scope covers a repository;
+The components of the packs `core`, `agents` and `software` apply wherever their scope covers a repository;
 the pack `reference`, the reference kit, holds optional components for Nix, Git hooks, GitHub
 Actions, Renovate and Claude Code and applies only when an organisation adopts it. No rule requires
 a component (decision 0005 of the project).

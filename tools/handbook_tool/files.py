@@ -103,6 +103,10 @@ SCHEMA_DOCS = {
 }
 
 
+# Fields of rules and amendments that handbook-base had before 0.7.0.
+REMOVED = {"must_from", "review_by", "mappings", "widen"}
+
+
 def schema_hint(name, error, where):
     """How to fix one validation error, naming the file and the field."""
     if name not in SCHEMA_DOCS:  # a file the build writes, such as manifest.json or kit.json
@@ -115,6 +119,9 @@ def schema_hint(name, error, where):
         key = missing[1] if missing else "the missing field"
         return f"Add {field + '.' if field else ''}{key} to {where}, as {doc} describes."
     if error.validator == "additionalProperties":
+        gone = sorted(REMOVED & set(re.findall(r"'([^']+)'", error.message)))
+        if gone:
+            return f"Remove {', '.join(gone)} from {where}: handbook-base 0.7.0 no longer has it."
         return (f"Remove the unknown field{' of ' + field if field else ''} from {where}, or correct its "
                 f"spelling ({doc}).")
     return f"Correct {field or 'the content'} in {where} so that it matches {doc}."

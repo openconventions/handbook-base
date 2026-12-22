@@ -17,7 +17,7 @@ as the transfer itself:
 - The repository pins the new organisation's handbook release and uses the shared configuration of
   that release. `AGENTS.md` and its deviations fit the new handbook, and the checks pass.
 - The new organisation's services, such as its update service, get access, and the old ones lose it.
-  The operator changes the settings of the platform.
+  Whoever manages the platform changes its settings.
 - The local clone and its private material move to the places that the new handbook names for them
   (REPO-1, SEC-4).
 - Both handbooks and the neighbouring repositories name the repository under its new organisation or

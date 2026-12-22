@@ -130,6 +130,8 @@ def changes(folder, source, packs, before, version):
         if is_version(found) and version_key(before["version"]) < version_key(found) <= version_key(version):
             findings.note(f"CHANGELOG.md {found}", changelog_section(text, found).partition("\n")[2].strip())
     for rule_id, meta in new.items():
+        if meta["pack"] not in packs:  # gone_rules names those that the handbook had
+            continue
         was = old.get(rule_id)
         if was is None:
             findings.note("rules", f"{rule_id} is new ({meta['level']}, pack {meta['pack']}): {meta['title']}")
@@ -170,6 +172,21 @@ def built_rules(folder):
         return json.loads((folder / "dist" / "rules.json").read_text(encoding="utf-8"))["rules"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
+
+
+def gone_rules(source, before, after):
+    """A warning per pack about catalogue rules that the handbook had and that a pack it does not adopt now
+    has: they leave the handbook without a word otherwise."""
+    findings, still, packs = Findings(), {rule["id"] for rule in after}, {}
+    rules = catalogue(source, [])[0]
+    for rule in before:
+        if rule["id"] not in still and rule["origin"] == "catalogue" and rule["id"] in rules:
+            packs.setdefault(rules[rule["id"]]["pack"], []).append(rule["id"])
+    for pack, ids in packs.items():
+        findings.warning("handbook.toml", f"the handbook loses {', '.join(ids)}: they are now in the pack {pack}, "
+                         "which it does not adopt", f'Add "{pack}" to packs in handbook.toml, unless the '
+                         "organisation wants to leave these rules out.")
+    return findings
 
 
 def gone_from_the_core(before, after):
@@ -254,6 +271,9 @@ def move(args, folder, source, packs, before, version, ref, path, out):
         if shown.count("error"):
             break
     else:
+        lost = gone_rules(source, rules, built_rules(folder))
+        lost.print(out)
+        findings += lost
         gone = gone_from_the_core(rules, built_rules(folder))
         for item in gone:
             print(f"{item.where}: {item.message}", file=out)

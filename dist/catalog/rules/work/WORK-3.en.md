@@ -7,7 +7,7 @@ applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 3
 status = "active"
 title = "Check in proportion to the risk"
-short = "Review every run; independently where a mistake costs data, access, money or operation, and always on host repositories."
+short = "Review every run; independently where a mistake costs data, access, money or operation, and always for live systems."
 +++
 
 ## Rule

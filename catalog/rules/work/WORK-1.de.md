@@ -2,7 +2,7 @@
 id = "WORK-1"
 revision = 2
 title = "Kleine Schritte mit kurzem Plan"
-short = "Alles über eine kleine Korrektur hinaus beginnt mit einem kurzen Plan, den der Operator bestätigt; ein Thema je Lauf."
+short = "Alles über eine kleine Korrektur hinaus beginnt mit einem kurzen, vom Auftraggeber bestätigten Plan; ein Thema je Lauf."
 +++
 
 ## Rule

@@ -23,8 +23,8 @@ Pages written for people, such as READMEs, pages in `docs/` and guides, follow t
 
 - `none`: no emojis.
 - `guided`: each emoji comes from the page `emoji-legend` of the handbook, which gives it one
-  meaning: one in the title, one in every second-level heading, and where they help in navigation
-  and fact lines, callouts, list items and tables. At most one per element, never in running text
+  meaning: one in the title, and where they help in second-level headings, navigation and fact
+  lines, callouts, list items and tables. At most one per element, never in running text
   and none from the third heading level down.
 
 Agent files, the texts of rules and legal texts have none in either style; the texts of a product, a
@@ -45,6 +45,6 @@ agents copy the style of their instructions into code and commits.
 
 ## Example
 
-With `guided`, a page of the club's handbook starts with `# 🛶 Boat house`, a section reads
+With `guided`, a page of the club's handbook starts with `# 🚀 Your first week`, a section reads
 `## 🔑 Keys and access`, and a tip reads `> 💡 **Tip:** …`. The club's statutes, its letters to
 parents and `AGENTS.md` stay plain.

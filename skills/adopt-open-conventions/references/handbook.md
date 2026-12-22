@@ -143,8 +143,8 @@ python3 external/handbook-base/tools/handbook.py apply .
 python3 external/handbook-base/tools/handbook.py apply . --check
 ```
 
-`apply` links `.agents/handbook.md` and the agent skills, copies scaffolds such as the decision
-record template and the licence texts the repository lacks. Commit `dist/`, `external/` and the
+`apply` links `.agents/handbook.md` and the agent skills, copies scaffolds such as
+`.editorconfig` and the licence texts the repository lacks. Commit `dist/`, `external/` and the
 links together. Tag the release `v<VERSION>` when the operator says so.
 
 ## Every other repository

@@ -12,8 +12,8 @@ dem Emoji-Stil `{{emoji_style}}`:
 
 - `none`: keine Emojis.
 - `guided`: Jedes Emoji kommt von der Seite `emoji-legend` des Handbuchs, die ihm eine Bedeutung
-  gibt: eines im Titel, eines in jeder Überschrift zweiter Ebene und, wo sie helfen, in Navigations-
-  und Steckbriefzeilen, Hinweisen, Listenpunkten und Tabellen. Höchstens eines je Element, nie im
+  gibt: eines im Titel und, wo sie helfen, in Überschriften zweiter Ebene, Navigations- und
+  Steckbriefzeilen, Hinweisen, Listenpunkten und Tabellen. Höchstens eines je Element, nie im
   Fließtext und keines ab der dritten Überschriftenebene.
 
 Agent-Dateien, die Texte von Regeln und Rechtstexte haben in beiden Stilen keine; die Texte eines
@@ -34,6 +34,6 @@ und KI-Agenten übernehmen den Stil ihrer Anweisungen gern in Code und Commits.
 
 ## Example
 
-Mit `guided` beginnt eine Seite im Handbuch des Vereins mit `# 🛶 Bootshaus`, ein Abschnitt heißt
-`## 🔑 Schlüssel und Zugänge`, und ein Tipp lautet `> 💡 **Tipp:** …`. Die Satzung, die Briefe an die
-Eltern und die `AGENTS.md` bleiben schlicht.
+Mit `guided` beginnt eine Seite im Handbuch des Vereins mit `# 🚀 Deine erste Woche`, ein Abschnitt
+heißt `## 🔑 Schlüssel und Zugänge`, und ein Tipp lautet `> 💡 **Tipp:** …`. Die Satzung, die Briefe
+an die Eltern und die `AGENTS.md` bleiben schlicht.

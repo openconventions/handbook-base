@@ -1,0 +1,100 @@
+"""What the independent review of 0.7.0 found: silent losses, false hints and crashes on files that are not UTF-8."""
+
+import json
+import os
+import re
+import unittest
+
+from test_handbook import Org, run, run_json
+import test_handbook
+from handbook_tool import update as UPDATE  # noqa: E402 - test_handbook puts tools/ on the path
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.org = Org()
+        self.addCleanup(self.org.cleanup)
+
+    def check(self):
+        code, out, _ = run("check", self.org.profile)
+        return code, out
+
+
+class LossTest(Case):
+    def test_a_parameter_of_a_pack_that_is_not_adopted_is_named(self):
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software"]')
+        self.org.edit("exceptions.toml", r'^rule = "AGT-4"\nrevision = 4$', 'rule = "DOC-5"')
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("warning: handbook.toml: params.git_autonomy has no effect: it belongs to AGT-4, a rule of the "
+                      "pack agents", out)
+
+    def test_rules_that_moved_into_another_pack_are_named(self):
+        before = [{"id": "AGT-4", "origin": "catalogue"}, {"id": "DOC-1", "origin": "catalogue"},
+                  {"id": "X-HW-1", "origin": "own"}]
+        [finding] = UPDATE.gone_rules(self.org.root / "base", before, [{"id": "DOC-1"}])
+        self.assertEqual(finding.level, "warning")
+        self.assertIn("the handbook loses AGT-4: they are now in the pack agents", finding.message)
+
+    def test_an_unknown_parameter_in_a_page_is_named(self):
+        self.org.write("pages/tools.md", "# Tools\n\nSee {{organisation_name}} and `${{ github.ref }}`.\n")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("warning: pages/tools.md: no parameter is named organisation_name", out)
+
+
+class EncodingTest(Case):
+    def test_a_file_in_another_encoding_is_a_finding(self):
+        for rel in ("CHANGELOG.md", "VERSION", "locales/de.toml"):
+            with self.subTest(rel):
+                org = Org()
+                self.addCleanup(org.cleanup)
+                org.path(rel).write_bytes('changelog = "Änderungen"\n'.encode("cp1252"))
+                code, out, err = run("check", org.profile)
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(rel.rsplit("/", 1)[-1], out)
+                self.assertNotIn("Traceback", err)
+
+
+class RepositoryTest(Case):
+    def setUp(self):
+        super().setUp()
+        self.repo = self.org.repos / "website"  # declared as public
+        self.assertEqual(run("build", self.org.profile, "--out", self.repo / "external/handbook")[0], 0)
+
+    def test_a_link_of_an_earlier_release_becomes_a_copy(self):
+        config = self.repo / ".editorconfig"
+        config.symlink_to("external/handbook/kit/editorconfig/editorconfig")
+        self.assertIn("would copy: .editorconfig", run("apply", self.repo, "--check")[1])
+        self.assertTrue(config.is_symlink())
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(config.is_symlink())
+        self.assertIn("root = true", config.read_text())
+
+    def test_a_private_handbook_in_a_public_repository_is_a_warning(self):
+        code, data = run_json(self, "audit", self.org.profile, self.repo, "--today", "2026-02-15")
+        found = [f for f in data["findings"] if "everyone can read it" in f["message"] or "jeder lesen" in f["message"]]
+        self.assertEqual([f["level"] for f in found], ["warning"], data["findings"])
+        self.org.edit("repository.toml", r'^visibility = .*$', 'visibility = "public"')
+        code, data = run_json(self, "audit", self.org.profile, self.repo, "--today", "2026-02-15")
+        self.assertFalse([f for f in data["findings"] if "jeder lesen" in f["message"]])
+
+
+class CoreWithoutAgentsTest(unittest.TestCase):
+    def test_a_handbook_for_people_still_links_its_core(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core"]')
+        org.edit("handbook.toml", r"^git_autonomy = .*\n", "")
+        org.path("amend/DEP-1.de.md").unlink()
+        org.path("exceptions.toml").unlink()
+        repo = org.repos / "website"
+        code, out, err = run("build", org.profile, "--out", repo / "external/handbook")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(run("apply", repo)[0], 0)
+        self.assertTrue((repo / ".agents/handbook.md").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

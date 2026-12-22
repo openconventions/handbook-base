@@ -24,7 +24,7 @@ Renovate. The steps that are not here stay the same.
 2. In the new repository, enter its tools in `flake.nix`, then run `git add -A`, `nix flake lock`
    and `direnv allow`.
 3. Put the real checks into `scripts/check`. Until then it fails on purpose, so that Renovate merges
-   nothing unchecked.
+   nothing unchecked. Commit everything, `flake.lock` included, once it is green.
 4. Whoever manages the platform creates the repository, sets how it merges, switches on the
    dependency alerts, gives the Renovate App access and pushes:
 

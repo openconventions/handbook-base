@@ -50,6 +50,9 @@ class ProfileChecks:
             self.findings.warning("CHANGELOG.md", "is missing; the release notes of a version are its section in it",
                                   hint)
             return
+        except UnicodeDecodeError:
+            self.findings.error("CHANGELOG.md", "is not UTF-8 text", "Save CHANGELOG.md as UTF-8.")
+            return
         if changelog_section(text, version) is None:
             self.findings.warning("CHANGELOG.md", f"has no section for version {version} of VERSION", hint)
 
@@ -250,6 +253,12 @@ class ProfileChecks:
                 allowed = ", ".join(map(str, declared[name]["enum"]))
                 f.error("handbook.toml", f"params.{name}: '{value}' is not one of {allowed}",
                         f"Set params.{name} in handbook.toml to one of {allowed}.")
+            elif (owners := [rule for rule in self.rules.values() if name in rule.meta.get("params", {})]) and not any(
+                    self.in_handbook(rule) for rule in owners) and not any(
+                    name in component.meta.get("options", {}) for component in self.components.values()):
+                f.warning("handbook.toml", f"params.{name} has no effect: it belongs to {owners[0].id}, a rule of the "
+                          f"pack {owners[0].meta['pack']}, which this handbook does not adopt",
+                          f'Add "{owners[0].meta["pack"]}" to packs in handbook.toml, or remove params.{name}.')
         own_families = {rule.family for rule in self.rules.values() if rule.origin == "own"}
         used = {rule.area for rule in self.handbook_rules()}
         for area in self.retitled:
@@ -571,7 +580,7 @@ class ProfileChecks:
         for path in sorted(own.glob("*.toml")) if own.is_dir() else []:
             try:
                 labels = tomllib.loads(path.read_text(encoding="utf-8"))
-            except (OSError, tomllib.TOMLDecodeError):
+            except (OSError, ValueError):
                 continue  # reported by the check of the labels
             report(self.rel(path), [value for value in labels.values() if isinstance(value, str)])
 
@@ -669,7 +678,7 @@ def compare_releases(hb, previous):
     if new[0] > old[0]:
         try:
             section = changelog_section((hb.dir / "CHANGELOG.md").read_text(encoding="utf-8"), hb.version)
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             section = None  # reported by check
         if section is not None and not has_migration(hb, section):
             f.warning("CHANGELOG.md", f"the major version {hb.version} has no section '### Migration'",
@@ -790,7 +799,7 @@ def compare_ids(hb, listing):
                f"{hb.localised(rules[rule_id])[1]}")
     try:
         section = changelog_section((hb.dir / "CHANGELOG.md").read_text(encoding="utf-8"), hb.version)
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         section = None  # reported by check
     if first and section is not None and not has_migration(hb, section):
         f.warning("CHANGELOG.md", f"the first release on the bases, {hb.version}, has no section '### Migration'",

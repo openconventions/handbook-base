@@ -72,14 +72,18 @@ First let the handbook repository follow its own release
 Then do the same for every other repository, and audit them all:
 
 ```sh
+git init ../website            # unless it is a Git repository already
 python3 external/handbook-base/tools/handbook.py init-repository ../website --kind code,docs \
-  --visibility public --source dist --licence Apache-2.0 --copyright "2026 Example Co"
+  --visibility private --source dist --licence Apache-2.0 --copyright "2026 Example Co"
 (cd ../website && vendir sync --lazy=false)
 python3 external/handbook-base/tools/handbook.py apply ../website
 python3 external/handbook-base/tools/handbook.py audit . . ../website --markdown conformance.md
 ```
 
 - `init-repository` declares the repository in `repository.toml`.
+- A public repository shows everyone the handbook it copies, with its deviations. So copy a private
+  handbook only into private repositories; in a public one, `AGENTS.md` says in its own words what
+  counts there.
 - `apply` links the agents' core and delivers the kit.
 - `audit` takes the handbook profile (`.`), then the repositories: the handbook repository itself
   (`.` again) and `../website`. It fails only where a `MUST` rule is unmet or a pinned release

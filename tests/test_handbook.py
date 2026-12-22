@@ -1360,7 +1360,7 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
                 self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
-                self.assertIn("39 rules and 2 kit components", out)
+                self.assertIn("39 rules and 3 kit components", out)
                 code, _, err = run("build", folder)
                 self.assertEqual(code, 0, err)
                 self.assertEqual(oc_release.verify(folder / "dist"), [])
@@ -1507,11 +1507,11 @@ class InitTest(unittest.TestCase):
         vendor(handbook_dir)
         self.assertEqual(run("build", handbook_dir)[0], 0)
         repo = self.root / "website"
-        code, data = run_json(self, "init-repository", repo, "--kind", "code,docs", "--visibility", "public",
+        code, data = run_json(self, "init-repository", repo, "--kind", "code,docs", "--visibility", "private",
                               "--source", handbook_dir / "dist")
         self.assertEqual(code, 0, data)
         self.assertEqual(tomllib.loads((repo / "repository.toml").read_text()),
-                         {"name": "website", "kind": ["code", "docs"], "visibility": "public"})
+                         {"name": "website", "kind": ["code", "docs"], "visibility": "private"})
         self.assertIn('path: "../handbook/dist"', (repo / "vendir.yml").read_text())
         self.assertIn("Read `.agents/handbook.md` first", (repo / "AGENTS.md").read_text())
         vendor(repo, handbook_dir / "dist", "handbook")
@@ -1820,8 +1820,7 @@ class CatalogueEvolutionTest(unittest.TestCase):
         software = [f"rule {path.name.split('.')[0]}" for family in ("pre", "agt", "code", "dep", "git")
                     for path in (ROOT / "catalog/rules" / family).glob("*.en.md")]
         self.assertEqual(gone, sorted(["area agents", "area code", "area dependencies", "area git",
-                                       *(f"kit component {c}" for c in ("agents-entry", "editorconfig",
-                                                                        "handbook-core", "review-deviations")),
+                                       *(f"kit component {c}" for c in ("agents-entry", "editorconfig", "review-deviations")),
                                        *software]))
         self.assertIn("Raise VERSION to 2.0.0", " ".join(f.get("hint", "") for f in data["findings"]))
         self.assertTrue(any(f["message"].startswith("new rule X-HW-2 (SHOULD) since 1.0.0: Testgeräte")

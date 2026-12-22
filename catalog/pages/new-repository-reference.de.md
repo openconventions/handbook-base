@@ -24,7 +24,7 @@ Renovate. Schritte, die hier fehlen, bleiben gleich.
 2. Trag im neuen Repository seine Werkzeuge in `flake.nix` ein, dann `git add -A`, `nix flake lock`
    und `direnv allow`.
 3. Schreib die echten Prüfungen in `scripts/check`. Bis dahin schlägt es absichtlich fehl, damit
-   Renovate nichts ungeprüft mergt.
+   Renovate nichts ungeprüft mergt. Sind sie grün, committe alles, auch die `flake.lock`.
 4. Wer die Plattform verwaltet, legt das Repository an, stellt ein, wie es mergt, schaltet die
    Abhängigkeitswarnungen ein, gibt der Renovate-App Zugriff und pusht:
 

@@ -7,7 +7,7 @@ applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"
 title = "Small steps with a short plan"
-short = "Anything beyond a small fix starts with a short plan the operator confirms; one topic per run."
+short = "Anything beyond a small fix starts with a short plan that whoever gave the task confirms; one topic per run."
 +++
 
 ## Rule

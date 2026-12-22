@@ -14,7 +14,7 @@ Runde wie die Übertragung selbst:
   Konfiguration dieses Release. Die `AGENTS.md` und ihre Abweichungen passen zum neuen Handbuch, und
   die Prüfungen sind grün.
 - Die Dienste der neuen Organisation, etwa ihr Update-Dienst, bekommen Zugriff, die alten verlieren
-  ihn. Einstellungen der Plattform ändert der Operator.
+  ihn. Ihre Einstellungen ändert, wer die Plattform verwaltet.
 - Der lokale Klon und sein privates Material ziehen an die Orte, die das neue Handbuch dafür nennt
   (REPO-1, SEC-4).
 - Beide Handbücher und die Nachbar-Repositorys nennen das Repository unter seiner neuen Organisation

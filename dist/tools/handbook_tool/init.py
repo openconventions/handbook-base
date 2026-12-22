@@ -158,9 +158,23 @@ def check_target_folder(folder, target, force):
                          "replaces a file.")
 
 
+def own_gate(script, tool, packs):
+    """scripts/release with the check of the handbook as its gate; the pack reference brings scripts/check."""
+    if "reference" in packs:
+        return script
+    return (script.replace("# Another check gate than scripts/check: add --gate '<command>'.",
+                           "# The gate is the check of the handbook; without --gate it is a scripts/check of your own.")
+            .replace(' "$@"\n', f' --gate {toml_string(f"{tool} build . --check")} "$@"\n'))
+
+
 def init(args, out):
     """Writes a minimal handbook repository that check and build pass once handbook-base is vendored."""
-    from oc_publish import script as release_script  # only a release of handbook-base ships it, for this command
+    try:
+        from oc_publish import script as release_script  # only a release of handbook-base ships it, for this command
+    except ModuleNotFoundError:
+        raise UsageError("a new handbook starts with a release of handbook-base; this tool belongs to the handbook of an "
+                         "organisation", "Run init with dist/tools/handbook.py of a handbook-base release. A repository "
+                         "that follows this handbook starts with init-repository.") from None
     findings, folder = Findings(), Path(os.path.abspath(args.dir))
     name, copyright_line = args.name.strip(), args.copyright.strip()
     if not name:
@@ -315,7 +329,8 @@ def init(args, out):
     files = {
         "handbook.toml": handbook_toml,
         "VERSION": "0.1.0\n",
-        "scripts/release": release_script("external/handbook-base/tools/oc_publish.py", t("handbook", organisation=name)),
+        "scripts/release": own_gate(release_script("external/handbook-base/tools/oc_publish.py",
+                                                   t("handbook", organisation=name)), tool, packs),
         "exceptions.toml": exceptions_toml,
         "repository.toml": repository_toml,
         "AGENTS.md": agents_md,
@@ -463,7 +478,7 @@ def init_repository(args, out):
     if not args.licence:
         findings.note("REUSE.toml", "not written: pass --licence and --copyright to write it")
     if agents.is_file() and "AGENTS.md" not in files and "AGENTS.md" not in scaffolds:
-        text = agents.read_text(encoding="utf-8")
+        text = agents.read_text(encoding="utf-8", errors="replace")
         if ".agents/handbook.md" not in text:
             message = "does not tell agents to read .agents/handbook.md"
             hint = f"Start AGENTS.md with: {t('agents_read', folder=base)}"

@@ -24,9 +24,11 @@ agents, ready pages, and a self-audit that really runs the checks.
 - **Check workflow.** Remove `check_on` from `[params]` where it only repeats what follows from
   `ci_runs`.
 - **Kit.** The component `decision-record` is gone; remove it from `kit.deselect`. A template that
-  `apply` copied stays yours. `editorconfig` is now a scaffold: replace the link `.editorconfig` by
-  a copy of the file it leads to, remove `editorconfig` from `kit.deselect` and the parameter
-  `markdown_max_line_length` from `[params]`.
+  `apply` copied stays yours. `editorconfig` is now a scaffold: `apply` replaces the link
+  `.editorconfig` by a copy of the file it leads to, remove `editorconfig` from `kit.deselect` and
+  the parameter `markdown_max_line_length` from `[params]`.
+- **Private handbooks.** `audit` now warns when a public repository holds a copy of a private handbook.
+  Everyone can read it there.
 - **Self-audit.** `audit external/handbook .` in a repository now runs the checks of the kit. Fix
   what it finds, or explain the rule in `repository.toml`.
 - **Legend and pages.** The catalogue has a legend for `emoji_style = "guided"` and pages. Delete
@@ -45,6 +47,8 @@ agents, ready pages, and a self-audit that really runs the checks.
 - Built-in parameters `{{organisation}}`, `{{repositories}}`, `{{licence}}` and `{{copyright}}`.
 - `default_when` gives an option of a kit component a default that follows from a parameter.
 - `init` writes `scripts/release`, and the release ships `oc_publish.py` for it.
+- `audit` warns about a private handbook in a public repository, `update` about rules that leave the
+  handbook because their pack is not adopted, and `check` about parameters without effect.
 - `audit --verbose` prints the whole conformance report.
 
 ### Changed

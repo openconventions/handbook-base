@@ -2,7 +2,7 @@
 id = "WORK-3"
 revision = 3
 title = "Prüfen mit Augenmaß"
-short = "Jeder Lauf wird geprüft; unabhängig, wo ein Fehler Daten, Zugänge, Geld oder Betrieb kostet, und immer bei Hosts."
+short = "Jeden Lauf prüfen; unabhängig, wo ein Fehler Daten, Zugänge, Geld oder Betrieb kostet, und immer bei Live-Systemen."
 +++
 
 ## Rule

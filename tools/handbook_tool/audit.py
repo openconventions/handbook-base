@@ -172,7 +172,7 @@ def audit_licences(f, repo, name, base):
                 say(f, "warning", f"{name}/LICENSES/{path.name}", "licence_unused", file=f"{name}/LICENSES/{path.name}")
     try:
         reuse = tomllib.loads((repo / "REUSE.toml").read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError):
+    except (OSError, ValueError):
         return
     probe = f"{posixpath.normpath(base)}/{oc_release.MANIFEST}"
     for annotation in reuse.get("annotations", []):
@@ -296,6 +296,8 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
         elif not explained:
             say(f, advice(hb), name, "no_release", base=base, repository=name)
         return result
+    if private_handbook(hb) and declaration and declaration["visibility"] == "public":
+        say(f, "warning", f"{name}/{base}", "private_handbook", folder=f"{name}/{base}", repository=name)
     problems = oc_release.verify(repo / base)
     for problem in problems:
         say(f, "error", f"{name}/{base}", "release_problem", problem=problem, folder=f"{name}/{base}")
@@ -426,6 +428,14 @@ def audit_params(hb, name, declaration, deviating, outside, result):
                 must = order and any(hb.rules[rule].level == "MUST" for rule in missing if rule in hb.rules)
                 say(f, "error" if must else advice(hb), where, "param_looser" if order else "param_other",
                     rules=", ".join(missing), **values)
+
+
+def private_handbook(hb):
+    """Whether the audited handbook is a repository that declares itself private; a release does not say."""
+    try:
+        return tomllib.loads((hb.dir / REPOSITORY_FILE).read_text(encoding="utf-8")).get("visibility") == "private"
+    except (OSError, ValueError):
+        return False
 
 
 def audit_kit(hb, repo, name, declaration, base, result):

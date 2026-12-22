@@ -245,7 +245,7 @@ class Handbook(ProfileChecks, Rendering):
             f.error("VERSION", "is missing; it holds the version of the handbook release",
                     "Create VERSION next to handbook.toml with the version of the next release, such as 0.1.0.")
             return False
-        self.version = version.read_text(encoding="utf-8").strip()
+        self.version = version.read_bytes().decode("utf-8", "replace").strip()
         if not VERSION.match(self.version):
             f.error("VERSION", f"'{self.version}' is not a version X.Y.Z without leading zeros",
                     "Write the version of the next release, such as 1.0.0, as the only line of VERSION.")
@@ -298,9 +298,21 @@ class Handbook(ProfileChecks, Rendering):
         if isinstance(kit, dict) and "strict" in kit:
             found.append(("kit.strict no longer exists: a check says itself whether its errors count",
                           "Remove strict from [kit] in handbook.toml; update-gate and workflow-pins report errors now."))
+        if "max_words" in self.setting_table("core"):
+            found.append(("settings.core.max_words no longer exists", "Remove max_words from [settings.core] in handbook.toml."))
+        if "markdown_max_line_length" in self.profile.get("params", {}):
+            found.append(("params.markdown_max_line_length no longer exists: .editorconfig belongs to each repository",
+                          "Remove it from [params] in handbook.toml and set the length in .editorconfig."))
+        if "data" in self.profile.get("packs", []):
+            found.append(("the pack data is now named research-data", 'Write "research-data" instead of "data" in packs.'))
         for message, hint in found:
             self.findings.error("handbook.toml", message, hint)
         return bool(found)
+
+    def setting_table(self, name):
+        table = self.profile.get("settings", {})
+        table = table.get(name, {}) if isinstance(table, dict) else {}
+        return table if isinstance(table, dict) else {}
 
     def _choose_defaults(self):
         """default_when of a component's option: another default where a parameter has a certain value, such as
@@ -586,6 +598,10 @@ class Handbook(ProfileChecks, Rendering):
                 f.error(where, "does not start with its title, a heading '# …'",
                         f"Start {where} with a line '# <title>'.")
                 continue
+            unknown = sorted({name.strip() for name in PARAM.findall(text)})  # fill has replaced the known ones
+            if unknown:
+                f.warning(where, f"no parameter is named {', '.join(unknown)}; the page keeps the braces",
+                          f"Correct the name in {where}, or leave it if the page shows such braces on purpose.")
             self.pages[key] = (text.split("\n", 1)[0][2:].strip(), text)
 
     def _load_catalogue_pages(self, root):
