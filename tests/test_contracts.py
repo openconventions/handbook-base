@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 
 import test_handbook
-from test_handbook import Org, handbook, run, run_json
+from test_handbook import Org, handbook, oc_release, run, run_json
 from test_pilot_gaps import Case, finish
 
 
@@ -547,6 +547,12 @@ class HonestMistakesTest(unittest.TestCase):
         self.assertIn(("warning", f"deploy-bot/LICENSES/{shipped.name}",
                        f"differs from external/handbook/LICENSES/{shipped.name}, the text of the vendored release"),
                       findings)
+        # Two releases may ship two forms of one licence; the repository keeps one of them.
+        brand = self.repo / "external/brand"
+        (brand / "LICENSES").mkdir(parents=True)
+        (brand / "LICENSES" / shipped.name).write_text("An older text of these terms.\n")
+        oc_release.write_manifest(brand, "example-co/brand", "1.0.0")
+        self.assertFalse([f for f in self.audit()[-1] if "the text of the vendored release" in f[2]])
 
     def test_a_linked_handbook_folder_is_an_error(self):
         elsewhere = self.org.root / "elsewhere"

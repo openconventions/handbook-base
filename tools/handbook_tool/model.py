@@ -39,6 +39,10 @@ class Component:
     def delivery(self):
         return self.meta.get("delivery", "reference")  # a check stays in the release
 
+    def path_targets(self):
+        """The targets that deliver to a path of a repository; one of a fetched component has none."""
+        return [target for target in self.meta.get("targets", []) if "path" in target]
+
     def sources(self):
         """The component's own files: those that targets deliver (targets with release name release
         files) and the file a check runs."""

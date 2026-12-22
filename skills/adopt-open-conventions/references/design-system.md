@@ -1,26 +1,23 @@
 # Design system (design-system-base)
 
-The details are in the vendored release of design-system-base:
-`external/design-system-base/spec/README.md` and the other files of
-`external/design-system-base/spec/` (contents, vocabulary, modes, outputs, checks and the
-placement), with `spec/products.md` as the page for
-front-end developers. `ds.py --help` of the vendored release is authoritative for its options. A
-design system needs a built brand release. Each release of design-system-base supports exactly one
-minor version of brand-base ("Supported brand releases" in
-`external/design-system-base/spec/checks.md`): update both bases together.
+**Often none is needed**: not when no product shows the brand, and not when the products share only
+the brand's own roles, which `tokens/brand.css` of the brand gives them.
+
+The details are in the vendored release of design-system-base, from
+`external/design-system-base/spec/README.md` on, with `spec/products.md` as the page for front-end
+developers; `ds.py --help` is authoritative for its options. A design system needs a built brand
+release, built with a brand-base that this release supports ("Supported brand releases" in
+`external/design-system-base/spec/checks.md`).
 
 ## Ask first
 
 - Which products use it, and which outputs they need: CSS and TypeScript, while other platforms
   build from `json/tokens.json`.
-- Which modes: light and dark (the modifier `colorScheme`), high contrast, tenant accents.
+- Which modes: `init` writes light only; `--dark` adds the brand's dark context, only where the
+  products want it. Also high contrast and tenant accents.
 - The licence and copyright holder of the release.
 - Own roles the vocabulary lacks: each gets an `x-` name and, recommended, a reason in
   `extensions.md`.
-- Placement: `separate` (a repository of its own) or `embedded` (`design/` of the one product with
-  a user interface that uses it). A design system is separate once a second product with an
-  interface uses it; documents and profiles that only show the logo use the brand, not the design
-  system.
 
 ## A separate design-system repository
 
@@ -29,7 +26,7 @@ Declare it from the handbook repository like the brand (`init-repository ../desi
 Co"`), then add the brand release and design-system-base to its `vendir.yml`: the brand's `dist/`
 into `external/brand/` (a Git tag of the brand repository, or `directory: { path: ../brand/dist }`
 before it is published) and design-system-base into `external/design-system-base/` (Git tag,
-`includePaths: [dist/**/*]`, `newRootPath: dist`, as for brand-base).
+with the other keys as for brand-base).
 
 ```sh
 cd ../design-system && vendir sync
@@ -40,17 +37,16 @@ python3 external/design-system-base/tools/ds.py check . --json
 python3 external/design-system-base/tools/ds.py build .       # writes dist/
 ```
 
-`init` writes `design-system.json` (`"placement": "separate"`), the token files
-`src/*.tokens.json` read from the brand's roles, `VERSION` with its section in `CHANGELOG.md`,
-`.gitattributes` and a section "Commands" in `AGENTS.md`. `install` puts the pinned Terrazzo into
-`.ds-tools/` (git-ignored) with Node.js and npm. Products vendor the design system's `dist/` and
-use its outputs, such as `css/tokens.css`. `check` warns about missing core contents of
-`spec/contents.md` and fails on contrast, and a contrast pair may set its own `minimum`, such as
-7:1 for body text.
-Before a major version removes a token, mark it deprecated (`$deprecated`); `build --since <previous
-dist>` reports tokens removed without a major version or an earlier deprecation. For the first
-migration from an own token set, `--since` takes a name map instead (a `.json` file, old name →
-new token, or `null` for a name that has no token any more), so that no old name is lost.
+`init` writes `design-system.json` (`"placement": "separate"`), the token files `src/*.tokens.json`
+read from the brand's roles, `VERSION` with its section in `CHANGELOG.md`, `.gitattributes`,
+`scripts/release` and a section "Commands" in `AGENTS.md`. `install` puts the pinned Terrazzo into
+`.ds-tools/` (git-ignored) with Node.js and npm. Products vendor the design system's `dist/` and use
+its outputs, such as `css/tokens.css`. `check` warns about missing core contents of
+`spec/contents.md` and fails on contrast, and a contrast pair may set its own `minimum`, such as 7:1
+for body text. Before a major version removes a token, mark it deprecated (`$deprecated`); `build
+--since <previous dist>` reports tokens removed without a major version or an earlier deprecation.
+For the first migration from an own token set, `--since` takes a name map instead (a `.json` file,
+old name → new token, or `null` for a name that has no token any more), so that no old name is lost.
 
 With Nix, `external/design-system-base/nix/terrazzo.nix` builds the pinned Terrazzo instead of
 `install`; `DS_NODE_MODULES` points `ds.py` at it, so `check` and `build --check` run offline,
@@ -99,8 +95,7 @@ the design system:
 2. Keep the values; values that are still open are the organisation's to decide.
 3. Write the name map and build with `--since names.json`; a name that moves into the product, such
    as a status colour with its icon, maps to `null`, with its reason in the section `### Migration`.
-4. Move products one at a time, with a drift test while they still keep copies
-   (`external/design-system-base/spec/products.md`, "A drift test"). A product that switches its
-   theme with a class, such as `.dark`, must set `data-theme` in the same place, or it shows the
-   tokens of the system setting whenever the chosen theme differs from it; add a small test that
-   switches the theme and expects both.
+4. Move products one at a time. Old names also stand in components (TSX, templates): search with
+   `git grep -e '--old-name'`, which fails without `-e`. Keep a drift test while copies remain
+   (`external/design-system-base/spec/products.md`, "A drift test"), and look at the places that
+   [the brand's page](brand.md#an-existing-brand) names in step 5: theme, print and icons.

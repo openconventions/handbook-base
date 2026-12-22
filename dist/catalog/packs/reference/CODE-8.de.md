@@ -14,3 +14,8 @@ linguist-generated -text`.
   veraltet.
 - Ein Update von Hand ändert den Tag in `vendir.yml`, ruft `vendir sync` auf und committet alles
   zusammen; Renovate macht dasselbe (DEP-1).
+- Ein Eintrag mit Git-Quelle setzt `lazy: true`: vendir fragt dann nur die Quelle, deren Eintrag sich
+  geändert hat, und ein Update scheitert nicht an einer anderen, die der Update-Dienst nicht lesen
+  darf. Nach dem Ergänzen läuft `vendir sync` einmal mit Zugriff auf alle Quellen. Eine bearbeitete
+  Kopie, die das Prüftor findet, braucht `vendir sync --lazy=false`. Ein Eintrag mit lokalem Ordner
+  bleibt ohne, sonst fehlen dessen Änderungen.

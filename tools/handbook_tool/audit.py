@@ -36,7 +36,7 @@ def audit(hb, repos, today, checks=True, network=False, strict=False, complete=F
     False skips every check (audit --no-checks), network True also runs the checks that need the
     network (audit --network), strict True makes every advice an error (audit --strict), and complete
     True says that repos are all of the organisation's (audit --all)."""
-    hb.strict, hb.complete = strict, complete
+    hb.strict, hb.complete, hb.checks_not_run = strict, complete, set()
     with tempfile.TemporaryDirectory() as tmp:
         # The auditor's own release: the checks run from it, and a vendored release that claims its name
         # and version is compared with it.
@@ -117,6 +117,9 @@ def audit_with(hb, repos, today, checks):
                     say(f, "warning" if getattr(hb, "complete", False) else "note",
                         f"exceptions.toml: {kind} {entry['rule']}", "unmatched")
 
+    if hb.checks_not_run:  # 0 errors must not read as if they had passed
+        say(f, "note", "kit", "checks_not_run", count=len(hb.checks_not_run), checks=", ".join(sorted(hb.checks_not_run)))
+
     components = [
         {"id": c.id, "kind": c.meta["kind"], "delivery": c.delivery,
          "licence": c.meta.get("licence") if c.sources() else None,
@@ -134,7 +137,8 @@ def audit_with(hb, repos, today, checks):
         "components": components,
         "repositories": report_repos,
         "findings": f.as_json(levels=("error", "warning")),
-        "summary": {"errors": f.count("error"), "warnings": f.count("warning")},
+        "summary": {"errors": f.count("error"), "warnings": f.count("warning"),
+                    "checks_not_run": len(hb.checks_not_run)},
     }
 
 
@@ -145,16 +149,20 @@ def audit_licences(f, repo, name, base):
         folder = (release or text.parent).relative_to(repo).as_posix()
         say(f, "warning", f"{name}/LICENSES/{text.name}", "licence_missing" if release else "licence_in_sources",
             folder=f"{folder}/LICENSES" if release else folder, repository=name)
-    for release in releases:  # a text that an earlier release shipped and the repository kept
+    texts = {}  # {name: the texts of every vendored release}, which may carry one licence in two forms
+    for release in releases:
         for path in sorted((release / "LICENSES").glob("*.txt")):
-            target = repo / "LICENSES" / path.name
-            try:
-                differs = target.is_file() and not target.is_symlink() and target.read_bytes() != path.read_bytes()
-            except OSError:
-                differs = False
-            if differs:
-                say(f, "warning", f"{name}/LICENSES/{path.name}", "licence_differs",
-                    release=f"{release.relative_to(repo).as_posix()}/LICENSES/{path.name}", repository=name)
+            texts.setdefault(path.name, []).append((release, path))
+    for file, found in sorted(texts.items()):  # a text that an earlier release shipped and the repository kept
+        target, release = repo / "LICENSES" / file, found[0][0]
+        try:
+            differs = target.is_file() and not target.is_symlink() and all(
+                target.read_bytes() != path.read_bytes() for _, path in found)
+        except OSError:
+            differs = False
+        if differs:
+            say(f, "warning", f"{name}/LICENSES/{file}", "licence_differs",
+                release=f"{release.relative_to(repo).as_posix()}/LICENSES/{file}", repository=name)
     shipped = {path.stem for release in releases for path in (release / "LICENSES").glob("*.txt")}
     present = sorted(path for path in (repo / "LICENSES").glob("*.txt") if path.stem not in shipped)
     if present:
@@ -429,15 +437,18 @@ def audit_kit(hb, repo, name, declaration, base, result):
     components = hb.kit_components()
     for cid in sorted(deselected - {c.id for c in components}):
         say(f, "warning", f"{name}/{REPOSITORY_FILE}", "deselect_unknown", component=cid, repository=name)
+    visibility = (declaration or {}).get("visibility", "private")
     for component in components:
         if component.id in deselected or not applies(component.meta["applies_to"], declaration):
             continue
         if component.delivery == "fetched":
             continue  # it stays in the release, for tools that fetch it from there
+        targets = [found for found, target in zip(hb.targets(component), component.path_targets())
+                   if target.get("visibility", visibility) == visibility]
         if component.delivery != "reference":
-            audit_scaffold(f, repo, name, component, hb.targets(component), base, result)
+            audit_scaffold(f, repo, name, component, targets, base, result)
             continue
-        for source, path in hb.targets(component):
+        for source, path in targets:
             problem = target_problem(repo, path, base)
             if isinstance(source, InRepository):  # apply creates it; a folder of the repository's own is fine
                 if not problem and source != path and (repo / source).is_dir() and link_state(

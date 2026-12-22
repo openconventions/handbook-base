@@ -197,9 +197,12 @@ class CheckComponentTest(Case):
                                            extra={"language": manifest["language"]})
         oc_release.write_sha256sums(release)
         report = self.org.root / "report.json"
-        run("audit", release, self.org.repos / "deploy-bot", self.org.repos / "website", "--today", "2026-02-15",
-            "--report", report)
+        _, out, err = run("audit", release, self.org.repos / "deploy-bot", self.org.repos / "website", "--today",
+                          "2026-02-15", "--report", report)
         self.assertFalse(marker.exists())
+        self.assertRegex(err, r"error\(s\), \d+ warning\(s\); 2 check\(s\) of the kit did not run\n")
+        self.assertIn("2 Prüfung(en) des Kits sind nicht gelaufen: agents-entry, no-secret-files", out)
+        self.assertEqual(json.loads(report.read_text())["summary"]["checks_not_run"], 2)
         for repository in json.loads(report.read_text())["repositories"]:
             self.assertEqual(repository["checks"], [
                 {"component": name, "status": "skipped", "reason": "the release lies in an audited repository"}
@@ -207,8 +210,9 @@ class CheckComponentTest(Case):
         # The same release outside every audited repository is the auditor's own and runs.
         outside = self.org.root / "own-release"
         shutil.copytree(release, outside)
-        run("audit", outside, self.org.repos / "website", "--today", "2026-02-15", "--report", report)
+        _, _, err = run("audit", outside, self.org.repos / "website", "--today", "2026-02-15", "--report", report)
         self.assertTrue(marker.exists())
+        self.assertNotIn("did not run", err)
 
     def test_the_search_path_and_the_process_group(self):
         repo = (self.org.repos / "deploy-bot").resolve()

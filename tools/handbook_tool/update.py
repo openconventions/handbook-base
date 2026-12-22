@@ -108,11 +108,15 @@ def words(text):
 
 
 def covered(amendment, texts):
-    """(sentences of an amendment whose words the rule's texts nearly all hold, all its sentences)."""
+    """(the sentences of an amendment whose words the rule's texts nearly all hold, the number of all, with
+    how many are too short to compare). A single letter with a dot, as in "e. g.", ends no sentence."""
     known = words("\n".join(texts))
-    sentences = [found for part in re.split(r"(?<=[.;:!?])\s+|\n\s*[-|*]\s*|\n\n", amendment)
-                 if len(found := words(part)) >= 4]
-    return sum(len(found & known) >= 0.75 * len(found) for found in sentences), len(sentences)
+    parts = [part for part in re.split(r"(?<=[.;:!?])(?<!\b[^\W\d_]\.)\s+|\n\s*[-|*]\s*|\n\n", amendment)
+             if re.search(r"\w", part)]
+    sentences = [(" ".join(part.split()).removeprefix("- "), found) for part in parts if len(found := words(part)) >= 4]
+    short = f" ({len(parts) - len(sentences)} too short to compare)" if len(parts) > len(sentences) else ""
+    return ([part for part, found in sentences if len(found & known) >= 0.75 * len(found)],
+            f"{len(parts)} sentence(s){short}")
 
 
 def changes(folder, source, packs, before, version):
@@ -142,9 +146,17 @@ def changes(folder, source, packs, before, version):
             same, total = covered(parse_amendment_file(path)[1], texts.get(rule_id, []))
         except (OSError, ValueError):
             continue  # check reports the file
-        if same:
-            findings.note(f"amend/{path.name}", f"{same} of {total} sentence(s) nearly repeat {rule_id} or its text of "
-                          "a pack: compare them and delete what is said twice")
+        if not same:
+            continue
+        listed = "".join(f"\n  - {sentence}" for sentence in same)
+        if new[rule_id]["level"] == "MUST":  # the words are the same, the duty may not be
+            findings.warning(f"amend/{path.name}", f"{len(same)} of {total} use the words of {rule_id} or "
+                             f"its text of a pack, but may ask for more:{listed}",
+                             f"Delete a sentence only where {rule_id} or another MUST rule asks for the same: \"not even "
+                             "on instruction\" is stricter than \"only on instruction\", and a SHOULD rule keeps no duty.")
+        else:
+            findings.note(f"amend/{path.name}", f"{len(same)} of {total} nearly repeat {rule_id} or its text "
+                          f"of a pack: compare them and delete what is said twice:{listed}")
     return findings
 
 
@@ -217,7 +229,7 @@ def move(args, folder, source, packs, before, version, ref, path, out):
     print(f"update: {STANDARD} {before['version']} -> {version}", file=out)
     findings, rules = changes(folder, source, packs, before, version), built_rules(folder)
     for item in findings:
-        print(f"{item.where}: {item.message}", file=out)
+        print(f"{item.where}: {item.message}" if item.level == "note" else item.as_text(), file=out)
     tool = [sys.executable, "-B", str(source / "tools" / TOOL)]  # the new release checks and builds itself
     for command in ("check", "build"):
         done = subprocess.run([*tool, command, str(folder), "--json"], capture_output=True, text=True,

@@ -224,6 +224,8 @@ audit_name_twice = "another audited repository declares the name {name} too, so 
 audit_name_twice_hint = "Give each repository its own name in {repository}/repository.toml, the name of its repository on the Git platform."
 audit_name_differs = "declares the name {name}, but {origin} says {found}"
 audit_name_differs_hint = "Set name = \"{found}\" in {repository}/repository.toml, unless the repository is meant to answer to {name}."
+audit_checks_not_run = "{count} check(s) of the kit did not run: {checks}; this report says nothing about what they look for"
+audit_checks_not_run_hint = "Audit from the handbook repository, or with a handbook release outside the audited repositories, without --no-checks; a check that needs the network runs with --network."
 audit_check_deselected_must = "deselects the check {check}, so nothing checks the MUST rule {rules}; deselecting is no deviation, but the rule still holds"
 audit_check_deselected_must_hint = "Remove {check} from kit.deselect in {repository}/repository.toml, or check {rules} another way."
 audit_foreign_release = "pins {pinned}, not {release}"

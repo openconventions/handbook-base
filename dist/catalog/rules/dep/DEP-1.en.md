@@ -3,7 +3,7 @@ id = "DEP-1"
 pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "Automated dependency updates"
 short = "An automated service proposes updates for everything that is pinned; the security alerts of the platform stay on."
@@ -16,7 +16,9 @@ pinned (see CODE-2): packages and lockfiles, and also CI actions, container imag
 releases. It proposes at least security fixes. Keep the platform's security alerts for
 dependencies switched on as well.
 
-Updates pass the same checks as any other change; DEP-2 says which of them merge by themselves.
+Updates pass the same checks as any other change; DEP-2 says which of them merge by themselves. In a
+public repository, the service copies no release notes of private repositories into its pull
+requests, where everyone could read them.
 
 ## Why
 

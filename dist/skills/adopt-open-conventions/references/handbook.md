@@ -86,14 +86,12 @@ Only with the operator's answers, running `check . --json` after each change:
   with `level = "error"` in the component (checks in kit). A check whose errors the organisation
   wants to count also about `SHOULD` rules, from the catalogue such as `update-gate` or an own one,
   goes into `[kit] strict` of `handbook.toml`.
-- Deviations of the whole organisation in `exceptions.toml`: an exception for a `MUST` rule, and
-  for a `SHOULD` rule only a lasting departure as an explanation (with `checks` for the checks whose
+- Deviations of the whole organisation in `exceptions.toml`: an exception for a `MUST` rule, and for
+  a `SHOULD` rule only a lasting departure as an explanation (with `checks` for the checks whose
   findings about it belong to it); an exception for a `SHOULD` rule counts as well. Each has `rule`,
-  `scope` and a `reason`. An entry for a `MAY` rule or a rule outside the packs is only a warning,
-  one for a retired rule a note that the build leaves out. An exception may add what the
-  organisation's governance asks for: `approver` (a role the operator names), `risk`,
-  `mitigation`, `granted`, `expires` (the audit warns 30 days before; there is no longest duration)
-  and the rule's `revision`, so a later revision asks for a review.
+  `scope` and a `reason`. An exception may add what the organisation's governance asks for:
+  `approver` (a role the operator names), `risk`, `mitigation`, `granted`, `expires` (the audit
+  warns 30 days before) and the rule's `revision`, so a later revision asks for a review.
 - `CHANGELOG.md` with a section `## [<VERSION>]` per release is recommended; `check` warns about a
   missing one.
 
@@ -132,7 +130,9 @@ a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renov
   second preset that every `renovate.json` extends after the catalogue's (kit, "Catalogue
   components").
 - After `apply`, run `nix flake lock` and commit `flake.lock`; replace the last two lines of
-  `scripts/check` with the repository's real gate.
+  `scripts/check` with the repository's real gate. `apply` never changes a file that exists: an
+  existing `flake.nix` takes the `shellHook` of the kit by hand, which repairs a hooks path whose
+  folder is gone, and an existing `renovate.json` of a public repository `"fetchChangeLogs": "off"`.
 
 ## The handbook repository follows its own release
 
@@ -215,20 +215,15 @@ python3 external/handbook-base/tools/handbook.py audit . . ../website ../app \
 The findings object goes to stdout. The conformance report, in the handbook's language, goes next to
 the release it audits: commit `audits/conformance-<VERSION>.md` in the handbook repository with
 every release; the JSON form only where a tool reads it. The report names repositories and
-deviations, so it stays as private as the handbook repository. The audit advises: it fails only for
-a `MUST` rule left without a valid exception (also an expired one, or a check error about a `MUST`
-rule or of a check in `[kit] strict`), a vendored release that cannot be trusted, and a repository
-parameter looser than a `MUST` rule allows; everything else is a warning or a note. `audit --strict`
-turns the warnings that `spec/deviations.md` lists (such as an unknown rule ID or a broken kit link)
-into errors, for a hard gate in CI, and `audit --all` says the repositories given are all of the
-organisation's, so an entry of `exceptions.toml` that matches none of them is a warning instead of a
-note. The audit also runs the checks of its own handbook release (built from the profile, or the
-release it is given, if that lies outside the audited repositories) for each repository, never code
-of the repository; `--no-checks` skips them, and so does a self-audit with the vendored release;
-checks that need the network run only with `--network`. A check that fails to run is an error at the
-repository, which you fix in `kit/x-<id>/` of the handbook repository (run it by hand: `python3
-dist/kit/<id>/check.py ../website`), or, when its `requirements` are missing, in the Python that
-runs the audit. The Markdown report shows the findings and their hints in the handbook's language.
+deviations, so it stays as private as the handbook repository. The audit fails only where a `MUST`
+rule is unmet or a vendored release cannot be trusted (`spec/deviations.md`); `--strict` turns its
+advice into errors for a hard gate in CI, and `--all` says the repositories given are all of the
+organisation's. It also runs the checks of its own handbook release for each repository, never code
+of the repository. A self-audit with the vendored release runs none of them, nor does `--no-checks`,
+and those that need the network run only with `--network`; the summary says how many did not run. A
+check that fails to run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook
+repository (run it by hand: `python3 dist/kit/<id>/check.py ../website`), or, when its `requirements`
+are missing, in the Python that runs the audit.
 
 ## Update bots and the built release
 

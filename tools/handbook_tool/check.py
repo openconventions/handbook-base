@@ -375,8 +375,8 @@ class ProfileChecks:
                             f"Keep one replacement of {replaced}; remove replaces from the other component.")
                 else:
                     replacing[replaced] = component.id
-                    mine = sorted(str(path) for _, path in self.targets(component))
-                    theirs = sorted(str(path) for _, path in self.targets(other))
+                    mine = sorted({str(path) for _, path in self.targets(component)})
+                    theirs = sorted({str(path) for _, path in self.targets(other)})
                     if mine != theirs:
                         f.error(where, f"replaces {replaced}, so it delivers the same targets: "
                                 + ", ".join(map(str, theirs)),
@@ -388,8 +388,8 @@ class ProfileChecks:
         for component in self.kit_components():
             where = self.rel(component.folder / "component.toml")
             allowed = self.rule_params | set(component.meta.get("options", {})) | set(BUILTIN_PARAMS)
-            for (_, path), target in zip(self.targets(component),
-                                         [t for t in component.meta.get("targets", []) if "path" in t]):
+            for (_, path), target in zip(self.targets(component), component.path_targets()):
+                visibility = target.get("visibility", "all")
                 if set(PARAM.findall(target["path"])) - allowed:
                     continue  # reported above
                 if "release" in target and target["release"] not in generated:
@@ -405,11 +405,12 @@ class ProfileChecks:
                 elif reserved_target(path, base):
                     f.error(where, f"target {path} lies in .git/ or in the handbook folder {base}/",
                             f"Choose a target path in {where} outside .git/ and {base}/.")
-                elif path in paths:
-                    f.error(where, f"target {path} is also a target of {paths[path]}",
-                            f"Give the target in {where} another path, or replace {paths[path]} instead.")
+                elif path in paths and not (paths[path][0] == component.id
+                                            and {visibility, paths[path][1]} == {"private", "public"}):
+                    f.error(where, f"target {path} is also a target of {paths[path][0]}",
+                            f"Give the target in {where} another path, or replace {paths[path][0]} instead.")
                 else:
-                    paths[path] = component.id
+                    paths[path] = component.id, visibility if path not in paths else "all"
 
     def _check_locales(self):
         """The organisation's locales/<lang>.toml: known keys and the same placeholders as English."""

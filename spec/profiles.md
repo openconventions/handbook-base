@@ -11,8 +11,8 @@ The handbook repository MUST contain `handbook.toml`, valid against
 the version of the next release (`1.4.0`), the only place of that version, which the build writes
 into the release. It SHOULD keep a `CHANGELOG.md` with a section for that version
 ([changelog][common-releases-changelog]); `check` warns about a missing one. It looks only at the
-heading `## [<VERSION>]` and, for a major version, `### Migration`; category names of the
-organisation's own below a version are allowed.
+heading `## [<VERSION>]` and, for a major version after an earlier release, `### Migration`; category
+names of the organisation's own below a version are allowed.
 
 <!-- validate: handbook.schema.json -->
 ```toml

@@ -44,8 +44,8 @@ KI-Agenten überlässt; der Rest bleibt bei Menschen.
 
 ## Example
 
-Soll ein KI-Agent auf Stufe `local` „den Fix ausliefern“, behebt er den Fehler, lässt die
-Prüfungen laufen, committet und fragt vor dem Push; das Auslieferungsskript startet er nur auf
-Anweisung des Operators. Soll er die Einladung zur Mitgliederversammlung vorbereiten, schreibt er
-den Text und die Liste der Empfänger, und der Operator verschickt sie oder weist ihn an, sie zu
+Soll ein KI-Agent auf Stufe `local` „den Fix ausliefern“, behebt er den Fehler, lässt die Prüfungen
+laufen, committet und sagt, dass Push und Auslieferung noch offen sind; das Auslieferungsskript
+startet er nicht von sich aus. Soll er die Einladung zur Mitgliederversammlung vorbereiten, schreibt
+er den Text und die Liste der Empfänger, und der Operator verschickt sie oder weist ihn an, sie zu
 verschicken.

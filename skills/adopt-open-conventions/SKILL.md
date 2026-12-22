@@ -129,22 +129,23 @@ in [tooling][common-tooling], the only place that defines them.
 
 Updates arrive in steps: apply every minor version of a base before its next major version, and
 read the `CHANGELOG.md` of each in the vendored release (Changed, Deprecated, Removed and, for a
-major version, `### Migration`). A release of design-system-base supports exactly one minor version
-of brand-base ("Supported brand releases" in `external/design-system-base/spec/checks.md`), so
-update brand-base and design-system-base together, and the brand release before the design
-system that reads it.
+major version, `### Migration`). A release of design-system-base supports brand releases only up to
+the brand-base it knows ("Supported brand releases" in
+`external/design-system-base/spec/checks.md`), so update it before, or together with, a brand built
+with a newer brand-base.
 
-In a handbook repository, `python3 external/handbook-base/tools/handbook.py update .` starts the update
-of handbook-base: it raises the tag, vendors that release, runs `check` and `build`, and says what
-changed, which rules have a new revision, which amendments repeat what a rule or a text of a pack now
-says, and what the agents' core no longer shows. It commits nothing. Show the operator what it names,
-delete what is said twice, then go on with step 3 and build again, vendor the handbook's own release
-and run `apply`. For the other bases, and without `update`:
+In a handbook repository, `python3 <handbook-base>/dist/tools/handbook.py update .` starts the
+update of handbook-base. Use the tool of a checkout of the new release, not the vendored one: that
+of 0.5.0 advises deleting stricter duties. It vendors the release, runs `check` and `build`, and
+names changes, sentences of amendments a rule now seems to say, and what the agents' core no
+longer shows. It commits nothing. Show the operator what it names. Delete a sentence only where a
+rule asks for the same: for a `MUST` rule compare duty by duty
+([texts](references/migrate.md#4-texts)). Then go on with step 3 and build again, vendor the
+handbook's own release and run `apply`. For the other bases, and without `update`:
 
-1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`; a pull request
-   that changes only the `ref` is not finished, and the audit reports it. Dependabot does not update
-   vendir sources: use Renovate's `vendir` manager, or a scheduled job that checks for new tags and
-   opens the change.
+1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`; the audit reports
+   a pull request that changes only the `ref`. Dependabot does not update vendir sources; Renovate's
+   `vendir` manager does.
 2. For a parent brand, record the new version in `parent.version` of `identity.json`; `check`
    reports the mismatch. handbook-base needs nothing more: its vendored `VERSION` is the
    catalogue's version.

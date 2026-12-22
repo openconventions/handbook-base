@@ -125,6 +125,13 @@
           "path": {
             "$ref": "#/$defs/relative",
             "description": "Path in the repository; may use {{parameters}}."
+          },
+          "visibility": {
+            "enum": [
+              "private",
+              "public"
+            ],
+            "description": "Only for repositories of this visibility; without it, for all. Two targets of a component may name the same path, one for each visibility."
           }
         }
       },

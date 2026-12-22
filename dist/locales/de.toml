@@ -211,6 +211,8 @@ audit_name_twice = "ein anderes geprüftes Repository nennt sich auch {name}, da
 audit_name_twice_hint = "Jedem Repository in {repository}/repository.toml einen eigenen Namen geben, den Namen seines Repositorys auf der Git-Plattform."
 audit_name_differs = "nennt sich {name}, aber {origin} sagt {found}"
 audit_name_differs_hint = "name = \"{found}\" in {repository}/repository.toml setzen, außer das Repository soll als {name} gelten."
+audit_checks_not_run = "{count} Prüfung(en) des Kits sind nicht gelaufen: {checks}; dieser Bericht sagt nichts über das, was sie suchen"
+audit_checks_not_run_hint = "Aus dem Handbuch-Repository prüfen, oder mit einem Handbuch-Release außerhalb der geprüften Repositorys, ohne --no-checks; eine Prüfung, die das Netz braucht, läuft mit --network."
 audit_check_deselected_must = "wählt den Check {check} ab, darum prüft nichts die MUST-Regel {rules}; Abwählen ist keine Abweichung, die Regel gilt weiter"
 audit_check_deselected_must_hint = "{check} aus kit.deselect in {repository}/repository.toml entfernen, oder {rules} auf andere Weise prüfen."
 audit_foreign_release = "bindet {pinned} ein, nicht {release}"

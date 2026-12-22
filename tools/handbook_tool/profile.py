@@ -210,7 +210,7 @@ class Handbook(ProfileChecks, Rendering):
             (f"kit/{component.id}/{target['source']}" if "source" in target else
              InRepository(safe_path(self.fill(target["link"])) or target["path"]) if "link" in target else target["release"],
              safe_path(self.fill(target["path"])))
-            for target in component.meta.get("targets", []) if "path" in target  # fetched: no path
+            for target in component.path_targets()
         ]
 
     def generated_paths(self):
@@ -850,7 +850,7 @@ class ReleaseHandbook:
 
     def targets(self, component):
         return [(InRepository(target["link"]) if "link" in target else target["source"], safe_path(target["path"]))
-                for target in component.meta["targets"]]
+                for target in component.path_targets()]
 
     def handbook_dir(self):
         return self._handbook_dir

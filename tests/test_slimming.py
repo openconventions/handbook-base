@@ -219,19 +219,6 @@ class RepositoryTest(Case):
         self.assertFalse(foreign("https://git.example.com/example-co/brand.git", "@example/brand"))
         self.assertTrue(foreign("https://git.example.com/example-co/brand.git", "example/brand"))
 
-    def test_the_flake_keeps_another_hooks_path(self):
-        flake = (ROOT / "kit/nix-flake/flake.nix").read_text()
-        hook = flake.split("shellHook = ''")[1].split("'';")[0]
-        for before, after in ((None, ".githooks"), (".husky", ".husky")):
-            repo = self.org.root / f"repo-{after[1:]}"
-            (repo / ".githooks").mkdir(parents=True)
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
-            if before:
-                subprocess.run(["git", "-C", str(repo), "config", "core.hooksPath", before], check=True)
-            subprocess.run(["bash", "-euc", hook], cwd=repo, check=True)
-            path = subprocess.run(["git", "-C", str(repo), "config", "core.hooksPath"], capture_output=True, text=True).stdout
-            self.assertEqual(path.strip(), after)
-
 
 class LaterReleaseTest(Case):
     def test_a_file_of_old_ids_outlives_the_first_release_on_the_bases(self):
@@ -332,12 +319,31 @@ class UpdateTest(Case):
         self.assertIn("CHANGELOG.md 1.1.0: - The calendar.", out)
         self.assertNotIn("The start.", out)
         self.assertRegex(out, r"rules: DEP-3 has revision \d+, before \d+; the organisation amends it")
-        self.assertIn("amend/DEP-3.de.md: 1 of 2 sentence(s) nearly repeat DEP-3", out)
+        self.assertRegex(out, r"\namend/DEP-3.de.md: 1 of 2 sentence\(s\) nearly repeat DEP-3 .*:\n  - \S.*\.\n")
         self.assertIn("nothing is committed", out)
         self.assertTrue(self.org.path("dist/manifest.json").is_file())
         self.assertIn("vendor the handbook's own release (vendir sync), run apply", out)
         code, out, _ = run("update", self.org.profile)
         self.assertEqual((code, out), (0, "update: openconventions/handbook-base is at 1.1.0 already\n"))
+
+    def test_the_comparison_names_short_sentences_and_keeps_abbreviations_whole(self):
+        rule = ["Agents deploy only on instruction, never alone, and ask before they publish."]
+        same, total = UPDATE.covered("Never deploy. Agents ask before they publish anything alone, e. g. never deploy "
+                                     "only.\n\n- Ask first, z. B. before they publish something alone!", rule)
+        self.assertEqual(total, "3 sentence(s) (1 too short to compare)")
+        self.assertEqual(same, ["Agents ask before they publish anything alone, e. g. never deploy only."])
+        self.assertEqual(UPDATE.covered("Never alone; agents publish only on instruction.", rule)[1],
+                         "2 sentence(s) (1 too short to compare)")
+
+    def test_update_warns_before_a_duty_of_a_must_rule_is_deleted(self):
+        text = "Live-Systeme bleiben auch auf ausdrückliche Anweisung des Operators für diese Aufgabe tabu."
+        self.org.write("amend/AGT-4.de.md", f'+++\nrule = "AGT-4"\nshort = "Nie ausliefern."\n+++\n\n{text}\n')
+        code, data = run_json(self, "update", self.org.profile)
+        self.assertEqual(code, 0, data)
+        [finding] = [f for f in data["findings"] if "use the words of AGT-4" in f["message"]]
+        self.assertEqual((finding["level"], finding["where"]), ("warning", "amend/AGT-4.de.md"))
+        self.assertIn(f"\n  - {text}", finding["message"])
+        self.assertIn("is stricter than", finding["hint"])
 
     def test_the_ref_is_found_in_either_form_of_vendir_yml(self):
         with_ref = UPDATE.with_ref

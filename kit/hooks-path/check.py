@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The check of the kit component hooks-path (rule GIT-1): the dev shell of flake.nix points Git at the
-hooks in .githooks, and the commit-msg hook is there.
+hooks in .githooks, the commit-msg hook is there, and core.hooksPath of the working tree, if set, names a
+folder that exists: with a missing one Git runs no hook and says nothing.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -10,6 +11,7 @@ spec/tooling.md of common says. Python standard library only; reads the reposito
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -68,9 +70,27 @@ ID = "hooks-path"
 LINE = re.compile(r"git\s+config\s+core\.hooksPath\s+\.githooks\b")
 
 
+def hooks_path(repo):
+    """core.hooksPath in the Git configuration of the working tree repo, or None when it is unset, repo is
+    no root of a working tree or Git cannot say."""
+    if not (repo / ".git").exists():
+        return None
+    try:
+        done = subprocess.run(["git", "-C", str(repo), "config", "--local", "--type=path", "--get", "core.hooksPath"],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return done.stdout.rstrip("\n") or None if done.returncode == 0 else None
+
+
 def findings(repo, options):
     """Warnings, as rule GIT-1 is a SHOULD rule."""
     found = []
+    path = hooks_path(repo)
+    if path and not (repo / path).is_dir():
+        found.append({"level": "warning", "where": ".git/config", "message": f"core.hooksPath names {path}, which "
+                      "does not exist here, so Git runs no hook", "hint": "Run git config core.hooksPath .githooks, "
+                      "and take the shellHook of the component nix-flake, which repairs such a value."})
     try:
         flake = (repo / "flake.nix").read_text(encoding="utf-8", errors="replace")
     except OSError:

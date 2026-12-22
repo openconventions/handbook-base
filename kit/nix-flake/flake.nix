@@ -30,12 +30,24 @@
             pkgs.reuse
           ];
           # The Git hooks of the handbook release (rules GIT-1, GIT-2), once they are in this checkout.
-          # Git shares the setting with every worktree of the repository, so a path that is set already
-          # stays: another branch may still have its hooks elsewhere.
+          # Git shares the setting with every worktree of the repository and runs no hook, without a
+          # word, when the folder is missing. So another path stays only while its folder is here or in
+          # another worktree. A subshell in the root of the worktree, so nothing stops the shell.
           shellHook = ''
-            if [ -d .githooks ] && ! git config --local --get core.hooksPath >/dev/null; then
+            (
+              [ -d .githooks ] && [ "$(git rev-parse --show-toplevel 2>/dev/null)" -ef . ] || exit 0
+              hooks="$(git config --local --type=path --get core.hooksPath)"
+              if [ -n "$hooks" ]; then
+                [ ! -d "$hooks" ] || exit 0
+                while read -r key tree; do
+                  if [ "$key" = worktree ] && (cd "$tree" && [ -d "$hooks" ]) 2>/dev/null; then
+                    echo "The Git hooks do not run here: core.hooksPath is $hooks, which another worktree still uses." >&2
+                    exit 0
+                  fi
+                done <<< "$(git worktree list --porcelain)"
+              fi
               git config core.hooksPath .githooks
-            fi
+            ) || true
           '';
         };
       });

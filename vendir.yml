@@ -7,14 +7,12 @@ directories:
       - path: common
         git:
           url: https://github.com/openconventions/common.git
-          ref: v0.3.0
+          ref: v0.4.0
         includePaths:
           - dist/**/*
         newRootPath: dist
       # The project's own logo, only for the pages for people. It is no part of a release of this
       # repository, so that brand can keep building on the bases.
-      # Its licence text is in LICENSES/brand/, because handbook.py init, run from this repository,
-      # copies every text directly in LICENSES/ into a new handbook.
       - path: brand
         git:
           url: https://github.com/openconventions/brand.git

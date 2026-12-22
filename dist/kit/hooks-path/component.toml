@@ -2,7 +2,7 @@
 id = "hooks-path"
 kind = "check"
 pack = "reference"
-description = "Checks that the dev shell of flake.nix points Git at .githooks and that the commit-msg hook is there."
+description = "Checks that the dev shell of flake.nix points Git at .githooks, that the commit-msg hook is there, and that core.hooksPath names no missing folder."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["GIT-1"]
 licence = "CC0-1.0"

@@ -129,6 +129,8 @@ The audit:
   that no longer match any rule.
 - SHOULD produce a conformance report with every release of the handbook: the catalogue version,
   the packs, every deviation with its reason, and the exceptions with their expiry.
+- SHOULD name in its summary the checks that apply but did not run, so that a result without errors
+  is not read as if they had passed.
 
 The audit also audits the repositories it is given ([what a tool offers](profiles.md#tools)). It
 takes the profile folder, or a built handbook release such as the one vendored in a repository: a

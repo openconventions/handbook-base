@@ -252,8 +252,9 @@ class Rendering:
                 "implements": meta.get("implements", []),
                 "delivery": component.delivery,
                 "options": {name: self.param(name, spec["default"]) for name, spec in meta.get("options", {}).items()},
-                "targets": [{"link" if isinstance(source, InRepository) else "source": source, "path": path}
-                            for source, path in self.targets(component)],
+                "targets": [{"link" if isinstance(source, InRepository) else "source": source, "path": path,
+                             **({"visibility": target["visibility"]} if "visibility" in target else {})}
+                            for (source, path), target in zip(self.targets(component), component.path_targets())],
             }
             if "replaces" in meta:
                 entry["replaces"] = meta["replaces"]

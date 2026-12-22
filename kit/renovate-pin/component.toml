@@ -2,7 +2,7 @@
 id = "renovate-pin"
 kind = "check"
 pack = "reference"
-description = "Checks that renovate.json extends the Renovate preset of the vendored handbook release at that release's version."
+description = "Checks that renovate.json extends the Renovate preset of the vendored handbook release at that release's version and, in a public repository, sets fetchChangeLogs."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["DEP-1"]
 licence = "CC0-1.0"

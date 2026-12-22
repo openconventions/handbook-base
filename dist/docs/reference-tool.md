@@ -81,10 +81,10 @@ How it writes them:
   one of this machine, to be replaced by the Git source.
 - `AGENTS.md`, `README.md` and `CHANGELOG.md` are written in the handbook's language through the
   labels of `locales/`; the configuration files keep English comments.
-- Licence texts the base ships are copied; for any other licence it writes a placeholder that
-  `check` reports until people replace it: for an SPDX licence with the link to its text on
-  spdx.org, for `LicenseRef-…` with a request for the terms they chose. `init` warns about a
-  placeholder only while the file is one, not about a licence text it kept.
+- Licence texts that the release of handbook-base ships are copied; for any other licence it writes
+  a placeholder that `check` reports until people replace it: for an SPDX licence with the link to
+  its text on spdx.org, for `LicenseRef-…` with a request for the terms they chose. `init` warns
+  about a placeholder only while the file is one, not about a licence text it kept.
 - It refuses a folder that is not empty, and with `--force` adds only the missing files; it never
   replaces a file. Once handbook-base is vendored, `check` and `build` pass.
 
@@ -189,8 +189,10 @@ pre-releases). It works only in the working tree and never commits, tags or push
    here does not matter.
 2. It prints what changed: the sections of the changelog of handbook-base between the two releases,
    the new and retired rules, the rules with another revision and which of them the organisation
-   amends, amendments of retired rules, and amendments with sentences whose words the rule or a text
-   of a pack now nearly all holds. That comparison only points to candidates; people decide what goes.
+   amends, amendments of retired rules, and the sentences of amendments whose words the rule or a
+   text of a pack now nearly all holds. The comparison knows words, not duties: for a `MUST` rule it
+   is a warning, because the text may ask for less, such as "only on instruction" where the
+   amendment says "not even on instruction", or be a `SHOULD` rule. People decide what goes.
 3. It runs `check` and `build` with the tool of the new release, and stops at the first one with an
    error (exit code 1). Then it compares the new `dist/` with the one before and names the own rules
    and the amendments of `MUST` rules that the agents' core no longer shows.
@@ -201,9 +203,10 @@ vendored release back.
 
 Then people read the changes, delete amendments that say something twice, raise `VERSION`, write the
 changelog, build again, vendor the handbook's own release and run `apply`; before that, the
-repository still vendors its old handbook, so `update` does not run `apply` itself. The first update
-that uses the command runs it from the new release, such as
-`python3 ../handbook-base/dist/tools/handbook.py update .`, because the old one lacks it.
+repository still vendors its old handbook, so `update` does not run `apply` itself. Best run the
+command from a checkout of the new release, `python3 ../handbook-base/dist/tools/handbook.py
+update .`, because the vendored tool compares as its own version did: before 0.5.0 it lacks the
+command, and that of 0.5.0 advises deleting sentences that ask for more than the rule.
 
 ## 📥 apply
 
@@ -242,7 +245,9 @@ conformance report of [deviations](../spec/deviations.md#audit-and-conformance-r
 Markdown, writes it with `--markdown FILE` and as JSON with `--report FILE`; `--strict` makes the
 warnings that [deviations](../spec/deviations.md#audit-and-conformance-report) lists errors, for a
 hard gate, `--all` says that the repositories given are all of the organisation's, `--network` also
-runs the checks that need the network and `--no-checks` runs none.
+runs the checks that need the network and `--no-checks` runs none. When checks that apply did not run,
+as in every self-audit with the vendored release, a note names them and the summary counts them, so
+that "0 errors" does not read as if they had passed.
 
 - **Tags of vendored releases.** For every vendored release that `vendir.yml` takes from a tag
   `vX.Y.Z`, the audit compares the tag with the version in the release's manifest and reports a
@@ -295,9 +300,10 @@ The audit runs the [checks](../spec/kit.md#checks) of its own handbook release a
   but the standard library ends only the check itself, not processes it started.
 
 Of the catalogue's checks, `no-secret-files` runs Git with `core.fsmonitor` turned off, so the
-repository's configuration starts no program, `workflow-pins` reads workflow files line by line,
-and `external-releases` verifies with `oc_release.py` of the release it ships in, reads no folder
-that is or lies behind a symbolic link, and verifies a release in full when `vendir.yml` uses YAML
-beyond the plain block form.
+repository's configuration starts no program, `hooks-path` only asks Git for `core.hooksPath`,
+`deny-rules` compares patterns and says a rule is missing when in doubt, `workflow-pins` reads
+workflow files line by line, and `external-releases` verifies with `oc_release.py` of the release it
+ships in, reads no folder that is or lies behind a symbolic link, and verifies a release in full
+when `vendir.yml` uses YAML beyond the plain block form.
 
 [common-tooling]: ../spec/common/tooling.md

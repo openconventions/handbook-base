@@ -111,8 +111,8 @@ class Finding(oc_tools.Finding):
 
 PLACEHOLDER = "PLACEHOLDER written by handbook.py init"  # first line of a licence text to replace
 CATALOGUE_HINT = ("The catalogue release in standard.source is broken: vendor an unchanged release of "
-                  "handbook-base again (vendir sync).")
-VENDOR_HINT = "Vendor the release into {folder} again unchanged (vendir sync); never edit vendored files."
+                  "handbook-base again (vendir sync --lazy=false).")
+VENDOR_HINT = "Vendor the release into {folder} again unchanged (vendir sync --lazy=false); never edit vendored files."
 
 
 COMMON_DOCS = {"releases.md", "tooling.md", "extension-model.md", "glossary.md"}

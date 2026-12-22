@@ -68,6 +68,7 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
     those rules become notes. Every check of the handbook appears in the report, a skipped one with its
     reason."""
     release, reason, network = checks
+    needs_network = "needs the network; audit --network runs it"
     deselected = set((declaration or {}).get("kit", {}).get("deselect", []))
     for component in check_components(hb, release if reason is None else None):
         implements = component.get("implements", [])
@@ -75,7 +76,7 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
                "does not apply to the repository" if not applies(component["applies_to"], declaration) else
                reason if reason is not None else
                "the rules it checks do not apply to the repository" if implements and set(implements) <= outside
-               else "needs the network; audit --network runs it" if component.get("network") and not network
+               else needs_network if component.get("network") and not network
                else None)
         must = [rule for rule in implements if rule in hb.rules and hb.rules[rule].level == "MUST"
                 and rule not in outside]
@@ -84,6 +85,8 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
                 rules=", ".join(must), repository=name)
         if why:
             result["checks"].append({"component": component["id"], "status": "skipped", "reason": why})
+            if why in (reason, needs_network):  # it applies here, but this audit did not look
+                hb.checks_not_run.add(component["id"])
         else:
             component = {**component, "options": repository_options(hb, component.get("options", {}), declaration)}
             result["checks"].append(run_check(hb, release, repo, name, component, silenced, explained))

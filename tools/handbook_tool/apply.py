@@ -159,6 +159,8 @@ def apply(repo, check, out):
             note("skipped", cid, f" ({'deselected' if cid in deselected else 'does not apply'})")
             continue
         for target in component["targets"]:
+            if target.get("visibility", declaration["visibility"]) != declaration["visibility"]:
+                continue
             path = safe_path(target["path"])
             if cid == GATE_SCRIPT and own_gate(declaration, path):
                 note("skipped", path, f" (scaffold of {cid}; check_command in {REPOSITORY_FILE} names another gate)")

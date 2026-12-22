@@ -143,7 +143,7 @@ def findings(repo, options):
         problems = oc_release.verify(repo / folder, *selection) if selection else oc_release.verify(repo / folder)
         for problem in problems:
             found.append({"level": "error", "where": f"{folder}/", "rule": RULE, "message": problem,
-                          "hint": f"Vendor the release again (vendir sync) and never edit {folder}/ by hand; "
+                          "hint": f"Vendor the release again (vendir sync --lazy=false) and never edit {folder}/ by hand; "
                                   "a change goes to the repository that makes the release."})
         found += [{"level": "warning", "where": f"{folder}/", "rule": RULE, "message": text,
                    "hint": "Its hashes were checked; a newer release of that repository lists its executable files."}

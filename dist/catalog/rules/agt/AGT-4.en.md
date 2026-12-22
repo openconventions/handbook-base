@@ -53,6 +53,6 @@ people.
 ## Example
 
 Asked to "ship the fix", an agent at level `local` fixes the code, runs the checks, commits and
-asks before pushing; it runs the deploy script only when the operator gives that instruction.
+says that pushing and deploying are still open; it does not start the deploy script by itself.
 Asked to prepare the invitation to the general meeting, it writes the text and the list of
 recipients, and the operator sends it or tells it to.

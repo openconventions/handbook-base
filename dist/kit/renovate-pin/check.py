@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The check of the kit component renovate-pin (rule DEP-1): renovate.json extends the Renovate preset of
 the vendored handbook release at exactly that release's version, so the rules of the update service
-change together with the handbook.
+change together with the handbook. In a public repository renovate.json also says whether pull requests
+carry release notes, because those of private repositories would become public there.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -11,6 +12,7 @@ spec/tooling.md of common says. Python standard library only; reads the reposito
 
 import json
 import sys
+import tomllib
 from pathlib import Path
 
 # The part every check of the kit shares; each check.py carries a copy, because the audit runs a
@@ -67,6 +69,13 @@ def main(argv, tool, findings):
 ID = "renovate-pin"
 
 
+def is_public(repo):
+    try:
+        return tomllib.loads((repo / "repository.toml").read_text(encoding="utf-8")).get("visibility") == "public"
+    except (OSError, ValueError):
+        return False
+
+
 def findings(repo, options):
     """Warnings, as rule DEP-1 is a SHOULD rule."""
     handbook = repo / str(options.get("handbook_dir", "external/handbook/"))
@@ -88,6 +97,12 @@ def findings(repo, options):
     presets = [entry for entry in extends if isinstance(entry, str) and entry.partition(">")[2].startswith(f"{name}//")]
     expected = f"#v{version}"
     found = []
+    # A warning, because the check cannot know whether a source is private; any explicit value is an answer.
+    if is_public(repo) and isinstance(config, dict) and "fetchChangeLogs" not in config:
+        found.append({"level": "warning", "where": "renovate.json", "message": "does not set fetchChangeLogs in a "
+                      "public repository, so Renovate copies the release notes of private repositories, such as the "
+                      "handbook's, into public pull requests", "hint": 'Add "fetchChangeLogs": "off"; where every '
+                      'source is public, say so with "fetchChangeLogs": "pr".'})
     if not (handbook / "kit/renovate-preset/default.json").is_file():
         found.append({"level": "warning", "where": str(options.get("handbook_dir", "external/handbook/")),
                       "message": "ships no Renovate preset (kit/renovate-preset/default.json), so renovate.json "

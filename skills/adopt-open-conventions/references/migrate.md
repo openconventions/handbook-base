@@ -7,10 +7,12 @@ of the [glossary][common-glossary].
 
 ## 1. Inventory
 
-List everything the old handbook has, with its place in the new one, before you write files. A
-brand or token set of the organisation's own moves separately, after the handbook
-([an existing brand](brand.md#an-existing-brand),
-[an existing token set](design-system.md#an-existing-token-set)):
+First look for uncommitted and unmerged work in every checkout, and ask what it is and whether the
+handbook, the brand or a product is about to change anyway. Then list everything the old handbook
+has, with its place in the new one, before you write files. A brand or token set of the
+organisation's own moves separately, after the handbook ([an existing
+brand](brand.md#an-existing-brand), [an existing token
+set](design-system.md#an-existing-token-set)):
 
 | Old | New |
 | --- | --- |
@@ -86,12 +88,14 @@ handbook did gets a wider scope through an amendment with `widen`.
 - Carry the text over unchanged except for renamed IDs and statements about removed tools. Own
   rules stay in the handbook's language.
 - Emojis belong in the legend `[settings.docs].emoji`; `check` warns about one left in an own
-  text. Links between rules stay as written in both audiences; link to
-  a rule by its stable anchor, its ID in lower case (`security.md#x-sec-1`).
+  text. Link to a rule by its stable anchor, its ID in lower case (`security.md#x-sec-1`).
+- **Duties get lost when texts are shortened**, in every handbook moved so far, and only a review found
+  it. Before you delete a sentence because a rule says it too, check that a `MUST` rule keeps the
+  duty with the same strength: "not even on instruction" is more than "only on instruction", and a
+  `SHOULD` rule keeps no duty.
 - The agents' core has only the core rules (`spec/rules.md`, "Core rules"). Compare it with the old
   agents' file: a rule that every session needs and that is missing goes into `add` under
-  `[settings.core]`, after the operator agreed. A limit of the old file becomes `max_lines` or
-  `max_words` there; `check` warns when it is exceeded.
+  `[settings.core]`, after the operator agreed.
 
 ## 5. The first release
 
@@ -140,26 +144,30 @@ command of the repository's own, which the old handbook listed, becomes `check_c
 `[params]` of `repository.toml`, which is no deviation. Until every repository has moved, the old
 handbook stays available at its old place.
 
-Typical tightenings that a move brings and that the repositories' people should hear about: AGT-4
-makes pushing every version tag publishing, also a tag that only builds a private image nobody
-rolls out yet; an old release script that reads `## X.Y.Z · <date>` must also read `## [X.Y.Z] -
-<date>` of REL-2, and the old sections stay as they are. A changelog may keep translated categories
-(REL-2 in German: Hinzugefügt, Geändert, …); the tools read only `## [X.Y.Z]` and the migration
-heading.
+Tell the repositories' people what gets stricter: AGT-4 makes pushing every version tag publishing,
+and a release script must read `## [X.Y.Z] - <date>` of REL-2.
+
+A public repository sets `"fetchChangeLogs": "off"` in its `renovate.json`, or Renovate copies the
+release notes of private repositories into public pull requests. That includes repositories that
+`apply` and the audit never see, such as the profile (`.github`); look for links and presets of the
+old handbook there too.
+
+### What to check
+
+- Worth it: an independent review of the new handbook with a table of every `MUST` duty of the old
+  one and where it is now; the audit of every repository; a trial of the release before its tag.
+- Not worth it: builds of every product before and after an update that only changes the handbook,
+  and a pull request of its own for the audit report, which goes into the next one.
 
 ### Before the first tags
 
-While neither the bases nor the organisation's new handbook release are tagged yet, the move works
-on branches with local sources: `vendir.yml` of the handbook repository vendors the bases from a
-folder, and the other repositories vendor the new handbook release from the handbook branch's
-`dist/`. Keep the Git source as a comment in `vendir.yml`; the audit notes every local source
-("switch to a Git tag before merging"), so an explanation of CODE-8 for it is no longer needed. The
+Until the organisation's new handbook release is tagged, the other repositories vendor it from the
+handbook branch's `dist/`. Keep the Git source as a comment in `vendir.yml`; the audit notes every
+local source. The
 order that keeps `main` working: merge and tag the handbook, then in every other repository switch
 `vendir.yml` to that tag, run `vendir sync` and merge. A worktree path as a source disappears with
 the worktree, so never merge a repository that still vendors from one. Vendor from a committed
-state, not from a working tree someone keeps changing: export the commit (`git archive <commit> dist
-| tar -x -C <folder>`) or check it out in a worktree of its own, and point the `directory:` source
-there.
+state: `git archive <commit> dist | tar -x -C <folder>`.
 
 [common-glossary]: ../../../external/common/spec/glossary.md
 [kit]: ../../../spec/kit.md

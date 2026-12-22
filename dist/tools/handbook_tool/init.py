@@ -58,6 +58,7 @@ def source_spec(source, ref, folder, what):
             raise UsageError(f"--ref {ref} is not a release tag vX.Y.Z",
                              f"Pass the tag of a release of {what} with --ref, such as --ref v{base_version()}.")
         contents = [f"git:\n  url: {json.dumps(source)}\n  ref: {json.dumps(ref)}\n  depth: 1",
+                    "lazy: true  # asks the source only after a change here; vendir sync --lazy=false always does",
                     'includePaths:\n  - "dist/**/*"', "newRootPath: dist"]
         return contents, tag["version"]
     path = Path(os.path.abspath(source)).resolve()
@@ -321,7 +322,10 @@ def init(args, out):
     }
     shipped = TOOL_ROOT / "LICENSES" / f"{args.licence}.txt"
     files[f"LICENSES/{args.licence}.txt"] = shipped.read_bytes() if shipped.is_file() else placeholder_licence(args.licence)
-    for text in sorted((TOOL_ROOT / "LICENSES").glob("*.txt")):  # the vendored base needs them in LICENSES/
+    # The vendored base needs the texts of its release in LICENSES/; run from the repository of handbook-base,
+    # LICENSES/ there also holds texts that are no part of the release.
+    released = catalogue if (catalogue / oc_release.MANIFEST).is_file() else catalogue / "dist"
+    for text in sorted((released / "LICENSES").glob("*.txt")):
         files.setdefault(f"LICENSES/{text.name}", text.read_bytes())
     folder.mkdir(parents=True, exist_ok=True)
     written, kept = write_files(folder, files, findings, out)

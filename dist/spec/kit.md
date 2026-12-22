@@ -83,9 +83,11 @@ the file is not templated.
 
 Paths are joined as written and then normalised, so `{{decisions_dir}}/template.md` works with and
 without a final slash in the value. A path MUST stay inside the repository and MUST NOT lie in
-`.git/` or in the folder of the vendored handbook; two components with the same target path are
-an error. A hook therefore goes to a folder such as `.githooks/` that the repository names in
-`core.hooksPath`.
+`.git/` or in the folder of the vendored handbook; two components with the same target path are an
+error. A target MAY say `visibility = "private"` or `"public"` and then counts only for those
+repositories; a component with one target for each delivers one path with two files, as
+`renovate-config` does. A hook therefore goes to a folder such as `.githooks/` that the repository
+names in `core.hooksPath`.
 
 ### Languages
 
@@ -305,17 +307,17 @@ The pack `reference`:
 | [`check-workflow`](../kit/check-workflow/) | workflow for GitHub Actions: the whole gate as one step in the Nix dev shell; option `check_on` for its triggers | scaffold, every kind | CC0-1.0 | `CI-1` to `CI-3` |
 | [`claude-skills`](../kit/claude-skills/) | config: the link `.claude/skills` to `{{skills_dir}}`, so that Claude Code finds the same skills as other agents | reference, a link inside the repository | the release's | `AGT-5` |
 | [`git-hooks`](../kit/git-hooks/) | hooks `commit-msg` (Conventional Commits, own types from `git config handbook.commitTypes`) and `pre-commit` (no commits on `main` with `git config handbook.protectMain true`) | reference, to `.githooks/` | CC0-1.0 | `GIT-1`, `GIT-2` |
-| [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir, REUSE and Python with `jsonschema` (for `handbook.py`) and PyYAML (the requirement of `update-gate`), and sets `core.hooksPath` to `.githooks` unless the repository has another one, which every worktree shares | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
+| [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir, REUSE and Python with `jsonschema` (for `handbook.py`) and PyYAML (the requirement of `update-gate`), and sets `core.hooksPath`, which every worktree shares, to `.githooks` unless it names a folder that a worktree still has | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
 | [`envrc`](../kit/envrc/) | config for direnv: `use flake` | scaffold | CC0-1.0 | `CODE-9` |
 | [`gitignore`](../kit/gitignore/) | config: `.env` files except the templates, editor files, Nix results, agents' worktrees | scaffold | CC0-1.0 | `SEC-1`, `AGT-8` |
 | [`renovate-preset`](../kit/renovate-preset/) | config: the Renovate preset of the handbook release, filled with `update_schedule`, `min_release_days` and its options `update_timezone`, `rebase_when` (`auto`, `conflicted`, `behind-base-branch`, `never`) and `manual_runtimes` (package names whose majors the service does not propose) | fetched, from `kit/renovate-preset/default.json` | CC0-1.0 | `DEP-1`, `DEP-2`, `GIT-3` |
-| [`renovate-config`](../kit/renovate-config/) | config: `renovate.json` that extends that preset on GitHub at the release's tag, `github>{{release_name}}//dist/kit/renovate-preset/default#v{{release_version}}` | scaffold | CC0-1.0 | `DEP-1` |
+| [`renovate-config`](../kit/renovate-config/) | config: `renovate.json` that extends that preset on GitHub at the release's tag, `github>{{release_name}}//dist/kit/renovate-preset/default#v{{release_version}}`; in a public repository also `"fetchChangeLogs": "off"`, since Renovate would copy the release notes of private repositories into public pull requests | scaffold | CC0-1.0 | `DEP-1` |
 | [`claude-md`](../kit/claude-md/) | config: `CLAUDE.md` with `@AGENTS.md` | scaffold | CC0-1.0 | `AGT-1` |
 | [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys, and decrypting with `sops` or `age` | scaffold | CC0-1.0 | `SEC-1` |
-| [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release | runs in every repository | CC0-1.0 | `DEP-1` |
-| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, and the `commit-msg` hook is there | runs in every repository | CC0-1.0 | `GIT-1` |
+| [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release, and in a public repository sets `fetchChangeLogs` | runs in every repository | CC0-1.0 | `DEP-1` |
+| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, the `commit-msg` hook is there, and `core.hooksPath` names no missing folder | runs in every repository | CC0-1.0 | `GIT-1` |
 | [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; an unpinned action and a token without permissions are errors (warnings for the SHOULD rule CI-2 unless in `[kit] strict`), the rest warnings | runs in every repository | CC0-1.0 | `CI-2` |
-| [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys (warnings); a note lists the other rules of `claude-settings` it lacks, and a warning those against decrypting where the repository has a `.sops.yaml` | runs in every repository | CC0-1.0 | `SEC-1` |
+| [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys (warnings), also with broader rules; a note lists the other rules of `claude-settings` that nothing covers, never the exemptions with `!`, and a warning those against decrypting where the repository has a `.sops.yaml` | runs in every repository | CC0-1.0 | `SEC-1` |
 | [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step (aspect `gate`), without path filter (`gate`), secrets or write rights (`safety`); a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; the gate command is `check_command`, the repository's own where it sets one; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |
 | [`external-releases`](../kit/external-releases/) | check: every folder in `external/` or filled by `vendir.yml` that holds a `manifest.json` matches it, a release vendored in part (`includePaths`, `excludePaths`) as that part, and a folder filled in part without its manifest is a note; the handbook release is left to the audit | runs in every repository | CC0-1.0 | `CODE-8` |
 

@@ -4,6 +4,8 @@ fetch it from the tagged release."""
 
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -89,6 +91,31 @@ class ReferenceKitTest(unittest.TestCase):
         result = subprocess.run(["bash", self.repo / "scripts/check"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("the real gate is not set up yet", result.stderr)  # the verification stops it first
+
+    def test_a_public_repository_gets_no_release_notes_in_pull_requests(self):
+        declaration = self.repo / "repository.toml"  # visibility = "public"
+        self.assertEqual(run("apply", self.repo)[0], 0)
+        public = json.loads((self.repo / "renovate.json").read_text())
+        self.assertEqual(public["fetchChangeLogs"], "off")
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks")
+        self.assertNotIn("| website/renovate.json |", out)  # equals the file for its visibility
+        (self.repo / "renovate.json").unlink()
+        declaration.write_text(declaration.read_text().replace('"public"', '"private"'))
+        self.assertEqual(run("apply", self.repo)[0], 0)
+        private = json.loads((self.repo / "renovate.json").read_text())
+        self.assertEqual({**private, "fetchChangeLogs": "off"}, public)
+        self.assertNotIn("fetchChangeLogs", private)
+
+    def test_one_path_has_two_targets_only_with_two_visibilities(self):
+        target = 'path = "x.json"\n{}\n[[targets]]\nsource = "preset.json"\npath = "x.json"\n{}'
+        public, private = ('visibility = "public"\n', 'visibility = "private"\n')
+        self.assertEqual(self.own_component("scaffold", target.format(public, private))[0], 0)
+        for first, second in (("", ""), (public, public), (public, "")):
+            code, out, _ = self.own_component("scaffold", target.format(first, second))
+            self.assertEqual(code, 1, out)
+            self.assertIn("target x.json is also a target of x-preset", out)
+        third = "\n[[targets]]\nsource = \"preset.json\"\npath = \"x.json\"\n" + public
+        self.assertEqual(self.own_component("scaffold", target.format(public, private + third))[0], 1)
 
     def own_component(self, delivery, target, replaces=None):
         component = self.org.profile / "kit/x-preset"
@@ -203,6 +230,12 @@ class GitHooksTest(unittest.TestCase):
         self.repo = Path(self.tmp.name)
         subprocess.run(["git", "init", "-q", self.repo], check=True)
 
+    def folder(self):
+        """Another temporary folder, outside the repository."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
     def commit_msg(self, message):
         path = self.repo / "MSG"
         path.write_text(message)
@@ -228,6 +261,71 @@ class GitHooksTest(unittest.TestCase):
         self.assertEqual(subprocess.run(["sh", hook], cwd=self.repo, capture_output=True).returncode, 1)
         subprocess.run(["git", "checkout", "-q", "-b", "fix/typo"], cwd=self.repo, check=True)
         self.assertEqual(subprocess.run(["sh", hook], cwd=self.repo).returncode, 0)
+
+    def shell_hook(self, folder, **env):
+        """Runs the shellHook of the kit's flake as nix develop does; returns (core.hooksPath, output)."""
+        script = re.search(r"shellHook = ''\n(.*?)\n *'';", (ROOT / "kit/nix-flake/flake.nix").read_text(), re.S)[1]
+        for options in ("-eu", "-euo pipefail"):
+            done = subprocess.run([shutil.which("bash"), *options.split(), "-c", script + "\necho alive"], cwd=folder,
+                                  env={**os.environ, **env}, capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stdout), (0, "alive\n"), done.stderr)
+        path = subprocess.run(["git", "config", "--local", "core.hooksPath"], cwd=folder, capture_output=True, text=True)
+        return path.stdout.strip(), done.stderr
+
+    def set_hooks(self, path):
+        subprocess.run(["git", "config", "core.hooksPath", str(path)], cwd=self.repo, check=True)
+
+    def test_the_dev_shell_sets_and_repairs_the_hooks_path(self):
+        self.assertEqual(self.shell_hook(self.repo), ("", ""))  # no hooks in this checkout yet
+        (self.repo / ".githooks").mkdir()
+        self.assertEqual(self.shell_hook(self.repo), (".githooks", ""))
+        self.assertEqual(self.shell_hook(self.repo), (".githooks", ""))
+        for gone in ("external/handbook/hooks", self.repo / "gone folder"):
+            self.set_hooks(gone)
+            self.assertEqual(self.shell_hook(self.repo), (".githooks", ""))
+        (self.repo / "own hooks").mkdir()
+        self.set_hooks("own hooks")
+        self.assertEqual(self.shell_hook(self.repo), ("own hooks", ""))  # a folder that exists is a choice
+
+    def test_the_dev_shell_acts_only_in_the_root_of_a_worktree(self):
+        nested = self.repo / "templates/new"  # a folder with hooks of its own, inside another repository
+        (nested / ".githooks").mkdir(parents=True)
+        self.assertEqual(self.shell_hook(nested), ("", ""))
+        outside = self.folder() / "no repository"
+        (outside / ".githooks").mkdir(parents=True)
+        self.assertEqual(self.shell_hook(outside), ("", ""))
+        self.assertEqual(self.shell_hook(outside, PATH="/nowhere"), ("", ""))  # without Git
+
+    def test_the_dev_shell_keeps_the_hooks_of_a_submodule(self):
+        git = ["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "commit.gpgsign=false",
+               "-c", "protocol.file.allow=always"]
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "chore: x"], cwd=self.repo, check=True)
+        outer = self.folder() / "outer"
+        subprocess.run(["git", "init", "-q", outer], check=True)
+        subprocess.run([*git, "submodule", "--quiet", "add", self.repo, "part"], cwd=outer, check=True, capture_output=True)
+        part = outer / "part"
+        for folder in (".githooks", "own hooks"):
+            (part / folder).mkdir()
+        subprocess.run(["git", "config", "core.hooksPath", "own hooks"], cwd=part, check=True)
+        self.assertEqual(self.shell_hook(part), ("own hooks", ""))
+        (part / "own hooks").rmdir()
+        self.assertEqual(self.shell_hook(part), (".githooks", ""))
+
+    def test_the_dev_shell_leaves_hooks_that_another_worktree_uses(self):
+        git = ["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "commit.gpgsign=false"]
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "chore: x"], cwd=self.repo, check=True)
+        linked = self.repo / "worktrees/new hooks"
+        subprocess.run([*git, "worktree", "add", "-q", "-b", "new", linked], cwd=self.repo, check=True, capture_output=True)
+        old = self.repo / "external/handbook/hooks"  # the main checkout still has the former folder
+        old.mkdir(parents=True)
+        (linked / ".githooks").mkdir()
+        self.set_hooks("external/handbook/hooks")
+        path, output = self.shell_hook(linked)
+        self.assertEqual(path, "external/handbook/hooks")
+        self.assertIn("do not run here", output)
+        self.assertEqual(self.shell_hook(self.repo)[0], "external/handbook/hooks")
+        old.rmdir()  # the main checkout moved too: the shared setting follows from either of them
+        self.assertEqual(self.shell_hook(linked), (".githooks", ""))
 
 
 class ChecksTest(unittest.TestCase):
@@ -325,10 +423,34 @@ class ChecksTest(unittest.TestCase):
         self.write("renovate.json", json.dumps({"extends": [f"{preset}#v1.4.0"]}))
         self.assertEqual(self.check("renovate-pin"), [])
 
+    def test_a_public_repository_says_whether_pull_requests_carry_release_notes(self):
+        self.write("external/handbook/manifest.json", json.dumps({"name": "example-co/handbook", "version": "1.4.0"}))
+        self.write("external/handbook/kit/renovate-preset/default.json", "{}")
+        config = {"extends": ["github>example-co/handbook//dist/kit/renovate-preset/default#v1.4.0"]}
+        self.write("renovate.json", json.dumps(config))
+        self.write("repository.toml", 'name = "website"\nkind = ["code"]\nvisibility = "private"\n')
+        self.assertEqual(self.check("renovate-pin"), [])
+        self.write("repository.toml", 'name = "website"\nkind = ["code"]\nvisibility = "public"\n')
+        [(level, where, message)] = self.check("renovate-pin")
+        self.assertEqual((level, where), ("warning", "renovate.json"))
+        self.assertIn("release notes of private repositories", message)
+        for value in ("off", "pr"):  # either is an answer
+            self.write("renovate.json", json.dumps({**config, "fetchChangeLogs": value}))
+            self.assertEqual(self.check("renovate-pin"), [])
+
     def test_hooks_path(self):
         self.assertEqual(len(self.check("hooks-path")), 2)
         self.write("flake.nix", "shellHook = ''\n  git config core.hooksPath .githooks\n'';\n")
         self.write(".githooks/commit-msg", "#!/bin/sh\n")
+        self.assertEqual(self.check("hooks-path"), [])
+        git = ["git", "-C", self.repo]
+        subprocess.run([*git, "init", "-q"], check=True)
+        self.assertEqual(self.check("hooks-path"), [])  # unset, as in CI
+        subprocess.run([*git, "config", "core.hooksPath", "external/handbook/hooks"], check=True)
+        [(level, _, message)] = self.check("hooks-path")
+        self.assertEqual(level, "warning")
+        self.assertIn("core.hooksPath names external/handbook/hooks, which does not exist here", message)
+        (self.repo / "external/handbook/hooks").mkdir(parents=True)
         self.assertEqual(self.check("hooks-path"), [])
 
     def test_workflow_pins(self):
@@ -369,6 +491,34 @@ class ChecksTest(unittest.TestCase):
         for broken in ({"permissions": []}, {"permissions": {"deny": "Read(**/.env)"}}, []):
             self.write(".claude/settings.json", json.dumps(broken))
             self.assertIn("is no settings file", self.check("deny-rules")[0][2], broken)
+
+    def test_deny_rules_accept_a_repository_that_denies_more(self):
+        kit = json.loads((ROOT / "kit/claude-settings/settings.json").read_text())["permissions"]["deny"]
+
+        def check(deny):
+            self.write(".claude/settings.json", json.dumps({"permissions": {"deny": deny}}))
+            return self.check("deny-rules")
+
+        self.assertEqual(check([rule for rule in kit if "(!" not in rule]), [])  # an exemption is never missing
+        broad = ["Read(**/.env*)", "Edit(.env*)", "Read(**/*.p*)", "Bash(sops:*)", "Bash(* sops *)"]
+        covered = [rule for rule in kit if rule.startswith(("Read(**/.env", "Edit(**/.env", "Read(**/*.p", "Bash(sops",
+                                                            "Bash(* sops"))]
+        self.assertEqual(check([rule for rule in kit if rule not in covered] + broad), [])
+        self.assertEqual(check(["Read", "Edit", "Bash"]), [])
+        self.assertIn("does not deny Read(**/.env.*), Read(**/*.pem)", check(["Read(**/.env)", "Read(*/.env.*)",
+                      "Read(!**/*.pem)", "Edit(**/*.pem)", "Read(**/*.key)", 1])[0][2])
+        # A pattern of the project says nothing about the root of the system or the home folder.
+        for lost in ("Read(//etc/ssh/ssh_host_*_key)", "Read(~/.config/sops/**)"):
+            [(level, _, message)] = check([rule for rule in kit if rule != lost] + ["Read(**/sops/**)"])
+            self.assertEqual((level, message.rsplit(": ", 1)[1]), ("note", lost))
+        self.assertEqual(check([rule for rule in kit if "/etc/ssh/" not in rule] + ["Read(//etc/**)", "Edit(//etc/**)"]), [])
+        # An exemption takes back what stands before it.
+        for exemption in ("Read(!**/.env)", "Read(!.env*)"):
+            self.assertIn("does not deny Read(**/.env)", check([*kit, exemption])[0][2])
+        self.assertEqual(check(["Read(!**/.env)", *kit]), [])
+        note = check([rule for rule in kit if rule != "Bash(age -d *)"])
+        self.assertEqual([level for level, _, _ in note], ["note"])
+        self.assertIn(": Bash(age -d *)", note[0][2])
 
     def test_update_gate(self):
         template = (ROOT / "kit/check-workflow/check.yml").read_text()

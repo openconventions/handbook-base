@@ -83,7 +83,7 @@ with [how to contribute][contributing] and [AGENTS.md](AGENTS.md).
 
 Code and schemas: Apache-2.0. Rules, skill and documentation: CC BY 4.0. The kit: CC0-1.0, so its
 files belong to the repository that uses them. The logo keeps
-[its own terms](LICENSES/brand/LicenseRef-OpenConventions-Brand.txt). Details: [`REUSE.toml`](REUSE.toml).
+[its own terms](LICENSES/LicenseRef-OpenConventions-Brand.txt). Details: [`REUSE.toml`](REUSE.toml).
 
 [open-conventions]: https://github.com/openconventions
 [examples]: https://github.com/openconventions/examples

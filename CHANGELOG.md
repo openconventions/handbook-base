@@ -6,8 +6,75 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+Release notes of private repositories stay private, Git hooks run again, and an update shows which
+duties a shorter text may lose.
+
+### Migration
+
+- **The tool for this update.** Start it with the tool of this release, `python3
+  <handbook-base>/dist/tools/handbook.py update .` in the handbook repository. The vendored tool of
+  0.5.0 would do the comparison, and it advises deleting amendments that are stricter than the rule.
+- **Public repositories.** Add `"fetchChangeLogs": "off"` to every `renovate.json` in a public
+  repository, also in those that do not follow the handbook, such as the organisation's profile.
+  Renovate copies the release notes of its sources into pull requests, so notes of a private handbook
+  or brand became public there. Look at the open and closed pull requests of these repositories, too:
+  what stands there stays until someone removes it. New repositories get the setting from the kit,
+  and `renovate-pin` warns about a public repository without it.
+- **Git hooks.** Copy the `shellHook` of `kit/nix-flake/flake.nix` into the `flake.nix` of every
+  repository; `apply` never changes it. The old one left a `core.hooksPath` whose folder is gone, as
+  after an update that moved the hooks, and then Git runs no hook and says nothing.
+  `git config core.hooksPath .githooks` repairs one repository at once.
+- **Shorter amendments.** Before you delete a sentence that `update` names, check that a `MUST` rule
+  still asks for the same. A duty gets lost when the text that remains is milder ("only on
+  instruction" instead of "not even on instruction") or belongs to a `SHOULD` rule. This happened in
+  every handbook moved so far, and only a review found it: let someone compare the `MUST` duties
+  before and after in a table.
+- DOC-3 and REPO-2 let public repositories follow the emoji style; an organisation with
+  `emoji_style = "guided"` that wants them plain says so in its amendment of DOC-3, or sets
+  `emoji_style = "none"` in `repository.toml` of such a repository. An amendment that already allowed
+  emojis there goes.
+- DEP-1, DOC-3 and REPO-2 have a new revision; review the exceptions and explanations that name an
+  older one. None of them is a `MUST` rule.
+
+### Added
+
+- `renovate-config` delivers a `renovate.json` with `"fetchChangeLogs": "off"` into public
+  repositories; DEP-1 and its text of the pack `reference` say so. `renovate-pin` warns when a public
+  repository does not set `fetchChangeLogs`; where every source is public, `"pr"` says that this is
+  intended.
+- A target of a kit component may name a `visibility`, so that public and private repositories get
+  another file at the same path (`spec/kit.md`).
+- `update` prints the sentences of an amendment that the rule or a text of a pack now seems to say,
+  no longer only their number, and says how many are too short to compare. For a `MUST` rule this is
+  a warning, because the same words may ask for less.
+- The audit says in its summary and in a note how many checks of the kit did not run, as in every
+  self-audit with the vendored release (`checks_not_run` in the JSON report).
+- `hooks-path` warns about a `core.hooksPath` that names a missing folder.
+- `init` and `init-repository` write `lazy: true` for a Git source in `vendir.yml`, and CODE-8 and its
+  text of the pack `reference` say so: an update no longer fails on another source that the update
+  service cannot read. An existing repository adds the line to its Git sources and runs `vendir sync`
+  once with access to all of them. An edited copy, which the checks find as before, needs `vendir sync
+  --lazy=false`.
+
 ### Changed
 
+- DOC-3 (revision 2): the emoji style covers public repositories too; agent files, the texts of rules
+  and legal texts stay without emojis. An emoji in a heading changes its anchor. REPO-2 (revision 3):
+  the description of a public repository may start with an emoji as well.
+- The example of AGT-4 no longer has an agent run the deploy script on instruction, which
+  contradicted an organisation that never allows it.
+- The dev shell of the kit sets `core.hooksPath` to `.githooks` also when it names a folder that no
+  worktree has any more. While another worktree still has it, the setting stays, and the shell says
+  that the hooks do not run here. It acts only in the root of a worktree.
+- `deny-rules` accepts a broader rule in place of a narrower one, such as `Read(**/.env*)`, and no
+  longer lists the exemptions with `!` as missing. An exemption that takes a required rule back, such
+  as `Read(!**/.env)`, gives a warning.
+- Only a major version after an earlier release needs `### Migration`.
+- The adoption skill first asks about unfinished work and a planned redesign, says when no design
+  system is needed, names what a new brand breaks unnoticed (theme, print, Android notifications,
+  fixed addresses of a logo), and leaves out checks that never found anything. It did not get longer.
 - The README is shorter and starts with the logo, what this repository is, for whom and how to
   start; its sections follow the order of every repository of the project (decision 0034 of the
   project handbook). The way without an agent moved to
@@ -18,6 +85,27 @@ All notable changes to this repository are documented here. The format follows
   specification follow.
 - The logo is vendored from the release of `brand` into `external/brand/`, only for the README; it
   is no part of the release.
+
+### Fixed
+
+- `init` run from the repository of handbook-base copied every text of its `LICENSES/`, also that of
+  the project's own logo; it now copies the texts of the release only.
+- The audit no longer asks to replace a licence text that equals the one of another vendored release,
+  such as the brand's and the design system's text of the same font licence.
+
+### Texts of 0.5.0 that its changelog did not name
+
+The texts of the pack `reference` came with these recommendations. They are advice; an organisation
+that works another way says so in its amendment.
+
+- REL-1: a container image carries the OCI labels `org.opencontainers.image.version`, `.revision` and
+  `.source`.
+- CODE-8: the gate verifies vendored releases with `oc_release.py verify --vendir`.
+- CODE-9: the dev shell has Python with `jsonschema` and `pyyaml`; scripts start with
+  `#!/usr/bin/env bash`.
+- CI-2: no workflow uses `pull_request_target`.
+- AGT-5: shared MCP servers live in `.mcp.json`, pinned to a version, with secrets from the
+  environment.
 
 ## [0.5.0] - 2026-12-22
 
@@ -304,7 +392,8 @@ Safer Claude Code settings and a sturdier `update-gate` check in the kit.
 - The skill `adopt-open-conventions`, which lets an agent adopt the bases, move an existing
   handbook onto them, update a vendored release and check the result.
 
-[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/openconventions/handbook-base/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/openconventions/handbook-base/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/openconventions/handbook-base/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/openconventions/handbook-base/compare/v0.2.0...v0.3.0

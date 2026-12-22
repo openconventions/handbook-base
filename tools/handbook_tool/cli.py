@@ -170,7 +170,9 @@ def run(args, out, err):
                                newline="\n")
     if args.markdown:
         args.markdown.write_text(markdown, encoding="utf-8", newline="\n")
-    print(f"audit: {report['summary']['errors']} error(s), {report['summary']['warnings']} warning(s)", file=err)
+    unrun = report["summary"]["checks_not_run"]
+    print(f"audit: {report['summary']['errors']} error(s), {report['summary']['warnings']} warning(s)"
+          + (f"; {unrun} check(s) of the kit did not run" if unrun else ""), file=err)
     return (1 if report["summary"]["errors"] else 0), hb.findings
 
 

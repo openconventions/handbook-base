@@ -1,16 +1,24 @@
 # A renovate.json that extends the preset of the handbook release at its tag (rule DEP-1), copied
 # once. Renovate's manager renovate-config raises the tag of a github> preset together with the
-# vendored handbook; an organisation on another platform replaces this component.
+# vendored handbook; an organisation on another platform replaces this component. In a public
+# repository it switches release notes off: Renovate would copy those of private repositories into
+# pull requests that everyone reads.
 id = "renovate-config"
 kind = "config"
 pack = "reference"
-description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release."
+description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release, without release notes in pull requests of a public repository."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["DEP-1"]
 licence = "CC0-1.0"
 delivery = "scaffold"
-templated = ["renovate.json"]
+templated = ["renovate.json", "public.json"]
 
 [[targets]]
 source = "renovate.json"
 path = "renovate.json"
+visibility = "private"
+
+[[targets]]
+source = "public.json"
+path = "renovate.json"
+visibility = "public"

@@ -151,6 +151,9 @@
                 "path": {
                   "$ref": "#/$defs/relative",
                   "description": "Path in the repository."
+                },
+                "visibility": {
+                  "$ref": "component.schema.json#/properties/targets/items/properties/visibility"
                 }
               }
             }

@@ -1403,7 +1403,7 @@ class InitTest(unittest.TestCase):
         self.assertEqual((folder / "VERSION").read_text(), "0.1.0\n")
         vendir = (folder / "vendir.yml").read_text()
         for line in ('url: "https://github.com/openconventions/handbook-base"', f'ref: "v{BASE_VERSION}"',
-                     '- "dist/**/*"', "newRootPath: dist", "#     path: dist"):
+                     "\n        lazy: true  # ", '- "dist/**/*"', "newRootPath: dist", "#     path: dist"):
             self.assertIn(line, vendir)
         # A folder next to the repository stays relative, so that both can move together; a folder that
         # shares only the root or the home folder with it is absolute and marked as one of this machine.
@@ -1424,6 +1424,13 @@ class InitTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn('ref: "v0.2.0"', (self.root / "tagged/vendir.yml").read_text())
         self.assertNotIn("version", tomllib.loads((self.root / "tagged/handbook.toml").read_text())["standard"])
+
+    def test_only_the_licence_texts_of_the_release_are_copied(self):
+        folder = self.root / "handbook"
+        self.assertTrue((ROOT / "LICENSES/LicenseRef-OpenConventions-Brand.txt").is_file())  # of the logo, only here
+        self.assertEqual(self.init(folder)[0], 0)
+        self.assertEqual({p.name for p in (folder / "LICENSES").iterdir()},
+                         {p.name for p in (ROOT / "dist/LICENSES").iterdir()})
 
     def test_never_overwrites(self):
         folder = self.root / "handbook"

@@ -1,6 +1,6 @@
 +++
 id = "DEP-1"
-revision = 2
+revision = 3
 title = "Automatische Updates von Abhängigkeiten"
 short = "Ein automatischer Dienst schlägt Updates für alles Gepinnte vor; die Sicherheitswarnungen der Plattform bleiben an."
 +++
@@ -13,7 +13,8 @@ vendorte Releases. Er schlägt mindestens Sicherheitskorrekturen vor. Lass auße
 Sicherheitswarnungen der Plattform für Abhängigkeiten eingeschaltet.
 
 Updates durchlaufen dieselben Prüfungen wie jede andere Änderung; welche davon sich selbst mergen,
-sagt DEP-2.
+sagt DEP-2. In einem öffentlichen Repository übernimmt der Dienst keine Release-Notes privater
+Repositorys in seine Pull-Requests, wo sie jeder lesen könnte.
 
 ## Why
 

@@ -1,11 +1,8 @@
 # Brand (brand-base)
 
-The details are in the vendored release of brand-base: `external/brand-base/spec/README.md`, its
-entry point with the table "Where to start", and the other files of `external/brand-base/spec/`
-(asset kinds and recommended variants, naming, the identity file, colours and type, the release, the
-placement and the brand architecture), with `spec/designers.md` as the page to hand to the
-designer. `brand.py --help` of the vendored release
-is authoritative for its options.
+The details are in the vendored release of brand-base: start with the table "Where to start" in
+`external/brand-base/spec/README.md`; `spec/designers.md` is the page to hand to the designer, and
+`brand.py --help` is authoritative for its options.
 
 The brand needs `rsvg-convert` of librsvg. PNG and PDF files are byte-identical only with the same
 librsvg and cairo: `external/brand-base/docs/reference-tool.md` names the versions that the dev
@@ -13,6 +10,7 @@ shell of brand-base pins, and every release records the versions it was rendered
 
 ## Ask first
 
+- Is a redesign planned or under way? Then wait for it, or move only what stays.
 - Who owns the artwork, and under which terms may the release be used? The brand's licence is
   usually own terms (`LicenseRef-<Name>-Brand`), whose text and `RIGHTS.md` the operator supplies.
 - Which SVG sources exist? Only the primary logo in colour is needed. The symbol and the black and
@@ -30,15 +28,10 @@ shell of brand-base pins, and every release records the versions it was rendered
   system; `check` warns about such groups in the brand's tokens. The focus colour reaches 3:1
   against the background; where focus is shown on the brand fill, the role `focus-on-brand`
   reaches 3:1 against `brand`.
-- Office templates may keep ordinary hyperlinks (`https:`, `mailto:`); other external references
-  stay refused.
+- Office templates may keep ordinary hyperlinks. HTML templates, such as a letterhead or a mail
+  signature, stay in the repository (`templates/`) and are no part of the release.
 - Sub-brands or a parent brand, and the CSS prefix the brand's variables get (`--css-prefix`,
   default the initials of the slug).
-- Placement: `separate` (a repository of its own) or `embedded` (`design/brand/` of the one
-  product that uses it). Count every consumer, not only products: an organisation profile, a
-  website or documents that show the logo make a brand separate.
-- The web app manifest: `theme_color` and `background_color` default to the light `brand` and
-  `background`; `web.themeColor` and `web.backgroundColor` name other palette colours.
 
 ## A separate brand repository
 
@@ -69,6 +62,7 @@ of `git:`:
           url: https://github.com/openconventions/brand-base
           ref: vX.Y.Z
           depth: 1
+        lazy: true
         includePaths:
           - dist/**/*
         newRootPath: dist
@@ -85,15 +79,16 @@ cd ../handbook && python3 external/handbook-base/tools/handbook.py apply ../bran
 ```
 
 `--force` is needed because the folder already holds `vendir.yml` and `external/`; it adds only
-missing files. `init` writes placeholder SVGs of the logo and the symbol in colour, placeholder licence
-texts, `CHANGELOG.md` with the section of `VERSION`, `.gitattributes` and a section "Commands" in
-`AGENTS.md`: replace the placeholders with the artwork and terms the operator supplies, then check
-again. `apply` runs from the handbook repository, whose vendored handbook-base holds the tool, and
-copies the licence texts of every vendored release, and those the brand keeps in its sources, such
-as `src/fonts/OFL-1.1.txt`. `init-repository` gives a folder with a licence text of its own, such as
-`src/fonts/`, an annotation with that licence in `REUSE.toml` instead of the brand's, and asks for
-the copyright line of its files; run it after the fonts are in `src/fonts/`, or annotate them by
-hand. The release has a preview page, `preview/index.html`, to look at the built brand.
+missing files. `init` writes placeholder SVGs of the logo and the symbol in colour, placeholder
+licence texts, `CHANGELOG.md` with the section of `VERSION`, `.gitattributes`, `scripts/release` and
+a section "Commands" in `AGENTS.md`: replace the placeholders with the artwork and terms the
+operator supplies, then check again. `apply` runs from the handbook repository, whose vendored
+handbook-base holds the tool, and copies the licence texts of every vendored release, and those the
+brand keeps in its sources, such as `src/fonts/OFL-1.1.txt`. `init-repository` gives a folder with a
+licence text of its own, such as `src/fonts/`, an annotation with that licence in `REUSE.toml`
+instead of the brand's, and asks for the copyright line of its files; run it after the fonts are in
+`src/fonts/`, or annotate them by hand. The release has a preview page, `preview/index.html`, to
+look at the built brand.
 
 Consumers vendor the brand's `dist/` (for example into `external/brand/`) and pick files through
 `usage` and `assets` in its `manifest.json`, never by guessing paths. A child brand records the
@@ -118,11 +113,13 @@ python3 external/brand-base/tools/brand.py build .            # writes dist/bran
 A brand that exists in files of its own format moves onto brand-base as a major version of the
 brand: new file names, paths and custom properties, the same artwork and colour values.
 
-1. Branch the brand repository from its default branch, not from older unmerged work, and move the
-   old sources out of the way first: `init --force` never replaces a file, so an old
-   `src/identity.json` or `src/tokens.json` of another format stays and fails `check`. Keep old
-   material outside `src/fonts/`, where every font file must be listed.
-2. Artwork drawn by a script becomes a generator: its input lives outside `identity.json` (such
+1. Look for unfinished work first: uncommitted files, unmerged branches and stashes in every checkout
+   (`git status`, `git worktree list`, `git branch --no-merged`). It may hold the only copy of a new
+   logo; ask what it is before anything else. Then branch from the default branch and move the old
+   sources out of the way: `init --force` never replaces a file, so an old `src/identity.json` or
+   `src/tokens.json` stays and fails `check`.
+2. The finished SVGs of the last release are good sources; nobody has to export them again. Artwork
+   drawn by a script becomes a generator: its input lives outside `identity.json` (such
    as `src/x-construction.json`), it writes the SVG sources into `src/` and commits them, and its
    `--check` mode runs in the gate before `brand.py build . --check`
    (`external/brand-base/spec/identity.md`, "Generators").
@@ -135,16 +132,22 @@ brand: new file names, paths and custom properties, the same artwork and colour 
    missing: no print or signage values derived from screen colours.
 5. List every consumer before the tag: products, the organisation profile, websites, documents,
    and public repositories that copy a few files without the manifest. Each gets one pull request
-   after the tag, with the renamed paths and properties. A consumer that switches its theme with a
-   class, such as `.dark`, must set `data-theme` in the same place
-   (`external/brand-base/spec/release.md`, "On the web"): otherwise it shows the colours of the system
-   setting whenever the chosen theme differs from it. Nothing else notices, so add a small test that
-   switches the theme and expects both the class and `data-theme`.
+   after the tag, with the renamed paths and properties. Look at these places, which nothing else
+   notices (`external/brand-base/spec/release.md`, "On the web"):
+   - **Theme.** A page that switches with a class, such as `.dark`, sets `data-theme` in the same
+     place, with a small test that expects both; a page with only a light design sets
+     `data-theme="light"`; a print style that sets only `color-scheme` prints the dark roles.
+   - **Android notifications** use only the transparency of their icon (`badge` of a service worker):
+     an opaque app icon becomes an empty square there, so use the monochrome one.
+   - **Fixed public addresses** of a logo, in mail signatures or a README elsewhere, break also in
+     mails already sent. Keep that file at its address. A consumer may stay on the old major
+     version for such a reason, recorded where its version is pinned.
 6. Before the tag, consumers try the release from a committed state: `git archive <commit> dist |
    tar -x -C <folder>` and a `directory:` source in their `vendir.yml`, switched to the tag before
-   merging. An update bot needs read access to a private brand repository to propose later
-   releases.
+   merging. An update bot needs read access to a private brand repository. `scripts/release --dry-run`
+   tries the release; an existing repository takes the script from
+   `external/brand-base/docs/reference-tool.md` instead of its own.
 
 The move is done when the brand is released on brand-base and its consumers are updated and
-green; the new release is compared with a rebuild of itself (`build --check`), not with the old
-one.
+green. Measure the values the products show, in every theme and in print, before and after; pictures
+of whole pages, and of logos whose bytes did not change, add nothing.
