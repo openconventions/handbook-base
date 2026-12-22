@@ -18,6 +18,9 @@ Material und welche Kanäle und wann. Eine Einwilligung lässt sich jederzeit wi
 entferne das Material ohne Verzögerung aus jedem Kanal, den die Organisation selbst betreibt, und
 vermerke den Widerruf.
 
+Diese Regel ist eine Arbeitshilfe, keine Rechtsberatung: Das Recht, das für die Organisation gilt,
+geht vor.
+
 ## Why
 
 Ein veröffentlichtes Foto oder ein Name lässt sich nicht zurückholen: Es wird kopiert, geteilt und

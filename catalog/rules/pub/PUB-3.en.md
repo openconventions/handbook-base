@@ -25,6 +25,8 @@ legal notices and supplies its material with the rights to it. The organisation 
 from the client's information, records which material came from the client and under which terms,
 and points out what is missing before it goes live.
 
+This rule is a working aid, no legal advice: the law that applies to the organisation comes first.
+
 ## Why
 
 Missing or outdated notices can cost fines and formal warnings, and material without the right to

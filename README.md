@@ -23,7 +23,7 @@ For any organisation that works in Git: a company, a club, a school, a research 
 
 ## 🌱 What you get
 
-- **Rules with reasons.** 72 rules in English and German, grouped in packs. Take the packs that
+- **Rules with reasons.** 70 rules in English and German, grouped in packs. Take the packs that
   fit.
 - **A short core for agents.** Every repository gets one file with the rules that always count. It
   says when to read more.
@@ -31,6 +31,8 @@ For any organisation that works in Git: a company, a club, a school, a research 
   adds a setup with Nix, Git hooks, GitHub Actions, Renovate and Claude Code.
 - **Comply or explain.** You can depart from any rule with a reason. An audit shows where each
   repository stands.
+
+The rules are good practice, not legal advice: the law that applies to you comes first.
 
 ## 🚀 Quick start
 

@@ -28,6 +28,8 @@ def in_scope(scope, name):
     return scope == "*" or any(fnmatch.fnmatchcase(name, pattern) for pattern in scope)
 
 
+AGENT_RIGHTS = "AGT-4"  # the rule about what agents may do; it says what no exception loosens
+CLOSED = ("never", "outside-production")  # its values that close something for agents in every repository
 EXPIRY_NOTICE_DAYS = 30  # an exception that expires within this many days gets a warning
 
 
@@ -390,9 +392,11 @@ def audit_params(hb, name, declaration, deviating, outside, result):
     """The parameters a repository sets in its declaration (decision 0027 of the project): a value at
     least as strict as the handbook's, by the order its rules declare, or any value of a parameter
     declared per repository needs no deviation; a looser or other value is a deviation from every rule
-    that uses the parameter and applies to the repository."""
+    that uses the parameter and applies to the repository. What the handbook says agents never do, and
+    everything about them with agent_exceptions = "none", stays also with an exception (AGT-4)."""
     f, table, where = hb.findings, hb.parameter_table(), f"{name}/{REPOSITORY_FILE}"
-    for param, value in sorted((declaration or {}).get("params", {}).items()):
+    own = (declaration or {}).get("params", {})
+    for param, value in sorted(own.items()):
         spec = table.get(param)
         values = {"param": param, "value": value, "repository": name}
         entry = {"name": param, "value": value, "handbook": spec["value"] if spec else None}
@@ -421,6 +425,11 @@ def audit_params(hb, name, declaration, deviating, outside, result):
         elif not rules:
             entry["status"] = "does not apply"
             say(f, "warning", where, "param_not_applying", **values)
+        elif order and AGENT_RIGHTS in rules and (
+                spec["value"] in CLOSED or "none" in (own.get("agent_exceptions"),
+                                                      table.get("agent_exceptions", {}).get("value"))):
+            entry["status"] = "not allowed"  # AGT-4: no exception gives agents these rights
+            say(f, "error", where, "param_locked", **values)
         else:
             missing = [rule for rule in rules if rule not in deviating]
             entry["status"] = "deviation" if not missing else "no deviation recorded"

@@ -4,7 +4,7 @@ pack = "core"
 level = "SHOULD"
 core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 3
+revision = 4
 status = "active"
 title = "Check in proportion to the risk"
 short = "Review every run; independently where a mistake costs data, access, money or operation, and always for live systems."
@@ -19,6 +19,8 @@ short = "Review every run; independently where a mistake costs data, access, mon
   before they are taken over. So does every change in a repository that steers live systems, such as
   a host configuration. Elsewhere, the check gate covers routine updates that an update service
   merges.
+- A person stays responsible for what is taken over, also where an agent wrote or reviewed it:
+  whoever gave the task, unless the organisation names someone else.
 - A local build proves neither the behaviour in production nor recovery.
 - Start another round of review only if the previous one found real defects.
 - Use subagents only for genuinely independent work or an independent review, not for every step.

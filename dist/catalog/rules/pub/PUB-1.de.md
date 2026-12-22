@@ -1,6 +1,6 @@
 +++
 id = "PUB-1"
-revision = 4
+revision = 5
 title = "Ein Mensch gibt frei, was veröffentlicht wird"
 short = "Eine benannte Person gibt frei, was öffentlich wird; wo ein Fehler teuer ist, liest vorher eine zweite."
 +++
@@ -17,6 +17,8 @@ Brief an alle oder einem Rechtstext, liest vorher eine zweite Person; gibt es ke
 Person nach einer Pause noch einmal.
 
 Ein KI-Agent darf entwerfen und prüfen, aber er gibt nichts frei und zählt nicht als zweite Person.
+Hat ein Mensch genau diese Fassung freigegeben, darf ein KI-Agent den Schritt auf dessen Anweisung
+ausführen (AGT-4).
 
 ## Why
 

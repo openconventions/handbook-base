@@ -19,9 +19,9 @@ es sie gibt.
 
 ## Why
 
-Gehäufte Hervorhebungen machen ein Modell nicht folgsamer; sie lassen es Regeln zu weit anwenden
-und den Ton in seine eigenen Texte übernehmen. Einen Satz kann man übersehen oder wegdiskutieren,
-eine Sperre nicht.
+Wo alles als wichtig markiert ist, sticht nichts mehr heraus, und ein KI-Agent legt eine Regel
+womöglich weiter aus, als sie gemeint war, oder übernimmt den Ton in seine eigenen Texte. Einen Satz
+kann man übersehen oder wegdiskutieren; eine Sperre hält auch dann.
 
 ## Example
 

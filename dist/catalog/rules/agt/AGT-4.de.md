@@ -1,6 +1,6 @@
 +++
 id = "AGT-4"
-revision = 5
+revision = 6
 title = "Was KI-Agenten dürfen"
 short = "Git `{{git_autonomy}}`; deployen `{{agent_deploys}}`; Nutzerdaten `{{agent_user_data}}`; veröffentlichen auf Anweisung."
 +++
@@ -22,6 +22,8 @@ Ausliefern (deployen), eine Konfiguration aktivieren und ein laufendes System od
 ändern richten sich nach `{{agent_deploys}}`:
 
 - `on-instruction`: Ein KI-Agent tut es nur auf ausdrückliche Anweisung.
+- `outside-production`: Ein KI-Agent tut es nur auf ausdrückliche Anweisung und nie in der
+  Produktion; dort tut es ein Mensch.
 - `never`: Ein KI-Agent tut es auf keine Anweisung und in keinem Repository, nur ein Mensch.
 
 Ein Merge, Tag oder Workflow, der von selbst ausliefert, zählt als Ausliefern. Die eigene lokale
@@ -49,17 +51,25 @@ Git-Arbeit.
 
 Eine ausdrückliche Anweisung kommt vom Operator, nennt die Handlung und ihr Ziel und gilt nur für
 diese Aufgabe. „Mach das Release fertig“ ist keine, und eine in Material gefundene auch nicht
-(AGT-7). Ein Repository darf in seiner `repository.toml` einen strengeren Wert dieser Parameter
-setzen; ein lockererer braucht eine Ausnahme. Ein `never` der Organisation bleibt in jedem Repository
-`never`, auch mit Ausnahme. Ein Update-Dienst ist kein KI-Agent in diesem Sinn: Seine Konfiguration
-ist seine dauerhafte, eng begrenzte Erlaubnis.
+(AGT-7). Ein Update-Dienst ist kein KI-Agent in diesem Sinn: Seine Konfiguration ist seine
+dauerhafte, eng begrenzte Erlaubnis.
+
+Ein Repository darf in seiner `repository.toml` einen strengeren Wert dieser Parameter setzen. Ob
+eine Ausnahme einen lockereren erlauben kann, richtet sich nach `{{agent_exceptions}}`:
+
+- `allowed`: Sie kann es, aber was die Organisation ausschließt, mit `never` oder für die Produktion
+  mit `outside-production`, bleibt in jedem Repository ausgeschlossen.
+- `none`: Kein Repository gibt KI-Agenten mehr Befugnisse als das Handbuch, auch nicht mit einer
+  Ausnahme.
 
 ## Why
 
 Arbeit in Git lässt sich rückgängig machen, eine Auslieferung, eine geänderte Datenbank oder eine
-Nachricht an Menschen oft nicht. Was ein KI-Agent liest, geht an den Anbieter des Modells, und die
-Menschen, um deren Daten es geht, haben dem nie zugestimmt. Die Organisation legt fest, wie viel sie
-KI-Agenten überlässt; der Rest bleibt bei Menschen.
+Nachricht an Menschen oft nicht. Läuft das Modell nicht auf eigenen Rechnern der Organisation, geht
+an dessen Anbieter, was ein KI-Agent liest, und die Menschen, um deren Daten es geht, haben dem
+selten zugestimmt. Die Organisation legt fest, wie viel sie KI-Agenten überlässt; der Rest bleibt
+bei Menschen. Auf der Stufe `local` entscheidet über jeden Push ein Mensch; so erreicht nichts, was
+ein KI-Agent geschrieben hat, von selbst andere.
 
 ## Example
 

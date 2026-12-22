@@ -331,17 +331,17 @@ reason = "Content edits come from the editor of the hosting, which writes its ow
   "propose"` (decision 0027 of the project). For a parameter whose rule declares an `order`
   ([parameters](rules.md#parameters)), a value at least as strict as the handbook's needs no
   deviation; a looser value, or another value of a parameter without `order`, is a deviation from
-  every rule that uses it and applies to the repository, recorded like any other (an explanation, or
-  for a `MUST` rule an exception in `exceptions.toml` of the organisation whose scope covers the
-  repository). The audit reports a value outside the `enum` of a parameter with `order`, and a looser
-  value without that deviation where a `MUST` rule uses the parameter, as errors; a looser value
-  that only `SHOULD` rules use, an unknown parameter, a value outside the `enum` of a parameter
-  without `order` and another value of such a parameter are warnings. The built files
-  keep the handbook's value, so the repository also names its own value in `AGENTS.md`, which agents
-  read before the handbook ([precedence](#precedence)). A parameter that its rules declare
-  `per_repository` ([parameters](rules.md#parameters)), such as `check_command = "npm run check"`,
-  describes the repository: any value is no deviation, the audit notes it, and the checks get it in
-  their options.
+  every rule that uses it and applies to the repository, recorded like any other (an explanation,
+  or for a `MUST` rule an exception in `exceptions.toml` of the organisation whose scope covers the
+  repository), except where AGT-4 allows none. The audit reports a value outside the `enum` of a
+  parameter with `order`, and a looser value without that deviation where a `MUST` rule uses the
+  parameter, as errors; a looser value that only `SHOULD` rules use, an unknown parameter, a value
+  outside the `enum` of a parameter without `order` and another value of such a parameter are
+  warnings. The built files keep the handbook's value, so the repository also names its own value
+  in `AGENTS.md`, which agents read before the handbook ([precedence](#precedence)). A parameter
+  that its rules declare `per_repository` ([parameters](rules.md#parameters)), such as
+  `check_command = "npm run check"`, describes the repository: any value is no deviation, the audit
+  notes it, and the checks get it in their options.
 - `handbook_dir` is optional, because the handbook states its folder once, in the parameter
   `handbook_dir` of `handbook.toml`, and its release names that folder in `kit.json`; without it,
   a tool finds the vendored release that names its own folder. Given, it is a folder without `./`,

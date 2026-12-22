@@ -186,8 +186,8 @@ python3 external/handbook-base/tools/handbook.py apply ../website
 - A repository that needs a stricter value of a parameter than the organisation, such as
   `git_autonomy = "propose"`, sets it under `[params]` of its `repository.toml` and names it in its
   `AGENTS.md`; that is no deviation. A looser value fails the audit only for a parameter that a
-  `MUST` rule uses, such as `git_autonomy`, unless an exception covers it; otherwise it is a
-  warning.
+  `MUST` rule uses, such as `git_autonomy`, unless an exception covers it and AGT-4 allows one;
+  otherwise it is a warning.
 - The release ships `tools/handbook.py`, so the repository checks itself without the handbook
   repository: `python3 external/handbook/tools/handbook.py apply . --check` and
   `python3 external/handbook/tools/handbook.py audit external/handbook/ .`.
