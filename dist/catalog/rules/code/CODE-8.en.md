@@ -2,11 +2,12 @@
 id = "CODE-8"
 pack = "software"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "Shared parts arrive as vendored releases"
-short = "Shared parts arrive as versioned releases, committed into the repository and verified against their manifest."
+short = "Shared parts arrive as versioned releases, committed, checked against their manifest and never edited in place."
 +++
 
 ## Rule
@@ -21,8 +22,10 @@ checks then verify the copy as that selection.
 
 Never edit the copy by hand; a change goes to the source repository and arrives with its next
 release. Code, builds and deployments read the shared files from inside the repository: nothing
-loads them from a neighbouring folder, a private source or the network at build time. A public
-repository vendors only what may be public.
+loads them from a neighbouring folder, a private source or the network at build time. What must live
+at a fixed address, such as an icon a page serves, is copied into the output by the build; a file
+derived from a release may be committed when the checks prove that it matches (CODE-6). A public
+repository vendors only what may be public, so never a private handbook.
 
 ## Why
 

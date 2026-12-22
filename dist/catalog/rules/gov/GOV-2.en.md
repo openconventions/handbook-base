@@ -2,6 +2,7 @@
 id = "GOV-2"
 pack = "governance"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"

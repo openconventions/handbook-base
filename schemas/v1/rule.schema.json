@@ -14,6 +14,11 @@
     },
     "pack": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
     "level": { "enum": ["MUST", "SHOULD", "MAY"] },
+    "core": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the agents' core has the rule's line, because it counts for every task or an agent would plausibly get it wrong without being told; a MUST rule always has one."
+    },
     "applies_to": {
       "type": "object",
       "description": "Optional: without it, the rule applies to every repository (all kinds, all visibilities).",

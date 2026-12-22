@@ -376,6 +376,15 @@ class ChecksTest(unittest.TestCase):
         self.write("vendir.yml", "directories: [{path: external}]\n")
         self.assertEqual([f["level"] for f in self.check("external-releases")], ["note", "error", "error"])
 
+    def test_external_releases_accepts_a_release_from_before_the_contract(self):
+        manifest = self.release("external/brand", {"logo/a.svg": "<svg/>\n"}) / "manifest.json"
+        data = json.loads(manifest.read_text())
+        del data["executable"]
+        manifest.write_text(json.dumps(data))
+        [finding] = self.check("external-releases")
+        self.assertEqual(finding["level"], "warning")
+        self.assertIn("no list of executable files", finding["message"])
+
     def test_external_releases_notes_a_part_without_its_manifest(self):
         self.write("external/brand/logo/a.svg", "<svg/>\n")
         self.write("vendir.yml", "directories:\n  - path: external\n    contents:\n      - path: brand\n"

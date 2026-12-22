@@ -1,6 +1,6 @@
 +++
 id = "DOC-5"
-revision = 2
+revision = 3
 title = "Ein maßgeblicher Ort für jede Aussage, der heutige Stand"
 short = "Jede Aussage hat einen maßgeblichen Ort, der den heutigen Stand beschreibt; andere Stellen verlinken dorthin."
 +++
@@ -13,9 +13,10 @@ Originals. Widersprechen sich zwei Stellen, korrigiere die maßgebliche und erse
 einen Link. Eine Erklärung, eine Referenz und eine Anleitung zum selben Thema dürfen nebeneinander
 stehen, solange sie dieselbe Aussage nicht zweimal treffen.
 
-Beschreib den heutigen Stand: keine Protokoll-Absätze, kein „seit Version 2“ oder „früher“.
-Geschichte steht in Git, im Changelog, in den Entscheidungsnotizen (siehe DOC-7) oder in einem
-Archiv, das nie als Regel gilt.
+Beschreib den heutigen Stand: keine Protokoll-Absätze, kein „seit Version 2“ oder „früher“. Halte
+auseinander, was der Quelltext vorsieht, was jemand an einem laufenden System beobachtet hat, mit
+Datum und Quelle (WORK-2), und was erst geplant ist. Geschichte steht in Git, im Changelog, in den
+Entscheidungsnotizen (siehe DOC-7) oder in einem Archiv, das nie als Regel gilt.
 
 ## Why
 

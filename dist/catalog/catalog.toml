@@ -45,74 +45,91 @@ description = "Every field: decisions and minutes, roles instead of names, hand-
 families = ["GOV"]
 
 [packs.reference]
-description = "The reference kit: optional files for a Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code."
+description = "The reference setup: optional files for a Nix dev shell, Git hooks, GitHub Actions, Renovate and Claude Code, and how it follows the rules (packs/reference/)."
 families = []
 
 [packs.publishing]
 description = "Every field: publications, consent for photos and names, legal notices."
 families = ["PUB"]
 
-# Areas: one agents/<key>.md and one docs/<key>.md per area, English keys in every language.
+# Areas: one agents/<key>.md and one docs/<key>.md per area, English keys in every language. when ends the
+# sentence "Before you …" ("Bevor du …") with which the agents' core says when to read the file.
 [areas.agents]
 families = ["PRE", "AGT"]
 title = { en = "Agents and permissions", de = "KI-Agenten und Befugnisse" }
+when = { en = "deploy, touch a live system, publish or push a tag, change AGENTS.md, a skill or another agent file, work next to other agents, depart from a rule, or turn a correction into a lasting rule", de = "auslieferst, ein Live-System anfasst, etwas veröffentlichst oder einen Tag pushst, die AGENTS.md, einen Skill oder eine andere Agent-Datei änderst, neben anderen KI-Agenten arbeitest, von einer Regel abweichst oder aus einer Korrektur eine dauerhafte Regel machst" }
 
 [areas.working]
 families = ["WORK"]
 title = { en = "Way of working", de = "Arbeitsweise" }
+when = { en = "plan or review a larger change", de = "eine größere Änderung planst oder prüfst" }
 
 [areas.security]
 families = ["SEC"]
 title = { en = "Security and data", de = "Sicherheit und Daten" }
+when = { en = "touch secrets, access rights, personal data, logs or material from live systems", de = "Secrets, Zugriffsrechte, personenbezogene Daten, Logs oder Material aus Live-Systemen anfasst" }
 
 [areas.documentation]
 families = ["DOC"]
 title = { en = "Documentation", de = "Dokumentation" }
+when = { en = "write or restructure documentation, or record a decision", de = "Dokumentation schreibst oder umbaust oder eine Entscheidung festhältst" }
 
 [areas.repositories]
 families = ["REPO"]
 title = { en = "Repositories", de = "Repositorys" }
+when = { en = "create, rename, describe, move or publish a repository", de = "ein Repository anlegst, umbenennst, beschreibst, umziehst oder veröffentlichst" }
 
 [areas.code]
 families = ["CODE"]
 title = { en = "Code and checks", de = "Code und Prüfungen" }
+when = { en = "write or change code, tests, scripts, migrations, the check gate or the tool environment", de = "Code, Tests, Skripte, Migrationen, das Prüftor oder die Werkzeugumgebung schreibst oder änderst" }
 
 [areas.git]
 families = ["GIT"]
 title = { en = "Git", de = "Git" }
+when = { en = "commit, name a branch, open a pull request or merge", de = "committest, einen Branch benennst, einen Pull-Request öffnest oder mergst" }
 
 [areas.dependencies]
 families = ["DEP"]
 title = { en = "Dependencies", de = "Abhängigkeiten" }
+when = { en = "add, update or pin a dependency, or change the update service", de = "eine Abhängigkeit hinzufügst, hebst oder festlegst oder den Update-Dienst änderst" }
 
 [areas.releases]
 families = ["REL", "CI"]
 title = { en = "Releases and CI", de = "Releases und CI" }
+when = { en = "change CI, write a changelog, tag or release", de = "die CI änderst, einen Changelog schreibst, taggst oder ein Release machst" }
 
 [areas.environments]
 families = ["ENV"]
 title = { en = "Operation and environments", de = "Betrieb und Umgebungen" }
+when = { en = "roll out or migrate live data, change staging, addresses, hosts or backups, use test data, or send mail outside production", de = "etwas ausrollst oder Live-Daten migrierst, Staging, Adressen, Hosts oder Sicherungen änderst, Testdaten verwendest oder außerhalb der Produktion Mails verschickst" }
 
 [areas.user-interfaces]
 families = ["UI"]
 title = { en = "User interfaces", de = "Benutzeroberflächen" }
+when = { en = "build or change an interface or its texts", de = "eine Oberfläche oder ihre Texte baust oder änderst" }
 
 [areas.brand]
 families = ["BRAND"]
 title = { en = "Brand", de = "Marke" }
+when = { en = "use a logo, font, colour or the name of the brand", de = "ein Logo, eine Schrift, eine Farbe oder den Namen der Marke verwendest" }
 
 [areas.open-source]
 families = ["OSS"]
 title = { en = "Open source", de = "Open Source" }
+when = { en = "work on a public repository", de = "an einem öffentlichen Repository arbeitest" }
 
 [areas.data]
 families = ["DATA"]
 title = { en = "Research data", de = "Forschungsdaten" }
+when = { en = "add, change or process a dataset", de = "einen Datensatz hinzufügst, änderst oder verarbeitest" }
 
 [areas.governance]
 families = ["GOV"]
 title = { en = "Governance and roles", de = "Gremien und Ämter" }
+when = { en = "write minutes, name people or roles, or hand over a role", de = "Protokolle schreibst, Personen oder Ämter nennst oder ein Amt übergibst" }
 
 [areas.publishing]
 families = ["PUB"]
 title = { en = "Publishing", de = "Veröffentlichen" }
+when = { en = "prepare a text, photo or third-party material for the public", de = "einen Text, ein Foto oder fremdes Material für die Öffentlichkeit vorbereitest" }

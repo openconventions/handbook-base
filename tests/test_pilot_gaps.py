@@ -482,25 +482,12 @@ class CoreTest(Case):
         self.org.edit("handbook.toml", r"^\[params\]$", f"{settings}\n\n[params]")
         return (self.build() / "agents/handbook.md").read_text()
 
-    def test_one_line_for_every_rule(self):
-        core = (self.build() / "agents/handbook.md").read_text()
-        self.assertIn("## Regeln", core)
-        self.assertIn("eine Zeile für jede Regel", core)
-        self.assertIn("- **AGT-4** (MUST): ", core)
-        self.assertNotIn("#### ", core)
-
-    def test_the_full_form_and_its_rule_field_are_gone(self):
+    def test_the_full_form_is_gone(self):
         self.org.edit("handbook.toml", r"^\[params\]$", '[settings.core]\nform = "full"\nexamples = false\n\n[params]')
         code, data = run_json(self, "check", self.org.profile)
         self.assertEqual(code, 1, data)
         self.assertTrue(any(f["where"] == "handbook.toml" and "form" in f["message"] for f in data["findings"]),
                         data["findings"])
-        self.org.edit("handbook.toml", r'^form = "full"\nexamples = false$', "")
-        self.org.edit("rules/hw/X-HW-1.de.md", r'^status = "active"$', 'status = "active"\ncore = true')
-        code, data = run_json(self, "check", self.org.profile)
-        self.assertEqual(code, 1, data)
-        self.assertTrue(any(f["where"] == "rules/hw/X-HW-1.de.md" and "core" in f["message"]
-                            for f in data["findings"]), data["findings"])
 
     def test_budget(self):
         self.org.edit("handbook.toml", r"^\[params\]$", "[settings.core]\nmax_lines = 10\nmax_words = 100000\n\n[params]")
@@ -579,7 +566,7 @@ class AudienceTest(Case):
         self.org.edit("exceptions.toml", r"^reason = \"Decisions for the website", 'reason = "📌 Decisions for the website')
         self.org.edit("amend/DEP-1.de.md", r"^Example Co fasst", "📦 Example Co fasst")
         self.org.write("amend/DEP-1.fr.md", '+++\nrule = "DEP-1"\n+++\n\n🔄 Example Co regroupe les mises à jour.\n')
-        self.org.write("locales/de.toml", 'all_rules = "➕ Regeln"\n')
+        self.org.write("locales/de.toml", 'core_rules = "➕ Regeln"\n')
         self.org.edit("translations/fr/doc/DOC-7.fr.md", r"^## Rule$", "## Rule\n\n📝 Note.")
         code, out = self.check()
         self.assertEqual(code, 0, out)  # style, so warnings; the files for agents keep working
@@ -603,8 +590,7 @@ class FrictionTest(Case):
                         'reason = "Commit messages follow the language of each team."\n')
         dist = self.build()
         core = (dist / "agents/handbook.md").read_text()
-        self.assertIn("- **GIT-1** (SHOULD, begründete Abweichung für die ganze Organisation): ", core)
-        self.assertIn("- **DOC-7** (SHOULD, begründete Abweichung für `website`): ", core)
+        self.assertIn("- **GIT-1** (begründete Abweichung für die ganze Organisation): ", core)
         for folder in ("agents", "docs"):
             self.assertIn("*Begründete Abweichung für die ganze Organisation: Commit messages follow the language of "
                           "each team.*", (dist / f"{folder}/git.md").read_text())
@@ -661,7 +647,7 @@ class FrictionTest(Case):
             rule = (ROOT / f"catalog/rules/agt/AGT-{4}.{lang}.md").read_text().split("## Why")[0]
             self.assertIn(local, rule)
             self.assertIn(version, " ".join(rule.split()))
-            self.assertIn("revision = 2\n", rule)
+            self.assertIn("revision = 3\n", rule)
 
 
 class InitFrictionTest(unittest.TestCase):

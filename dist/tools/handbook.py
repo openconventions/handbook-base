@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Checks, builds, audits and applies an organisation's handbook (spec/profiles.md, spec/kit.md).
+"""Checks, builds, updates, audits and applies an organisation's handbook (spec/profiles.md, spec/kit.md).
 
     handbook.py init <dir> --name <organisation> --licence <SPDX> --copyright <line> [options]
     handbook.py init-repository <repo-dir> --kind <kinds> --visibility private|public [options]
-    handbook.py check <profile-dir> [--since <previous dist or a file of old IDs>]
-    handbook.py build <profile-dir> [--out <dist>] [--check] [--since <previous dist or a file of old IDs>]
+    handbook.py check <profile-dir> [--since <previous dist or a file of old IDs>] [--verbose]
+    handbook.py build <profile-dir> [--out <dist>] [--check] [--since <previous dist or a file of old IDs>] [--verbose]
+    handbook.py update <profile-dir> [<version of handbook-base>]
     handbook.py audit <profile-dir or release-dir> [<repo-dir> ...] [--report <file.json>]
                       [--markdown <file.md>] [--today YYYY-MM-DD] [--no-checks] [--network] [--strict] [--all]
     handbook.py apply <repo-dir> [--check]

@@ -25,6 +25,10 @@ class Rule:
         return self.meta["revision"]
 
 
+class InRepository(str):
+    """The origin of a target that links to a folder of the repository itself, not to a file of the release."""
+
+
 class Component:
     """A kit component: kit/<id>/component.toml and its files."""
 

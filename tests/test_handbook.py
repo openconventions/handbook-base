@@ -28,7 +28,9 @@ import oc_release  # noqa: E402
 def run(*argv):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        code = handbook.main([str(arg) for arg in argv])
+        argv = [str(arg) for arg in argv]
+        notes = ["--verbose"] if argv and argv[0] in ("check", "build") and "--json" not in argv else []
+        code = handbook.main([*argv, *notes])  # with the notes, which only --verbose prints
     return code, out.getvalue(), err.getvalue()
 
 
@@ -156,7 +158,7 @@ class CheckTest(unittest.TestCase):
                                    .read_text().replace('"X-HW-1"', '"HW-2"'))],
             "pack 'ui' is not one of the adopted packs": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r'^pack = "core"$', 'pack = "ui"')],
-            "AGT-4.de.md: revision 2 differs from revision 3": [lambda o: o.bump(languages=("en",))],
+            "AGT-4.de.md: revision 3 differs from revision 4": [lambda o: o.bump(languages=("en",))],
             "unknown parameter {{lab_dir}}": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar `{{lab_dir}}`.")],
             "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge": [
@@ -245,7 +247,7 @@ class CheckTest(unittest.TestCase):
     def test_outdated_exception_is_a_warning(self):
         code, out, _ = self.check(lambda o: o.bump())
         self.assertEqual(code, 0, out)
-        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 2; review it against revision 3",
+        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 3; review it against revision 4",
                       out)
 
 
@@ -304,13 +306,14 @@ class BuildTest(unittest.TestCase):
             first = path.read_text(encoding="utf-8").split("\n")[0]
             self.assertRegex(first, r"^<!-- Verwaltet vom Handbuch-Build von Example Co .* -->$", path)
 
-    def test_the_core_has_one_line_for_every_rule_by_default(self):
+    def test_the_core_has_the_core_rules_and_says_when_to_read_the_rest(self):
         core = self.read("agents/handbook.md")
         self.assertIn("- **AGT-4** (MUST): ", core)
         self.assertNotIn("### AGT-4", core)
         self.assertNotIn("#### Regel", core)
-        self.assertIn("- **REPO-3** (SHOULD): Öffentlich", core)
-        self.assertIn("`external/handbook/agents/security.md`", core)
+        self.assertIn("- **WORK-2**: Fakten", core)  # only a level other than SHOULD is marked
+        self.assertNotIn("**REPO-3**", core)
+        self.assertRegex(core, r"\n- Bevor du .*: `external/handbook/agents/repositories.md` \(REPO\)\n")
 
     def test_agents_files_leave_out_why_and_docs_keep_it(self):
         self.assertNotIn("### Warum", self.read("agents/security.md"))
@@ -330,8 +333,6 @@ class BuildTest(unittest.TestCase):
         self.assertIn(text, self.read("agents/dependencies.md"))
         self.assertIn(text, self.read("docs/dependencies.md"))
         self.assertIn("in einem Pull Request zusammen.\n\n### Beispiel", self.read("agents/dependencies.md"))
-        self.assertIn(" *(Ergänzung von Example Co: siehe `external/handbook/agents/dependencies.md`)*\n",
-                      self.read("agents/handbook.md"))
 
     def test_own_rule_goes_to_its_area_in_the_handbook_language(self):
         hardware = self.read("agents/hardware.md")
@@ -352,7 +353,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(rules["DEP-1"]["amendments"], [{
             "language": "de",
             "text": "Example Co fasst die Updates des Content-Management-Systems in einem Pull Request zusammen."}])
-        self.assertFalse({"core", "extensible"} & set(rules["DEP-1"]))
+        self.assertEqual((rules["AGT-4"]["core"], rules["DEP-1"]["core"], rules["DEP-4"]["core"]), (True, False, True))
         self.assertEqual(list(rules)[:3], ["PRE-1", "AGT-1", "AGT-2"])
 
     def test_deviations_file(self):
@@ -389,7 +390,7 @@ class BuildTest(unittest.TestCase):
         org.bump()
         code, _, err, dist = self.build(org)
         self.assertEqual(code, 0, err)
-        self.assertIn("**Gegeben für Revision 2; gegen Revision 3 prüfen, gilt weiter.**",
+        self.assertIn("**Gegeben für Revision 3; gegen Revision 4 prüfen, gilt weiter.**",
                       (dist / "docs/deviations.md").read_text())
 
     def test_build_is_deterministic_and_check_compares(self):
@@ -568,8 +569,8 @@ class AuditTest(unittest.TestCase):
         self.pin()
         code, _, data, findings = self.audit("deploy-bot", today="2026-02-15")
         self.assertEqual(code, 0, findings)  # a new revision asks for a review; the exception still counts
-        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 2 of AGT-4; "
-                           "review it against revision 3, it still counts")
+        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 3 of AGT-4; "
+                           "review it against revision 4, it still counts")
         self.assertEqual(len([f for f in findings if "review it against" in f[2]]), 1)  # not also from check
         self.assertEqual(data["exceptions"][0]["status"], "valid")
         self.assertEqual(data["repositories"][0]["exceptions"], ["AGT-4"])
@@ -1881,7 +1882,7 @@ class ReleaseToolsTest(unittest.TestCase):
         self.assertEqual(code, 0, data)
         self.assertEqual([f for f in data["findings"] if f["level"] != "note"], [])
         self.assertIn("# Konformitätsbericht: Example Co", markdown.read_text())
-        self.assertIn("| AGT-4 | 2 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
+        self.assertIn("| AGT-4 | 3 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: AGT-4", markdown.read_text())
         code, data = self.tool("audit", "external/handbook", ".", "--today", "2027-03-01")
         self.assertEqual(code, 1)

@@ -38,6 +38,45 @@ def vendored_handbook_dir(repo, declaration):
     return found[0] if len(found) == 1 else DEFAULT_HANDBOOK_DIR
 
 
+GATE_SCRIPT = "check-script"  # the scaffold of scripts/check
+
+
+def own_gate(declaration, path):
+    """Whether the repository names a check gate of its own that does not run the scaffold's script."""
+    command = declaration.get("params", {}).get("check_command")
+    return isinstance(command, str) and str(path) not in command
+
+
+def link_folder(repo, path, folder, base, check, cid, report):
+    """Links path to a folder of the repository itself, such as .claude/skills to .agents/skills/, when the
+    folder exists; whatever lies at path already belongs to the repository and stays."""
+    note, problem, done = report
+    if folder is None or folder == path or not (repo / folder).is_dir():
+        note("skipped", path, f" (no folder {folder} to link to)" if folder != path else " (it is that folder)")
+        return
+    unsafe = target_problem(repo, path, base)
+    if unsafe or not (repo / folder).resolve().is_relative_to(repo):
+        problem(path, unsafe or f"{folder} leads out of the repository", f"Add {cid} to kit.deselect in "
+                f"{REPOSITORY_FILE}, or make {folder} a folder of the repository.")
+        return
+    dest, link = repo / path, os.path.relpath(repo / folder, (repo / path).parent.resolve())
+    state = link_state(dest, repo / folder)
+    if state == "missing" and check:
+        problem(path, f"missing -> {link}", "Run handbook.py apply without --check.")
+    elif state == "missing":
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.symlink_to(link)
+        except OSError as error:
+            problem(path, f"cannot be written: {error.strerror or error}", "Make the folder writable for the tool "
+                    "and run handbook.py apply again.")
+            return
+        done["linked"] += 1
+        note("linked", path, f" -> {link}")
+    else:
+        note("ok" if state == "ok" else "kept", path, f" -> {link}" if state == "ok" else " (the repository's own)")
+
+
 def apply(repo, check, out):
     """Links reference components and copies scaffold components into a repository.
 
@@ -113,13 +152,21 @@ def apply(repo, check, out):
         events.note(path, f"{label}{text}")
 
     write_hint = "Make the folder writable for the tool and run handbook.py apply again."
-    for component in kit["components"]:
+    # Links to a folder of the repository come last, since the other targets may create it.
+    for component in sorted(kit["components"], key=lambda c: any("link" in target for target in c["targets"])):
         cid = component["id"]
         if cid in deselected or not applies(component["applies_to"], declaration):
             note("skipped", cid, f" ({'deselected' if cid in deselected else 'does not apply'})")
             continue
         for target in component["targets"]:
-            path, vendored = safe_path(target["path"]), release / target["source"]
+            path = safe_path(target["path"])
+            if cid == GATE_SCRIPT and own_gate(declaration, path):
+                note("skipped", path, f" (scaffold of {cid}; check_command in {REPOSITORY_FILE} names another gate)")
+                continue
+            if "link" in target:
+                link_folder(repo, path, safe_path(target["link"]), base, check, cid, (note, problem, done))
+                continue
+            vendored = release / target["source"]
             unsafe = target_problem(repo, path, base)
             if unsafe or safe_path(target["source"]) is None or not vendored.is_file():
                 problem(target["path"], unsafe or f"its source {target['source']} is not part of the release",

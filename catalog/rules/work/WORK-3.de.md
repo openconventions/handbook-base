@@ -1,6 +1,6 @@
 +++
 id = "WORK-3"
-revision = 1
+revision = 2
 title = "Prüfen mit Augenmaß"
 short = "Das Ergebnis jedes Laufs wird geprüft, unabhängig, wo ein Fehler Daten, Zugänge oder den Betrieb kostet."
 +++
@@ -11,8 +11,9 @@ short = "Das Ergebnis jedes Laufs wird geprüft, unabhängig, wo ein Fehler Date
 - Am Ende jedes Laufs wird die Änderung durchgesehen, mit einem Review-Werkzeug oder durch Lesen.
 - Änderungen an Sicherheit, Rechten, Personendaten oder gespeicherten Daten und ihren Migrationen,
   an Auslieferung, Sicherungen oder Wiederherstellung bekommen eine unabhängige Prüfung durch einen
-  KI-Agenten oder Menschen, der sie nicht geschrieben hat, bevor sie übernommen werden. Ein lokaler
-  Build belegt weder das Verhalten in der Produktion noch die Wiederherstellung.
+  KI-Agenten oder Menschen, der sie nicht geschrieben hat, bevor sie übernommen werden.
+  Routine-Updates, die der Update-Dienst mergt, deckt das Prüftor ab. Ein lokaler Build belegt weder
+  das Verhalten in der Produktion noch die Wiederherstellung.
 - Eine weitere Prüfrunde gibt es nur, wenn die vorige echte Fehler fand.
 - Unteragenten nur für wirklich unabhängige Arbeit oder eine unabhängige Prüfung, nicht für jeden
   Schritt.

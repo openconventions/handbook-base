@@ -1,8 +1,8 @@
 +++
 id = "CODE-8"
-revision = 2
+revision = 3
 title = "Geteilte Bausteine kommen als vendorte Releases"
-short = "Geteilte Bausteine kommen als versionierte Releases ins Repository, committet und gegen ihr Manifest geprüft."
+short = "Geteilte Bausteine kommen als versionierte Releases, committet, gegen ihr Manifest geprüft, nie vor Ort bearbeitet."
 +++
 
 ## Rule
@@ -17,8 +17,11 @@ darf diese mit dem Manifest vendoren, wenn die Angabe seiner Herkunft die Auswah
 
 Bearbeite die Kopie nie von Hand; eine Änderung gehört ins Quell-Repository und kommt mit dessen
 nächstem Release. Code, Builds und Auslieferungen lesen die geteilten Dateien aus dem Repository
-selbst: Nichts lädt sie beim Build aus einem Nachbarordner, einer privaten Quelle oder dem Netz.
-Ein öffentliches Repository vendort nur, was öffentlich sein darf.
+selbst: Nichts lädt sie beim Build aus einem Nachbarordner, einer privaten Quelle oder dem Netz. Was
+unter einer festen Adresse liegen muss, etwa ein Icon, das eine Seite ausliefert, kopiert der Build
+in seine Ausgabe; eine aus einem Release abgeleitete Datei darf committet sein, wenn die Prüfungen
+belegen, dass sie dazu passt (CODE-6). Ein öffentliches Repository vendort nur, was öffentlich sein
+darf, also nie ein privates Handbuch.
 
 ## Why
 

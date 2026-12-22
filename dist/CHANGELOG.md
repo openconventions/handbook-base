@@ -6,6 +6,87 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+A short agents' core, texts of the reference setup in the catalogue, and one command for updates
+(decision 0033 of the project handbook).
+
+### Migration
+
+- Update with the tool of this release: `python3 <handbook-base>/dist/tools/handbook.py update .` in
+  the handbook repository. It names the amendments that the rules now say themselves; delete those,
+  and keep the facts of the organisation. No amendment has to go for the update to work. Then raise
+  `VERSION`, build, vendor the handbook's own release and run `apply`.
+- The agents' core now has only the core rules and says when to read which area file. Read the built
+  `agents/handbook.md` once and add a rule that agents of the organisation need in every session with
+  `add` in `[settings.core]`; `rules = "all"` keeps a line for every rule. Lower `max_lines`: with the
+  packs of a software organisation, the core has about 55 lines.
+- The core no longer says that a rule is amended. Give every amendment of a `MUST` rule a `short`:
+  without one, a stricter rule shows only in the area file, and `check` warns. On other rules, `short`
+  shows only where the rule is in the core; `check --verbose` notes the rest.
+- Own rules (`X-…`) below `MUST` leave the core too. `update` names them and the amended `MUST` rules
+  that no longer show; mark an own rule that every session needs with `core = true`.
+- The texts of the pack `reference` are part of the rules for an organisation that adopted it. Where
+  it works another way, its amendment says so. The table of languages with their formatters and
+  linters moved from the example of CODE-3 into this pack; an organisation without the pack that
+  relied on it takes it over into its amendment of CODE-3.
+- Set `manual_runtimes` instead of a rule in every `renovate.json` where Node.js majors move by hand.
+- AGT-4, CODE-3, CODE-8, CODE-10, DOC-5, PUB-3, SEC-4 and WORK-1 to WORK-3 have a new revision; review
+  the exceptions and explanations that name an older one. None of them asks for more of a `MUST` rule.
+- Repositories run `apply` once: it links `.claude/skills`. In `.gitattributes`, add the lines of
+  `spec/common/releases.md` (line endings) and run `git add --renormalize .`.
+- Own `locales/`: `all_rules` is now `core_rules`; `full_text`, `amended_mark` and `amended_mark_for`
+  are gone.
+
+### Added
+
+- The rule field `core` and `[settings.core]` with `rules`, `add` and `remove`: the agents' core has
+  a line for every `MUST` rule and every core rule, at most 30 with the packs of a software
+  organisation, and first says before which work agents read each area file (`when` in
+  `catalog.toml`, for own areas in `[areas]`). A line marks only `MUST`, and no longer repeats that
+  a rule is amended.
+- Texts of packs, `catalog/packs/<pack>/<ID>.<lang>.md`: what a pack adds to a rule, shown below the
+  rule before the organisation's amendment. The pack `reference` says for 17 rules how the setup
+  with Nix, vendir, Renovate, GitHub and Claude Code follows them (AGT-3, AGT-5, AGT-8, CI-2, CODE-3,
+  CODE-8, CODE-9, DEP-1, DEP-2, GIT-1 to GIT-3, PUB-3, REL-1, SEC-1 to SEC-3).
+- `handbook.py update <profile> [<version>]` moves a handbook to another release of handbook-base, with
+  `vendir sync` for that release alone, `check` and `build`, and says what changed; it never commits
+  and puts the vendored files back when it is aborted.
+- `check` warns about an amendment of a `MUST` rule that has a text but no `short`.
+- The kit component `claude-skills`: `apply` links `.claude/skills` to the skills folder (AGT-5). A
+  target may name a folder of the repository with `link`.
+- The audit reports a vendored release whose version is not the one of its tag in `vendir.yml` as an
+  error: an update service that cannot read one source changes only the tag, and the old release still
+  matches its own manifest. Run `vendir sync`.
+
+### Changed
+
+- AGT-4 revision 3 says what already held: a repository only tightens the level without an exception,
+  and an update service is no agent.
+- WORK-1 revision 2 (a planning procedure of the repository takes the place of the plan in the chat),
+  WORK-2 revision 2 (legal texts and prices are decisions to ask about), WORK-3 revision 2 (the gate
+  covers routine updates of the update service).
+- SEC-4 revision 3: unless the operator instructs otherwise, an agent diagnoses a live system with
+  output without content, and it stops when personal data shows up.
+- CODE-3 revision 2 (an own message names the way to fix the cause; the table of languages moved to
+  the pack `reference`), CODE-8 revision 3 (files at a fixed address, derived files, never a private
+  handbook in a public repository), CODE-10 revision 2 (records kept by law), DOC-5 revision 3
+  (intended, observed and planned stay apart), PUB-3 revision 3 (unclear rights wait).
+- `check` and `build` print the number of notes; `--verbose` prints them.
+- `apply` copies no `scripts/check` where the repository's `check_command` names another gate.
+- `external-releases` warns about a release whose manifest has no list `executable`, as before the
+  release contract, instead of failing; every hash is still checked.
+- The kit's flake has `jsonschema` and `reuse`, which `handbook.py` and the licence check need.
+
+### Fixed
+
+- The kit's flake sets `core.hooksPath` only when the repository has none, since every worktree shares
+  it; an existing repository copies the new `shellHook`.
+- No warning about another owner for a release named with an npm scope, such as `@example-co/brand`.
+- `check --since <old IDs>` no longer calls a later release the first one on the bases.
+- `init` and `init-repository` write a `.gitattributes` that keeps the bytes of releases and licence
+  texts (common 0.3.0).
+
 ## [0.4.0] - 2026-12-21
 
 Less ceremony: MUST rules and errors only where something breaks or harm follows; SHOULD rules are
@@ -210,7 +291,8 @@ Safer Claude Code settings and a sturdier `update-gate` check in the kit.
 - The skill `adopt-open-conventions`, which lets an agent adopt the bases, move an existing
   handbook onto them, update a vendored release and check the result.
 
-[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/openconventions/handbook-base/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/openconventions/handbook-base/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/openconventions/handbook-base/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/openconventions/handbook-base/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/openconventions/handbook-base/compare/v0.1.0...v0.2.0

@@ -63,7 +63,7 @@ def link_state(dest, vendored):
     if dest.is_symlink():
         if os.path.isabs(os.readlink(dest)) or os.path.realpath(dest) != os.path.realpath(vendored):
             return "other link"
-        return "ok" if vendored.is_file() else "broken"
+        return "ok" if vendored.exists() else "broken"
     return "not a link" if dest.exists() else "missing"
 
 
@@ -286,6 +286,8 @@ def foreign_git_owner(url, name):
     a URL that still names an organisation's old name, which a forwarding of the platform resolves
     until someone registers it."""
     path = git_path(url)
+    if name.startswith("@"):  # the scope of an npm package, such as @example-co/brand, is no owner on a Git host
+        return False
     return path is not None and "/" in path and "/" in name and owner(path) != owner(name)
 
 

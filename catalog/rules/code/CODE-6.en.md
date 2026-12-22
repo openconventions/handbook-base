@@ -2,6 +2,7 @@
 id = "CODE-6"
 pack = "software"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
 status = "active"

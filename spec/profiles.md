@@ -32,7 +32,8 @@ licence = "LicenseRef-Example-Co"     # the organisation's own texts; LICENSES/L
 name = "example-co/handbook"         # name of the built release; its version is in VERSION
 
 [settings.core]
-max_lines = 150                      # optional budget that check enforces; also max_words
+add = ["CI-1"]                       # further rules in the agents' core; remove leaves marked ones out
+max_lines = 80                       # optional budget that check reports; also max_words
 
 [settings.docs]
 emoji_style = "guided"               # emojis of the legend on the pages for people only
@@ -51,7 +52,7 @@ private_dir = "../_private/<repo>/"
 git_autonomy = "local"
 
 [areas]
-X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte" } }
+X-HW = { key = "hardware", title = { en = "Hardware", de = "Geräte" }, when = { de = "ein Gerät ausgibst" } }
 security = { title = { de = "Sicherheit" } }   # an own title of a catalogue area
 ```
 
@@ -94,9 +95,10 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   in later versions once the organisation updates. Not following one is a deviation, which a `MUST`
   rule allows only with an exception ([deviations](deviations.md)).
 - The packs of the catalogue and their families are listed in
-  [`catalog/catalog.toml`](../catalog/catalog.toml). The pack `reference` has no rules: it holds
-  the [kit components](kit.md#catalogue-components) of the reference kit, which an
-  organisation adopts on purpose (decision 0029 of the project).
+  [`catalog/catalog.toml`](../catalog/catalog.toml). The pack `reference` has no rules of its own: it
+  holds the [kit components](kit.md#catalogue-components) of the reference setup and says in
+  [texts of its own](rules.md#texts-of-packs) how that setup follows the rules. An organisation
+  adopts it on purpose (decisions 0029 and 0033 of the project).
 
 ## Own rules
 
@@ -119,6 +121,9 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   it, or with an entry under its key, such as `security = { title = { de = "Sicherheit" } }`.
   The organisation's title comes before the catalogue's in each language; an entry for an area
   without rules is not used, and `check` warns about it.
+- `when`, one per language, says before which work agents read the file of the area: it ends the
+  sentence "Before you …" (in German "Bevor du …") in the agents' core. Without it, the core names
+  the title of an own area; an area of the catalogue keeps the catalogue's text.
 
 ## Own pages
 
@@ -172,7 +177,7 @@ Our preset also groups the updates of the content management system in one pull 
 | `rule` | yes | The ID of the catalogue rule, the same as in the file name. |
 | `applies_to` | no | The repository kinds and visibility the text applies to, within those where the rule applies; without it, the text applies wherever the rule does. |
 | `widen` | no | A wider `applies_to` of the rule for the whole organisation, such as a rule for code that the organisation applies to infrastructure as well. |
-| `short` | no | The addition in one line that is true on its own, at best at most 120 characters; the agents' core shows it after the rule's short text, so a stricter `MUST` rule is visible there too. |
+| `short` | no | The addition in one line that is true on its own, at best at most 120 characters; the agents' core shows it after the rule's short text, so a stricter `MUST` rule is visible there too. It does not bring a rule into the core. |
 
 - Only the canonical file carries `applies_to` and `widen`; a file in another language translates
   the text and `short` and carries only `rule` besides. A file without text needs `short` or
@@ -185,14 +190,16 @@ Our preset also groups the updates of the content management system in one pull 
   `MUST` rule needs an [exception](deviations.md#exceptions).
 - An own rule (`X-…`) has no amendment: the organisation changes its text in the rule itself, and an
   amendment of it is an error.
-- The build appends the text below the "Rule" section of the rule in `agents/` and `docs/`, marked
-  as the organisation's addition (label `amendment`) and, with `applies_to`, naming the kinds and
-  visibility it is for (`amendment_for`, "for repositories of kind infra"). The one-line entry of
-  the rule in the agents' core adds the amendment's `short` (`amendment_short`) after the rule's
-  short text and says that the rule is amended and where to read it (`amended_mark`,
-  `amended_mark_for`), and `rules.json` lists the
-  text with its `short`, language and `applies_to` under `amendments`. An amendment is not a
-  deviation and is not listed in `docs/deviations.md`.
+- The build appends the text below the "Rule" section of the rule in `agents/` and `docs/`, after
+  the [texts of the packs](rules.md#texts-of-packs), marked as the organisation's addition (label
+  `amendment`) and, with `applies_to`, naming the kinds and visibility it is for (`amendment_for`,
+  "for repositories of kind infra"). Where the rule is in the agents' core, its line there adds the
+  amendment's `short` (`amendment_short`, `amendment_short_for`); without `short`, the line stays as
+  it is, because the core says that the additions are in the area files. `check` warns about an
+  amendment of a `MUST` rule with a text but no `short`, because the core would not show the
+  stricter rule, and notes a `short` of a rule outside the core. `rules.json` lists the text with
+  its `short`, language and `applies_to` under `amendments`. An amendment is not a deviation and is
+  not listed in `docs/deviations.md`.
 
 ## Build output
 
@@ -200,7 +207,7 @@ The build MUST produce a release whose `dist/` contains at least:
 
 | Path | Content |
 | --- | --- |
-| `agents/handbook.md` | The agents' core: one line for every rule, by area. |
+| `agents/handbook.md` | The agents' core: when to read which area file, and one line for every core rule. |
 | `agents/<area>.md` | Full rule texts per area, without the "Why" sections. |
 | `docs/<area>.md` | Full rule texts with reasons, for people. |
 | `docs/handbook.md` | The overview for people: the areas with their number of rules, the deviations, the own pages and, with `emoji_style = "guided"`, the legend of the emojis. |
@@ -220,12 +227,15 @@ same in every organisation. Only areas with at least one rule get files.
 Files for agents (`agents/`) and pages for people (`docs/`) come from one text; the profile says
 where they differ:
 
-- **The agents' core** (`[settings.core]`) has one line for every rule, and agents read an area
-  file when their work touches it. The core and the repository's `AGENTS.md` load in every
-  session, so together they stay short: agents follow short files more reliably, and what must hold
-  without exception is secured by a technical block, not by more text. Each area of one-line
-  entries starts with a heading that names the area file. `max_lines` and `max_words` are an
-  optional budget: `check` and `build` warn about a core that exceeds it and note its size.
+- **The agents' core** (`[settings.core]`) and the repository's `AGENTS.md` load in every session, so
+  together they stay short: agents follow short files more reliably, and what must hold without
+  exception is secured by a technical block, not by more text. The core first says, one line for each
+  area, before which work agents read the area's file, because a rule outside the core is followed
+  only by an agent that read it there. Then it has one line for every `MUST` rule and every
+  [core rule](rules.md#core-rules). `add` and `remove` in `[settings.core]` change the choice, except
+  that a `MUST` rule stays; `rules = "all"` gives every rule its line. A line marks the level only
+  where it is not `SHOULD`. `max_lines` and `max_words` are an optional budget: `check` and `build`
+  warn about a core that exceeds it and note its size.
 - **Links** stay as written in both audiences.
 - **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
   legend `emoji` into the title and every second-level heading of the pages it generates in
@@ -256,13 +266,12 @@ The build:
 
 - takes the rules of the adopted packs whose status is `active` or `deprecated`, and the own
   rules;
-- writes the agents' core like the area files for agents: rule texts without "Why". Its one-line
-  entries point to the area files by their path in the repository, below `handbook_dir`, because
-  repositories link or copy the core to another place;
+- writes the area files for agents without "Why", and the agents' core, which names the area files by
+  their path in the repository, below `handbook_dir`, because repositories link or copy the core to
+  another place;
 - marks every rule that the organisation explains in `exceptions.toml`: the full text says for
   which scope and why, a one-line entry in the core says "explained for" its scope;
-- appends every [amendment](#amendments) to its rule and marks the rule's one-line entry in the
-  core;
+- appends the texts of the adopted packs and every [amendment](#amendments) to their rules;
 - uses the profile's language for rules and labels (`locales/<lang>.toml`, the organisation's
   before the catalogue's), falls back to the language's primary subtag and then to English for
   each missing translation, and reports every fallback;
@@ -366,7 +375,9 @@ specification, and `build` runs the same checks first, stops on an error and wri
 [build output](#build-output). A build compared with the previous release reports as an error a
 rule ID, area or kit component that is gone without a major version (in `0.x`, a minor version),
 unless the rule was retired, which breaks nothing, and warns about a major version whose changelog
-section has no `### Migration`. `audit` reports as
+section has no `### Migration`. A tool MAY move the handbook to another release of the catalogue; it
+then says what changed for this handbook, and leaves the version, the changelog and the commit to
+people. `audit` reports as
 [deviations](deviations.md#audit-and-conformance-report) says, and `apply` delivers the
 [kit](kit.md#in-the-build-and-in-repositories) into a repository.
 

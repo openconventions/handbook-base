@@ -1,0 +1,10 @@
+# The texts of packs start without a title (MD041), because the build puts them below a rule's Rule
+# section. Otherwise the settings of the repository's .markdownlint-cli2.yaml.
+MD013:
+  line_length: 100
+  tables: false
+  code_blocks: false
+MD024:
+  siblings_only: true
+MD033: false
+MD041: false

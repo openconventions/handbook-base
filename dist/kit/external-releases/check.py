@@ -145,6 +145,9 @@ def findings(repo, options):
             found.append({"level": "error", "where": f"{folder}/", "rule": RULE, "message": problem,
                           "hint": f"Vendor the release again (vendir sync) and never edit {folder}/ by hand; "
                                   "a change goes to the repository that makes the release."})
+        found += [{"level": "warning", "where": f"{folder}/", "rule": RULE, "message": text,
+                   "hint": "Its hashes were checked; a newer release of that repository lists its executable files."}
+                  for text in oc_release.advice(repo / folder)]
     return found
 
 

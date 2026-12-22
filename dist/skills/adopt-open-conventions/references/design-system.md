@@ -100,4 +100,7 @@ the design system:
 3. Write the name map and build with `--since names.json`; a name that moves into the product, such
    as a status colour with its icon, maps to `null`, with its reason in the section `### Migration`.
 4. Move products one at a time, with a drift test while they still keep copies
-   (`external/design-system-base/spec/products.md`, "A drift test").
+   (`external/design-system-base/spec/products.md`, "A drift test"). A product that switches its
+   theme with a class, such as `.dark`, must set `data-theme` in the same place, or it shows the
+   tokens of the system setting whenever the chosen theme differs from it; add a small test that
+   switches the theme and expects both.

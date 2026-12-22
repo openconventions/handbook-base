@@ -45,7 +45,7 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | `delivery` | yes, except for a check | `reference`, `scaffold` or `fetched`, see below; a check is always `reference`. |
 | `replaces` | no | Own components only: the catalogue component this one takes the place of. |
 | `options` | no | Parameters of the component, declared like [rule parameters](rules.md#parameters). |
-| `targets` | yes, except for a check | Files to deliver: `source`, a file of the component, or `release`, a file the build writes for the rules (such as `agents/handbook.md`); and `path`, relative to the repository. With delivery `fetched`, a target names only its `source`. |
+| `targets` | yes, except for a check | Files to deliver: `source`, a file of the component, or `release`, a file the build writes for the rules (such as `agents/handbook.md`); and `path`, relative to the repository. With delivery `reference`, `link` may take their place: a folder of the repository itself that `path` links to, such as its skills folder. With delivery `fetched`, a target names only its `source`. |
 | `run` | for a check | The file of the component that the audit runs for each repository. |
 | `templated` | no | Sources whose `{{parameters}}` the build fills in. Other files are copied byte for byte. |
 | `executable` | no | Sources that are executable, such as hooks and scripts. |
@@ -252,7 +252,10 @@ tools ([own files](../docs/reference-tool.md#apply)). It never overwrites a file
 judges every path on its resolved form: nothing is written through a folder link that leads out of
 the repository, into `.git/` or into the vendored handbook, whatever the spelling or case of the
 path. A path that already exists is kept and, for a `reference` component, reported as a problem,
-and a path that cannot be written is reported and the other targets are still handled. `apply` never
+and a path that cannot be written is reported and the other targets are still handled. A target with
+`link` is created last and only when the folder it names exists; whatever is at its path already
+belongs to the repository and stays, without a problem. `apply` leaves out the scaffold of
+`check-script` in a repository whose `check_command` names another gate. `apply` never
 removes anything, also no licence text ([licences][common-releases-licences]). The handbook
 repository applies the kit to itself like every other repository, once it has vendored its own
 release: first `build`, then vendor, then `apply` ([consuming
@@ -300,8 +303,9 @@ The pack `reference`:
 | --- | --- | --- | --- | --- |
 | [`check-script`](../kit/check-script/) | script `scripts/check`: verifies the vendored releases, a release that `vendir.yml` takes in part as that part, and fails until the real gate is added | scaffold | CC0-1.0 | `CODE-1`, `CODE-8` |
 | [`check-workflow`](../kit/check-workflow/) | workflow for GitHub Actions: the whole gate as one step in the Nix dev shell; option `check_on` for its triggers | scaffold, every kind | CC0-1.0 | `CI-1` to `CI-3` |
+| [`claude-skills`](../kit/claude-skills/) | config: the link `.claude/skills` to `{{skills_dir}}`, so that Claude Code finds the same skills as other agents | reference, a link inside the repository | the release's | `AGT-5` |
 | [`git-hooks`](../kit/git-hooks/) | hooks `commit-msg` (Conventional Commits, own types from `git config handbook.commitTypes`) and `pre-commit` (no commits on `main` with `git config handbook.protectMain true`) | reference, to `.githooks/` | CC0-1.0 | `GIT-1`, `GIT-2` |
-| [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir and Python with PyYAML (the requirement of `update-gate`) and sets `core.hooksPath` to `.githooks` | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
+| [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir, REUSE and Python with `jsonschema` (for `handbook.py`) and PyYAML (the requirement of `update-gate`), and sets `core.hooksPath` to `.githooks` unless the repository has another one, which every worktree shares | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
 | [`envrc`](../kit/envrc/) | config for direnv: `use flake` | scaffold | CC0-1.0 | `CODE-9` |
 | [`gitignore`](../kit/gitignore/) | config: `.env` files except the templates, editor files, Nix results, agents' worktrees | scaffold | CC0-1.0 | `SEC-1`, `AGT-8` |
 | [`renovate-preset`](../kit/renovate-preset/) | config: the Renovate preset of the handbook release, filled with `update_schedule`, `min_release_days` and its options `update_timezone`, `rebase_when` (`auto`, `conflicted`, `behind-base-branch`, `never`) and `manual_runtimes` (package names whose majors the service does not propose) | fetched, from `kit/renovate-preset/default.json` | CC0-1.0 | `DEP-1`, `DEP-2`, `GIT-3` |

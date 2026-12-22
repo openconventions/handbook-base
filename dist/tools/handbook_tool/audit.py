@@ -13,6 +13,7 @@ import oc_release
 from .base import REPOSITORY_FILE, STANDARD, Findings
 from .files import applies
 from .labels import advice, say
+from .model import InRepository
 from .profile import ReleaseHandbook
 from .repository import (
     NameSource, foreign_git_owner, git_redirect, handbook_folder_problem, licence_ids, link_as_text, link_state,
@@ -270,6 +271,7 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
     run_checks(hb, checks, repo, name, declaration, result, silenced, set(outside), explained)
     audit_vendir_owners(hb, repo, name, network=checks[2])
     base = hb.handbook_dir()
+    audit_vendir_refs(hb, repo, name, base)
     if declaration and declaration.get("handbook_dir", base) != base:  # optional: the handbook's by default
         declared = declaration["handbook_dir"]
         say(f, advice(hb), f"{name}/{REPOSITORY_FILE}", "handbook_dir", declared=declared, base=base,
@@ -314,6 +316,16 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
             say(f, "error", f"{name}/{base}", "release_differs", paths=", ".join(differing[:5])
                 + (", …" if len(differing) > 5 else ""), folder=f"{name}/{base}", version=hb.release["version"])
     return result
+
+
+def audit_vendir_refs(hb, repo, name, base):
+    """Reports a vendored release whose version is not the one of its tag in vendir.yml: an update that
+    changed only the tag, without vendir sync, leaves an older release that matches its own manifest."""
+    for release in vendored_releases(repo, base):
+        folder = release.relative_to(repo).as_posix()
+        problem = None if release.is_symlink() else oc_release.vendir_ref_problem(repo / "vendir.yml", release)
+        if problem:
+            say(hb.findings, "error", f"{name}/{folder}/", "release_stale", problem=problem, folder=f"{name}/{folder}")
 
 
 def audit_vendir_owners(hb, repo, name, network=False):
@@ -427,6 +439,12 @@ def audit_kit(hb, repo, name, declaration, base, result):
             continue
         for source, path in hb.targets(component):
             problem = target_problem(repo, path, base)
+            if isinstance(source, InRepository):  # apply creates it; a folder of the repository's own is fine
+                if not problem and source != path and (repo / source).is_dir() and link_state(
+                        repo / path, repo / source) == "missing":
+                    say(f, "warning", f"{name}/{path}", "link_missing", component=component.id, repository=name,
+                        path=f"{name}/{path}", target=source)
+                continue
             values = {"component": component.id, "repository": name, "path": f"{name}/{path}",
                       "target": f"{base}{source}"}
             if path is None or problem:

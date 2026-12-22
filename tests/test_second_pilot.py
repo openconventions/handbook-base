@@ -210,13 +210,13 @@ class CheckRequirementsNetworkAndLevelTest(Case):
 
 
 class CompactCoreTest(unittest.TestCase):
-    def test_a_short_core_of_sixty_rules_fits_in_about_120_lines(self):
+    def test_a_core_with_every_one_of_sixty_rules_fits_in_120_lines(self):
         org = Org()
         self.addCleanup(org.cleanup)
         families = [f"X-F{chr(65 + i)}" for i in range(6)]  # 12 areas with the catalogue's
         areas = "\n".join(f'{family} = "area-{family[-1].lower()}"' for family in families)
         org.edit("handbook.toml", r"^X-HW = .*$", f'X-HW = {{ key = "hardware", title = {{ de = "Geräte" }} }}\n{areas}')
-        org.append("handbook.toml", '\n[settings.core]\nmax_lines = 120\n')
+        org.append("handbook.toml", '\n[settings.core]\nrules = "all"\nmax_lines = 120\n')
         for index in range(10):  # with the 50 rules of the fixture's packs, 60 rules
             family = families[index % 6]
             rule = f"{family}-{index // 6 + 1}"
@@ -230,8 +230,7 @@ class CompactCoreTest(unittest.TestCase):
         core = (dist / "agents/handbook.md").read_text()
         self.assertEqual(len(json.loads((dist / "rules.json").read_text())["rules"]), 60)
         self.assertLessEqual(core.count("\n"), 120)
-        self.assertIn("### Sicherheit und Daten (Volltext: `external/handbook/agents/security.md`)\n\n- **SEC-1**",
-                      core)
+        self.assertEqual(sum(line.startswith("- **") for line in core.splitlines()), 60)
 
 
 class EmojiTest(unittest.TestCase):

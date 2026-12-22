@@ -1,6 +1,6 @@
 +++
 id = "PUB-3"
-revision = 2
+revision = 3
 title = "Rechtliche Angaben und Rechte am Material stimmen"
 short = "Rechtliche Angaben sind vorhanden und aktuell, wo das Gesetz sie verlangt; fremdes Material trägt Lizenz und Nennung."
 +++
@@ -14,9 +14,11 @@ wahrnehmen, und jede weitere Angabe, die das Gesetz dort verlangt. Prüf sie, so
 ändert, etwa ein neuer Dienst, ein neues Werkzeug, das Daten verarbeitet, oder ein neuer Kontakt,
 und zu einem festen Termin, den die Organisation bestimmt.
 
-Veröffentliche Material von Dritten, etwa Bilder, Schriften, Musik, Texte, Karten oder Code, nur
-mit einer Lizenz oder Erlaubnis, die diese Nutzung zulässt, und mit der Nennung, die sie verlangt.
-Halte Quelle und Lizenz jedes Stücks daneben fest, damit jeder sie später prüfen kann.
+Veröffentliche Material von Dritten, etwa Bilder, Schriften, Musik, Texte, Karten oder Code, nur mit
+einer Lizenz oder Erlaubnis, die diese Nutzung zulässt, und mit der Nennung, die sie verlangt. Halte
+Quelle und Lizenz jedes Stücks daneben fest, damit jeder sie später prüfen kann. Material, dessen
+Herkunft oder Rechte unklar sind, wartet, bis das geklärt ist; ein KI-Agent legt die Frage dem
+Operator vor.
 
 Für einen Kanal, den die Organisation im Auftrag eines Kunden baut oder betreibt, ist der Kunde für
 seine rechtlichen Angaben verantwortlich und liefert sein Material mit den Rechten daran; die

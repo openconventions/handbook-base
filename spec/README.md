@@ -24,8 +24,8 @@ capitals, as shown here.
   warning or a note.
 - **Rules with reasons.** Every rule has a stable ID, a level, a revision and a reason, and may
   have an example ([rules](rules.md)).
-- **Two audiences.** Agents read one line per rule in the agents' core; people read the full text
-  ([profiles](profiles.md#two-audiences)).
+- **Two audiences.** Agents load a short core and read an area file before work it covers; people
+  read the full text with its reasons ([profiles](profiles.md#two-audiences)).
 - **Adopted, not inherited.** An organisation adopts and vendors a release of the catalogue, then
   selects, sets and adds in its own profile; no handbook inherits from another (decision 0030 of
   the project).
@@ -83,7 +83,7 @@ Everything has a default; an organisation adds a place only when it needs it.
 | Own titles of catalogue areas, and pages that are no rule | `[areas]`, `pages/<key>.md` | [own rules](profiles.md#own-rules), [own pages](profiles.md#own-pages) |
 | Own rules, in the handbook's language, and areas | `rules/<family>/X-<FAMILY>-<n>.<lang>.md`, `[areas]` | [own rules](profiles.md#own-rules) |
 | The organisation's details on a catalogue rule, or a wider scope of it | `amend/<ID>.<lang>.md` | [amendments](profiles.md#amendments) |
-| How the agents' core and the pages for people look (budget of the core, emojis) | `[settings]` in `handbook.toml` | [two audiences](profiles.md#two-audiences) |
+| How the agents' core and the pages for people look (rules and budget of the core, emojis) | `[settings]` in `handbook.toml` | [two audiences](profiles.md#two-audiences) |
 | Retired own IDs | `[[retired]]` in `handbook.toml` | [profile file](profiles.md#profile-file) |
 | Own labels, languages and translations | `locales/`, `translations/` | [own languages](profiles.md#own-languages-and-translations) |
 | Own kit components, replacing a catalogue one, leaving one out, or counting a catalogue check strictly | `kit/x-<id>/`, `[kit]` in `handbook.toml` | [kit](kit.md) |

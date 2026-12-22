@@ -134,9 +134,17 @@ of brand-base ("Supported brand releases" in `external/design-system-base/spec/c
 update brand-base and design-system-base together, and the brand release before the design
 system that reads it.
 
-1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`. Dependabot does
-   not update vendir sources: use Renovate's `vendir` manager, or a scheduled job that checks for
-   new tags and opens the change.
+In a handbook repository, `python3 external/handbook-base/tools/handbook.py update .` starts the update
+of handbook-base: it raises the tag, vendors that release, runs `check` and `build`, and says what
+changed, which rules have a new revision, which amendments repeat what a rule or a text of a pack now
+says, and what the agents' core no longer shows. It commits nothing. Show the operator what it names,
+delete what is said twice, then go on with step 3 and build again, vendor the handbook's own release
+and run `apply`. For the other bases, and without `update`:
+
+1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`; a pull request
+   that changes only the `ref` is not finished, and the audit reports it. Dependabot does not update
+   vendir sources: use Renovate's `vendir` manager, or a scheduled job that checks for new tags and
+   opens the change.
 2. For a parent brand, record the new version in `parent.version` of `identity.json`; `check`
    reports the mismatch. handbook-base needs nothing more: its vendored `VERSION` is the
    catalogue's version.

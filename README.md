@@ -17,7 +17,8 @@ You get:
 
 - **Rules with reasons**: catalogue v0, 73 rules in English and German, each with its reason and
   most with an example, adopted by packs (named groups of rules) and adjusted in your own language.
-- **One short core per repository**: agents read one line per rule in `.agents/handbook.md`.
+- **One short core per repository**: agents load the core rules in `.agents/handbook.md`, which says
+  when to read the file of an area.
 - **A kit**: agent skills, templates, hooks, configuration and checks that help to follow the rules.
 
 The optional reference kit, the pack `reference`, adds a Nix dev shell, Git hooks, a GitHub Actions

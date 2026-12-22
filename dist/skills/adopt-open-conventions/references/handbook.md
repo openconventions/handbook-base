@@ -68,7 +68,13 @@ Only with the operator's answers, running `check . --json` after each change:
   second-level headings. Any catalogue rule can be amended; on a `MUST` rule an amendment only
   adds obligations, and loosening one needs an exception. An own rule is changed in its own file
   ("Amendments" in profiles).
-- How the build writes for agents and for people: `[settings.core]` (a budget of the core in
+- The agents' core, which every session loads, has the `MUST` rules and the catalogue's core rules
+  and says when to read which area file; the other rules are followed only when the agent reads their
+  file. Keep it short: ask the operator which rule agents broke or could not guess before adding one
+  with `add` in `[settings.core]`, and mark an own rule with `core = true` only when it counts for
+  every task. Give an own area its `when` in `[areas]`. An amendment's `short` shows only on a rule
+  that is in the core; an amendment of a `MUST` rule needs one, or the core does not show it.
+- How the build writes for agents and for people: `[settings.core]` (also a budget of the core in
   lines or words) and `[settings.docs]` (the emoji style and its legend, which the overview page
   `docs/handbook.md` shows); see "Two audiences" in profiles. Own titles of catalogue areas go
   into `[areas]` under the area key, and text that is no rule into `pages/<key>.md` ("Own pages"
@@ -95,19 +101,21 @@ Only with the operator's answers, running `check . --json` after each change:
 
 Kit components of the kind `skill` are linked into `params.skills_dir`, by default
 `.agents/skills/`. Agents that read another folder, such as Claude Code with `.claude/skills/`,
-find them when the repository links that folder to it (`ln -s ../.agents/skills
-.claude/skills`), or when the organisation sets `skills_dir = ".claude/skills/"` for all
-repositories. Commit the link; on Windows it needs symbolic links (below).
+find them when the repository links that folder to it, which `apply` does with the pack `reference`
+(`ln -s ../.agents/skills .claude/skills` does it by hand), or when the organisation sets
+`skills_dir = ".claude/skills/"` for all repositories. Commit the link; on Windows it needs symbolic
+links (below).
 
 ### The reference kit
 
-The pack `reference`, the reference kit, adds optional kit components (kit, "Catalogue
-components"): `scripts/check`, a check workflow for GitHub Actions, Git hooks in `.githooks/`, a
-Nix flake with `.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, and a Renovate
-preset with the `renovate.json` that extends it. Adopt it only where the organisation uses these
-tools; leave out single components with `[kit] deselect`, and with a component also its check
-(`hooks-path` with `nix-flake` or `git-hooks`, `renovate-pin` with `renovate-config`, `deny-rules`
-with `claude-settings`).
+The pack `reference`, the reference kit, adds optional kit components (kit, "Catalogue components"):
+`scripts/check`, a check workflow for GitHub Actions, Git hooks in `.githooks/`, a Nix flake with
+`.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, and a Renovate preset with the
+`renovate.json` that extends it. Adopt it only where the organisation uses these tools; its
+[texts](../../../spec/rules.md#texts-of-packs) below the rules also say how this setup follows them,
+so write no amendment that repeats them; leave out single components with `[kit] deselect`, and with
+a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renovate-pin` with
+`renovate-config`, `deny-rules` with `claude-settings`).
 
 - The `renovate.json` it writes extends the preset of the handbook release on GitHub,
   `github>` plus the `[release]` name, at the tag `v<VERSION>`; so the handbook repository commits
@@ -175,8 +183,8 @@ python3 external/handbook-base/tools/handbook.py apply ../website
 - A repository whose gate has another name than the handbook's `check_command`, such as `npm run
   check` or `nix flake check --print-build-logs`, sets `check_command` under `[params]` of its
   `repository.toml`: the parameter describes the repository, so that is no deviation, and
-  `update-gate` checks the workflow against that command. The scaffolds of the kit keep the
-  handbook's value; change the copied `scripts/check` or workflow by hand.
+  `update-gate` checks the workflow against that command. `apply` then copies no `scripts/check`; the
+  workflow of the kit keeps the handbook's value, so change its copy by hand.
 - A repository that needs a stricter value of a parameter than the organisation, such as
   `git_autonomy = "propose"`, sets it under `[params]` of its `repository.toml` and names it in its
   `AGENTS.md`; that is no deviation. A looser value fails the audit only for a parameter that a

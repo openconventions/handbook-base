@@ -11,8 +11,8 @@ from oc_tools import breaking, changelog_section, next_breaking, version_tuple
 
 from .base import (
     BUILTIN_PARAMS, DEFAULT_REFERENCE, CANONICAL, CATALOGUE_HINT, CATALOGUE_LICENCE, KIT_FILE, LANG, PARAM, PLACEHOLDER,
-    REQUIRED_SECTIONS, RESERVED_AREAS, RULE_ID, SHORT_LENGTH, TITLE_LENGTH, TRANSLATION_KEYS, VENDOR_HINT, Findings,
-    UsageError, spec_doc,
+    REQUIRED_SECTIONS, RESERVED_AREAS, RULE_ID, SHORT_LENGTH, STANDARD, TITLE_LENGTH, TRANSLATION_KEYS, VENDOR_HINT,
+    Findings, UsageError, spec_doc,
 )
 from .files import placeholders, read_toml, reserved_target
 from .model import Rule
@@ -257,7 +257,7 @@ class ProfileChecks:
         used = {rule.area for rule in self.handbook_rules()}
         for area in self.retitled:
             if area not in used:
-                f.warning("handbook.toml", f"areas.{area}: not an area with rules of this handbook, so the title "
+                f.warning("handbook.toml", f"areas.{area}: not an area with rules of this handbook, so the entry "
                           "is not used",
                         f"Correct areas.{area} in handbook.toml to the key of an area with rules, such as "
                           f"{', '.join(sorted(used))}, or remove it.")
@@ -321,7 +321,8 @@ class ProfileChecks:
         for component in self.components.values():
             where = self.rel(component.folder / "component.toml")
             allowed = self.rule_params | set(component.meta.get("options", {})) | set(BUILTIN_PARAMS)
-            texts = [target["path"] for target in component.meta.get("targets", []) if "path" in target]
+            texts = [target[key] for target in component.meta.get("targets", []) for key in ("path", "link")
+                     if key in target]
             for source in component.meta.get("templated", []):
                 for path in [component.folder / source, *component.variants(source).values()]:
                     try:
@@ -604,6 +605,24 @@ class ProfileChecks:
                 continue  # reported by the check of the labels
             report(self.rel(path), [value for value in labels.values() if isinstance(value, str)])
 
+    def _check_core_choice(self):
+        """settings.core.add and remove of handbook.toml: entries that change nothing."""
+        f, core = self.findings, self.setting("core", "add", []) + self.setting("core", "remove", [])
+        for key, ids in (("settings.core.add", self.setting("core", "add", [])),
+                         ("settings.core.remove", self.setting("core", "remove", []))):
+            for rule_id in ids:
+                rule = self.rules.get(rule_id)
+                if rule is None or not self.in_handbook(rule):
+                    f.warning("handbook.toml", f"{key}: {rule_id} is not a rule of this handbook, so it changes "
+                              "nothing", f"Correct or remove {rule_id} in {key} of handbook.toml.")
+                elif key.endswith("remove") and rule.level == "MUST":
+                    f.warning("handbook.toml", f"{key}: {rule_id} is a MUST rule, which the agents' core always has",
+                              f"Remove {rule_id} from {key} of handbook.toml.")
+        for rule_id, amendment in self.amendments.items():
+            if amendment.get("short") and rule_id not in core and not self.in_core(self.rules[rule_id]):
+                f.note(amendment["file"], f"{rule_id} is not in the agents' core, so the core does not show its "
+                       f"short; add {rule_id} to settings.core.add of handbook.toml to load it in every session")
+
     def _check_core_size(self):
         """The optional budget of the agents' core (settings.core.max_lines and max_words)."""
         limits = {unit: self.setting("core", f"max_{unit}", None) for unit in ("lines", "words")}
@@ -621,8 +640,8 @@ class ProfileChecks:
             if limit and size[unit] > limit:
                 self.findings.warning("agents/handbook.md", f"the agents' core has {size[unit]} {unit}, more than "
                                       f"settings.core.max_{unit} ({limit})",
-                                    "Shorten the core: shorten the short texts of the own rules, leave out "
-                                    "packs you do not need, or raise "
+                                    "Shorten the core: remove rules with settings.core.remove, shorten the "
+                                    "short texts of own rules and amendments, or raise "
                                     f"settings.core.max_{unit} in handbook.toml.")
 
 
@@ -722,6 +741,16 @@ def has_migration(hb, section):
     return re.search(rf"^###[ \t]+(?:[^\w\s]\S*[ \t]+)?(?:{heading})(?![\w-])", section, re.M) is not None
 
 
+def released_on_the_bases(hb):
+    """Whether the handbook repository vendors a release of its own that was built from handbook-base, so
+    that the next one is not the first on the bases, even when check still gets the file of old IDs."""
+    try:
+        manifest = json.loads((hb.dir / hb.handbook_dir() / oc_release.MANIFEST).read_text(encoding="utf-8"))
+        return manifest["name"] == hb.release["name"] and manifest["standard"]["name"] == STANDARD
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def compare_ids(hb, listing):
     """Reports what became of the IDs of an organisation's own handbook before it moved onto the bases:
     each old ID is kept (as itself or as X-<old ID>), mapped to new IDs, or retired; the first release
@@ -736,7 +765,8 @@ def compare_ids(hb, listing):
     retired_ids = hb.retired_ids()  # known IDs that a later catalogue retired: a mapping to one still holds
     seen, covered, counts = {}, set(), {"kept": 0, "mapped": 0, "retired": 0}
     major, minor, patch = version_tuple(hb.version)
-    if major == 0 or minor or patch:
+    first = not released_on_the_bases(hb)
+    if first and (major == 0 or minor or patch):
         f.warning("VERSION", f"{hb.version} is no major version; the first release on the bases changes the IDs "
                   "for every repository", f"Raise VERSION to a major version above the old handbook's, such as "
                   f"{max(major + (1 if minor or patch else 0), 1)}.0.0, and describe the migration under "
@@ -795,7 +825,7 @@ def compare_ids(hb, listing):
         section = changelog_section((hb.dir / "CHANGELOG.md").read_text(encoding="utf-8"), hb.version)
     except OSError:
         section = None  # reported by check
-    if section is not None and not has_migration(hb, section):
+    if first and section is not None and not has_migration(hb, section):
         f.warning("CHANGELOG.md", f"the first release on the bases, {hb.version}, has no section '### Migration'",
                   f"Add '### Migration' to the section of {hb.version} in CHANGELOG.md: the old and new IDs, and "
                   "what every repository changes when it moves to the new release.")

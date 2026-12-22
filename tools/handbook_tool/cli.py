@@ -18,8 +18,9 @@ from .check import compare_ids, compare_releases
 from .init import KINDS, init, init_repository
 from .profile import Handbook, ReleaseHandbook
 from .report import render_report
+from .update import update
 
-DESCRIPTION = "Checks, builds, audits and applies an organisation's handbook (spec/profiles.md, spec/kit.md)."
+DESCRIPTION = "Checks, builds, updates, audits and applies an organisation's handbook (spec/profiles.md, spec/kit.md)."
 
 
 def parser():
@@ -78,6 +79,13 @@ def parser():
     build.add_argument("--out", type=Path, help="release folder (default: dist/ next to handbook.toml)")
     build.add_argument("--check", action="store_true", help="compare a fresh build with --out")
     build.add_argument("--since", type=Path, metavar="DIST|IDS", help=since_help)
+    for quiet in (check, build):
+        quiet.add_argument("--verbose", action="store_true", help="also print the notes, such as amendments of MUST "
+                           "rules and new rules, instead of only their number")
+    update_parser = command("update", "move a handbook to another release of handbook-base: raise the tag in vendir.yml, "
+                            "run vendir sync for it, check and build, and say what changed; commits nothing")
+    update_parser.add_argument("profile", type=Path, help="folder with handbook.toml")
+    update_parser.add_argument("version", nargs="?", help="release of handbook-base, such as 1.2.0 (default: the latest)")
     audit_parser = command("audit", "list deviations and audit repositories")
     audit_parser.add_argument("profile", type=Path, help="folder with handbook.toml, or a built handbook release; "
                               "checks run only from a release outside the audited repositories")
@@ -127,6 +135,8 @@ def run(args, out, err):
     require_folder(args.profile, "the folder with handbook.toml; handbook.py init writes a new one")
     for repo in getattr(args, "repos", []):
         require_folder(repo, "the folder of a repository to audit")
+    if args.command == "update":
+        return update(args, out)
     if args.command == "audit" and not (args.profile / "handbook.toml").exists() and (
             args.profile / "rules.json").is_file():
         hb = ReleaseHandbook(args.profile)  # a repository audits itself with its vendored release
@@ -142,14 +152,14 @@ def run(args, out, err):
     errors = hb.findings.count("error")
     # The audit reports check errors along with its own findings, as long as the profile loaded.
     if args.command == "check" or (errors and (args.command == "build" or not hb.loaded)):
-        hb.findings.print(out if args.command == "check" else err)
+        hb.findings.print(out if args.command == "check" else err, args.verbose if args.command != "audit" else True)
         rules = len(hb.handbook_rules()) if hb.loaded else 0
         components = len(hb.kit_components()) if hb.loaded else 0
         print(f"check: {args.profile}: {errors} error(s), {hb.findings.count('warning')} warning(s), "
               f"{rules} rules and {components} kit components in the handbook", file=out)
         return (1 if errors else 0), hb.findings
     if args.command == "build":
-        return command_build(hb, args.out or hb.dir / "dist", args.check, out, err), hb.findings
+        return command_build(hb, args.out or hb.dir / "dist", args.check, out, err, args.verbose), hb.findings
     hb.text = hb.locale(Findings())
     report = audit(hb, args.repos, args.today, checks=not args.no_checks, network=args.network,
                    strict=args.strict, complete=args.complete)
@@ -167,7 +177,7 @@ def run(args, out, err):
 def main(argv=None):
     argv = [str(arg) for arg in (sys.argv[1:] if argv is None else argv)]
     as_json = "--json" in argv
-    names = ("init", "init-repository", "check", "build", "audit", "apply")
+    names = ("init", "init-repository", "check", "build", "update", "audit", "apply")
     command = next((arg for arg in argv if arg in names), "")
     out, err = (io.StringIO(), io.StringIO()) if as_json else (sys.stdout, sys.stderr)
     findings, target = Findings(), ""

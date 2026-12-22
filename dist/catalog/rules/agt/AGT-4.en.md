@@ -3,7 +3,7 @@ id = "AGT-4"
 pack = "core"
 level = "MUST"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "What agents may do"
 short = "Git autonomy `{{git_autonomy}}`; deploying, live systems and publishing only on the operator's explicit instruction."
@@ -29,7 +29,9 @@ In Git, an agent works at the level `{{git_autonomy}}` without asking:
 
 The level says what an agent does without asking. The operator's explicit instruction for a task
 allows a further Git step for that task, such as a commit at level `edit` or a push at level
-`local`.
+`local`. A repository may set a stricter level in its `repository.toml`, never a looser one without
+an exception. An update service is no agent in this sense: its configuration is its lasting, narrow
+permission.
 
 At every level, an agent deploys, changes live systems or reads their data only on the
 operator's explicit instruction for that task. A merge or tag that deploys by itself counts as

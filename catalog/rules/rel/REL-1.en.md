@@ -2,6 +2,7 @@
 id = "REL-1"
 pack = "release"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
 status = "active"

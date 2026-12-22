@@ -65,6 +65,7 @@ catalogue rule with an [amendment](profiles.md#amendments), not by changing the 
 | `level` | yes | `MUST`, `SHOULD` or `MAY`. |
 | `applies_to.kind` | no | Repository kinds: `all` or any of `code`, `docs`, `assets`, `data`, `infra`. Without `applies_to`, the rule applies to every repository (`all` and `all`). |
 | `applies_to.visibility` | no | `all`, `private` or `public`; given together with `kind`. |
+| `core` | no, default `false` | Whether the agents' core has the rule's line ([core rules](#core-rules)). |
 | `revision` | yes | Increases when the rule is refined, tightened, loosened or changes level; not for wording. |
 | `status` | no, default `active` | `active` applies; `draft` is published for comment and does not apply; `deprecated` still applies and names its successor; `retired` no longer applies. |
 | `title`, `short` | yes | A title and a one-line summary that is true on its own. About 80 and 120 characters at most read best in the agents' core; `check` warns about longer ones. |
@@ -95,6 +96,35 @@ organisation that writes down its existing rules, comply or explain applies:
 
 When in doubt, choose `SHOULD` and `all`, and list the rules for which `MUST` or a narrower scope
 is still open as questions for the people who decide.
+
+## Core rules
+
+Every session of an agent loads the [agents' core](profiles.md#two-audiences); the other rules reach
+an agent only when it reads their area file. `core = true` marks a rule for the core. A `MUST` rule
+is always there and needs no mark. Any other rule is marked only when it counts for every task, or
+when an agent cannot know it or would plausibly get it wrong without being told, such as the level of
+Git autonomy, the language of commits or that vendored files are never edited. General good practice
+that agents follow anyway, and rules for a kind of work that has its own area file, stay out: the core
+of all packs that a software organisation uses has at most 30 rules. The mark says how a rule is
+delivered, not what it asks, so changing it raises no `revision`.
+
+Each area in `catalog.toml` has a `when` per language, the end of the sentence "Before you …": it
+tells agents before which work they read the file of the area.
+
+## Texts of packs
+
+A pack MAY add a text to a rule of any pack: `catalog/packs/<pack>/<ID>.<lang>.md`, in the format of
+an [amendment](profiles.md#amendments) with only `rule` in its front matter. The build shows it
+below the rule's "Rule" section, before the organisation's amendment, when the handbook adopts that
+pack. The pack `reference` uses it to say how the reference setup follows a rule, so organisations
+with that setup need no amendment for it.
+
+- The text says how a rule is followed with the tools of the pack. What holds for everyone belongs
+  into the rule, what holds for one organisation into its amendment.
+- It MAY use the parameters that rules and kit components declare. It falls back between languages
+  like a rule, and `rules.json` lists it under `pack_texts`.
+- It is part of the rule: an organisation that does it another way says so in its amendment. A
+  changed text raises no `revision`; the changelog names it.
 
 ## IDs
 

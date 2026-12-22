@@ -14,6 +14,7 @@ from .base import (
     CANONICAL, CATALOGUE_LICENCE, KIT_FILE, PACKAGE, SECTIONS, STANDARD, STANDARD_URL, TOOL, TOOL_ROOT,
     TOOLS_LICENCE, Findings, common_part,
 )
+from .model import InRepository
 from .text import emoji_lines, shift_headings, table, without_decoration
 
 
@@ -35,7 +36,7 @@ class Rendering:
         return re.sub(r"\n{3,}", "\n\n", text).strip("\n") + "\n"
 
     def amendment_label(self, amendment, key, **values):
-        """The label of an amendment (key amendment, or amended_mark with its path), naming the kinds and
+        """The label of an amendment (key amendment, or amendment_short with its short), naming the kinds and
         visibility its text is for when it says so."""
         scope = amendment.get("applies_to") or {"kind": ["all"], "visibility": ["all"]}
         kinds, visibility = (", ".join(scope[key]) if scope[key] != ["all"] else None for key in ("kind", "visibility"))
@@ -46,13 +47,22 @@ class Rendering:
                              scope=self.text(which, kinds=kinds or "", visibility=visibility or ""), **values)
         return self.text(key, organisation=self.organisation, **values)
 
-    def render_amendment(self, rule, depth):
-        """The blocks of the organisation's amendment of a rule, below its Rule section."""
+    def render_additions(self, rule, depth):
+        """The blocks below the Rule section of a rule: the catalogue's texts of the adopted packs, then the
+        organisation's amendment."""
+        blocks = []
+        for pack, _, text in self.pack_texts_of(rule):
+            blocks += self.labelled(self.text("pack_text", pack=pack), text, depth)
         amendment = self.amendments.get(rule.id)
-        if not amendment or not (amendment["text"] or amendment.get("short")):
-            return []
-        label = f"**{self.amendment_label(amendment, 'amendment')}:**"
-        text = shift_headings(amendment["text"] or amendment["short"], depth - 1)
+        if amendment and (amendment["text"] or amendment.get("short")):
+            blocks += self.labelled(self.amendment_label(amendment, "amendment"),
+                                    amendment["text"] or amendment["short"], depth)
+        return blocks
+
+    @staticmethod
+    def labelled(label, text, depth):
+        """The blocks of a text added to a rule, starting with its label."""
+        label, text = f"**{label}:**", shift_headings(text, depth - 1)
         if re.match(r"^(\s|[-*+>|#]|[0-9]+[.)]\s|```|~~~|<)", text):  # not a paragraph: the label stands alone
             return [label, text]
         return [f"{label} {text}"]
@@ -81,35 +91,41 @@ class Rendering:
                 continue
             blocks += [f"{mark}# {t(name.lower())}", shift_headings(sections[name], depth - 1)]
             if name == "Rule":
-                blocks += self.render_amendment(rule, depth)
+                blocks += self.render_additions(rule, depth)
         return blocks
 
     def render_handbook(self, rules):
-        """The agents' core: one line for every rule, by area, each area naming its file."""
+        """The agents' core, which every session loads: when to read which area file, then one line for
+        every core rule (in_core). Only a level other than SHOULD is marked."""
         t, base = self.text, self.handbook_dir()
         blocks = [
             f"# {t('handbook', organisation=self.organisation)}",
             t("handbook_intro", deviations=f"{base}docs/deviations.md"),
         ]
-        if self.pages:
-            blocks.append(t("handbook_pages", pages=", ".join(f"`{base}agents/{key}.md`" for key in self.pages)))
-        if rules:
-            blocks.append(f"## {t('all_rules')}")
+
+        def reading(area):
+            when, path = self.area_when(area), f"{base}agents/{area}.md"
+            families = dict.fromkeys(rule.id.rsplit("-", 1)[0] for rule in rules if rule.area == area)
+            values = {"path": path, "families": ", ".join(families)}
+            return "- " + (t("read_when", when=when, **values) if when else
+                           t("read_area", area=self.area_title(area), **values))
 
         def line(rule):
             scopes = self.explained_scopes(rule)
-            mark = f", {t('explained_mark', scope=scopes)}" if scopes else ""
+            marks = [*([rule.level] if rule.level != "SHOULD" else []),
+                     *([t("explained_mark", scope=scopes)] if scopes else [])]
             amendment = self.amendments.get(rule.id) or {}
-            added = (" " + t("amendment_short", organisation=self.organisation, short=amendment["short"])
+            added = (" " + self.amendment_label(amendment, "amendment_short", short=amendment["short"])
                      if amendment.get("short") else "")
-            amended = (" *(" + self.amendment_label(amendment, "amended_mark", path=f"{base}agents/{rule.area}.md")
-                       + ")*" if amendment.get("text") or amendment.get("short") else "")
-            return f"- **{rule.id}** ({rule.level}{mark}): {self.localised(rule)[2]}{added}{amended}"
+            mark = f" ({', '.join(marks)})" if marks else ""
+            return f"- **{rule.id}**{mark}: {self.localised(rule)[2]}{added}"
 
-        for area in self.area_keys(rules):  # two lines per area besides its rules: heading and blank line
-            lines = [line(rule) for rule in rules if rule.area == area]
-            blocks += [f"### {self.area_title(area)} ({t('full_text', path=f'{base}agents/{area}.md')})",
-                       "\n".join(lines)]
+        if rules:
+            blocks += [f"## {t('read_first')}", "\n".join(reading(area) for area in self.area_keys(rules))]
+        if self.pages:
+            blocks.append(t("handbook_pages", pages=", ".join(f"`{base}agents/{key}.md`" for key in self.pages)))
+        if rules:
+            blocks += [f"## {t('core_rules')}", "\n".join(line(rule) for rule in rules if self.in_core(rule))]
         return self.document(blocks, "agents")
 
     def render_deviations(self):
@@ -184,11 +200,14 @@ class Rendering:
                 "applies_to": rule.meta["applies_to"],
                 "title": title,
                 "short": short,
+                "core": self.in_core(rule),
                 "language": lang,
                 "params": self.param_values(rule),
                 "amendments": [{key: value for key, value in self.amendments[rule.id].items() if key != "file"}]
                 if self.amendments.get(rule.id, {}).get("text") or self.amendments.get(rule.id, {}).get("short")
                 else [],
+                "pack_texts": [{"pack": pack, "language": used, "text": text}
+                               for pack, used, text in self.pack_texts_of(rule)],
                 "deviations": deviations,
                 **({"must_from": rule.meta["must_from"]} if "must_from" in rule.meta else {}),
             })
@@ -233,7 +252,8 @@ class Rendering:
                 "implements": meta.get("implements", []),
                 "delivery": component.delivery,
                 "options": {name: self.param(name, spec["default"]) for name, spec in meta.get("options", {}).items()},
-                "targets": [{"source": source, "path": path} for source, path in self.targets(component)],
+                "targets": [{"link" if isinstance(source, InRepository) else "source": source, "path": path}
+                            for source, path in self.targets(component)],
             }
             if "replaces" in meta:
                 entry["replaces"] = meta["replaces"]
@@ -374,12 +394,12 @@ def compare(expected, actual):
             + [(rel, "differs") for rel in found.differing])
 
 
-def command_build(hb, folder, check, out, err):
+def command_build(hb, folder, check, out, err, notes=True):
     where = hb.rel(Path(os.path.abspath(folder)))  # findings name paths relative to the profile
     if check:
         with tempfile.TemporaryDirectory() as tmp:
             hb.write(Path(tmp))
-            hb.findings.print(err)
+            hb.findings.print(err, notes)
             problems = compare(Path(tmp), folder)
         for rel, problem in problems:
             print(f"{folder}/{rel}: {problem}", file=err)
@@ -400,13 +420,13 @@ def command_build(hb, folder, check, out, err):
         tmp.chmod(0o755)
         hb.write(tmp)
         if hb.findings.count("error"):
-            hb.findings.print(err)
+            hb.findings.print(err, notes)
             return 1
         if folder.exists():
             shutil.rmtree(folder)
         tmp.rename(folder)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    hb.findings.print(err)
+    hb.findings.print(err, notes)
     print(f"build: {folder}: {len(hb.handbook_rules())} rules, {len(hb.kit_components())} kit components", file=out)
     return 0

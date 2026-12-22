@@ -88,9 +88,10 @@ handbook did gets a wider scope through an amendment with `widen`.
 - Emojis belong in the legend `[settings.docs].emoji`; `check` warns about one left in an own
   text. Links between rules stay as written in both audiences; link to
   a rule by its stable anchor, its ID in lower case (`security.md#x-sec-1`).
-- The agents' core has one line for every rule. If the old handbook limited the agents' file, set
-  that limit as `max_lines` or `max_words` under `[settings.core]`; `check` warns when it is
-  exceeded.
+- The agents' core has only the core rules (`spec/rules.md`, "Core rules"). Compare it with the old
+  agents' file: a rule that every session needs and that is missing goes into `add` under
+  `[settings.core]`, after the operator agreed. A limit of the old file becomes `max_lines` or
+  `max_words` there; `check` warns when it is exceeded.
 
 ## 5. The first release
 

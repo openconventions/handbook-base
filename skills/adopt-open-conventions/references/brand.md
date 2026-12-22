@@ -135,8 +135,11 @@ brand: new file names, paths and custom properties, the same artwork and colour 
    missing: no print or signage values derived from screen colours.
 5. List every consumer before the tag: products, the organisation profile, websites, documents,
    and public repositories that copy a few files without the manifest. Each gets one pull request
-   after the tag, with the renamed paths and properties; a consumer that switches its theme with a
-   class sets `data-theme` as well (`external/brand-base/spec/release.md`, "On the web").
+   after the tag, with the renamed paths and properties. A consumer that switches its theme with a
+   class, such as `.dark`, must set `data-theme` in the same place
+   (`external/brand-base/spec/release.md`, "On the web"): otherwise it shows the colours of the system
+   setting whenever the chosen theme differs from it. Nothing else notices, so add a small test that
+   switches the theme and expects both the class and `data-theme`.
 6. Before the tag, consumers try the release from a committed state: `git archive <commit> dist |
    tar -x -C <folder>` and a `directory:` source in their `vendir.yml`, switched to the tag before
    merging. An update bot needs read access to a private brand repository to propose later

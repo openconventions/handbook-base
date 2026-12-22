@@ -1,6 +1,6 @@
 +++
 id = "WORK-2"
-revision = 1
+revision = 2
 title = "Nichts erfinden"
 short = "Fakten brauchen Belege, Quelltext ist nicht der laufende Stand, echte Entscheidungen kommen als Frage mit Vorschlag."
 +++
@@ -13,9 +13,10 @@ was gewollt ist, und ein Build, dass es sich bauen lässt; was läuft, zeigt ers
 und ohne ihn ist der Live-Stand unbekannt. Frag nach, was fehlt und nicht trivial ist, statt zu
 raten.
 
-Bring echte Entscheidungen, etwa zu Sicherheit, Personendaten, Veröffentlichung oder spürbaren
-Änderungen, als Frage mit einem konkreten Vorschlag. „Klingt gut“ heißt: den Vorschlag genau so
-übernehmen. Führt das Repository eine Liste offener Fragen, kommen sie dorthin.
+Bring echte Entscheidungen, etwa zu Sicherheit, Personendaten, Rechtstexten, Preisen,
+Veröffentlichung oder spürbaren Änderungen, als Frage mit einem konkreten Vorschlag. „Klingt gut“
+heißt: den Vorschlag genau so übernehmen. Führt das Repository eine Liste offener Fragen, kommen sie
+dorthin.
 
 ## Why
 

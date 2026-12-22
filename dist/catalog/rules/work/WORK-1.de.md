@@ -1,6 +1,6 @@
 +++
 id = "WORK-1"
-revision = 1
+revision = 2
 title = "Kleine Schritte mit kurzem Plan"
 short = "Alles über eine kleine Korrektur hinaus beginnt mit einem kurzen Plan, den der Operator bestätigt; ein Thema je Lauf."
 +++
@@ -12,8 +12,9 @@ Ziel, betroffene Stellen, Schritte und Grenzfälle. Fang an, sobald der Operator
 Gib jedem Lauf ein Thema und beende ihn in einem lauffähigen Zustand, mit grünen Prüfungen.
 Schneide ein großes Vorhaben in Schritte, die man nacheinander ansieht.
 
-Leg den Plan nicht als eigenes Dokument ab. Was bleibt, steht danach in der Arbeit selbst, in ihrer
-Dokumentation und in den Commit-Nachrichten.
+Ein Repository mit eigenem Planungsablauf, etwa einer Spezifikation für jedes größere Feature, nutzt
+diesen statt eines Plans im Chat. Sonst leg den Plan nicht als eigenes Dokument ab. Was bleibt,
+steht danach in der Arbeit selbst, in ihrer Dokumentation und in den Commit-Nachrichten.
 
 ## Why
 

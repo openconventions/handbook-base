@@ -17,7 +17,7 @@ from .build import Rendering
 from .check import ProfileChecks, order_matches
 from .files import load_schemas, parse_amendment_file, parse_rule_file, read_toml, safe_path, validate
 from .labels import Locale
-from .model import Component, Rule
+from .model import Component, InRepository, Rule
 from .text import LEGEND_PLACES, candidates, is_sentence
 
 
@@ -36,6 +36,7 @@ class Handbook(ProfileChecks, Rendering):
         self.own_area_titles = {}
         self.pages = {}  # key -> (title, text) of pages/<key>.md
         self.amendments = {}  # rule ID -> the amendment of amend/<ID>.<lang>.md in the handbook's language
+        self.pack_texts = {}  # rule ID -> {(pack, language): text} of the catalogue's texts of adopted packs
         self.amendment_texts = []  # (file, text) of every file in amend/, for the check of emojis
         self.retitled = []  # catalogue areas with a title of the organisation
         self.executable = set()
@@ -69,6 +70,14 @@ class Handbook(ProfileChecks, Rendering):
 
     def in_handbook(self, rule):
         return rule.meta["pack"] in self.packs and rule.meta["status"] in APPLIES
+
+    def in_core(self, rule):
+        """Whether the agents' core has the rule's line (spec/profiles.md, two audiences): every MUST rule,
+        the rules the catalogue marks, and what settings.core of handbook.toml adds or removes."""
+        if rule.level == "MUST" or self.setting("core", "rules", "marked") == "all":
+            return True
+        return (rule.id in self.setting("core", "add", [])
+                or (rule.meta.get("core", False) and rule.id not in self.setting("core", "remove", [])))
 
     def retired_ids(self):
         """{ID: reason} of every retired ID: those of catalog.toml and of retired in handbook.toml, and the
@@ -195,9 +204,11 @@ class Handbook(ProfileChecks, Rendering):
         return list(self.profile.get("kit", {}).get("strict", []))
 
     def targets(self, component):
-        """[(file in the release, path in the repository)] with parameters filled in."""
+        """[(file in the release, path in the repository)] with parameters filled in; the first is
+        InRepository for a target that links to a folder of the repository."""
         return [
-            (f"kit/{component.id}/{target['source']}" if "source" in target else target["release"],
+            (f"kit/{component.id}/{target['source']}" if "source" in target else
+             InRepository(safe_path(self.fill(target["link"])) or target["path"]) if "link" in target else target["release"],
              safe_path(self.fill(target["path"])))
             for target in component.meta.get("targets", []) if "path" in target  # fetched: no path
         ]
@@ -257,6 +268,7 @@ class Handbook(ProfileChecks, Rendering):
         self._check_source()
         self._load_structure()
         self._load_rules(self.source / "catalog" / "rules", "catalogue")
+        self._load_pack_texts(self.source / "catalog" / "packs")
         self._load_rules(self.dir / "rules", "own")
         self._load_own_translations()
         self._load_components(self.source / "kit", "catalogue")
@@ -270,6 +282,7 @@ class Handbook(ProfileChecks, Rendering):
         self._check_licences()
         self._check_deviations()
         self._check_audiences()
+        self._check_core_choice()
         self._check_core_size()
         return True
 
@@ -362,6 +375,32 @@ class Handbook(ProfileChecks, Rendering):
             for lang, (path, meta, sections) in sorted(files.items()):
                 if self._check_translation(rule, path, meta, sections):
                     rule.translations[lang] = (meta, sections)
+
+    def _load_pack_texts(self, root):
+        """catalog/packs/<pack>/<ID>.<lang>.md: what an adopted pack adds to a rule of any pack, such as how
+        the reference kit follows it (spec/rules.md, texts of packs)."""
+        for path in sorted(path for pack in self.packs for path in (root / pack).glob("*.md")):
+            match = RULE_FILE.match(path.name)
+            try:
+                meta, body = parse_amendment_file(path)
+            except (OSError, ValueError) as error:
+                self.findings.error(self.rel(path), str(error), CATALOGUE_HINT)
+                continue
+            if not match or meta != {"rule": match["id"]} or match["id"] not in self.rules or not body:
+                self.findings.error(self.rel(path), "is not a text <ID>.<lang>.md of a rule of the catalogue with "
+                                    'only rule = "<ID>" in its front matter', CATALOGUE_HINT)
+                continue
+            self.pack_texts.setdefault(match["id"], {})[path.parent.name, match["lang"]] = body
+
+    def pack_texts_of(self, rule):
+        """[(pack, language, text)] of the catalogue's texts for a rule, in the handbook's language or the
+        fallback, parameters filled in."""
+        found, texts = [], self.pack_texts.get(rule.id, {})
+        for pack in dict.fromkeys(pack for pack, _ in texts):
+            lang = next(lang for lang in [*candidates(self.profile["standard"]["language"]), CANONICAL]
+                        if (pack, lang) in texts)
+            found.append((pack, lang, self.fill(texts[pack, lang])))
+        return found
 
     def _load_own_translations(self):
         """translations/<lang>/<family>/<ID>.<lang>.md: the organisation's translations of catalogue rules."""
@@ -472,10 +511,13 @@ class Handbook(ProfileChecks, Rendering):
     def _assign_areas(self):
         """Own families to areas, and the organisation's titles of areas, which come before the
         catalogue's: areas.<X-FAMILY> = { key, title } or areas.<area key> = { title }."""
-        own_areas, retitled = {}, []
+        own_areas, retitled, self.own_area_when = {}, [], {}
         for family, value in self.profile.get("areas", {}).items():
+            if isinstance(value, dict) and "when" in value:
+                self.own_area_when.setdefault(value.get("key", family), value["when"])
             if not family.startswith("X-"):
-                self.own_area_titles[family] = value["title"]
+                if "title" in value:
+                    self.own_area_titles[family] = value["title"]
                 retitled.append(family)
                 continue
             key, titles = (value, {}) if isinstance(value, str) else (value["key"], value["title"])
@@ -609,6 +651,10 @@ class Handbook(ProfileChecks, Rendering):
             if (body or short) and rule.level == "MUST":
                 f.note(where, f"{rule_id} is a MUST rule: its amendment may only add obligations; loosening the "
                        "rule needs an exception in exceptions.toml")
+            if body and not short and rule.level == "MUST":
+                f.warning(where, f"adds to the MUST rule {rule_id} without a short, so the agents' core, which every "
+                          "session loads, does not show it", f"Add short with the addition in one line to the front "
+                          f"matter of {where}.")
             self.amendments[rule_id] = {"file": where, "language": lang, "text": body,
                                         **({"short": short} if short else {}),
                                         **({"applies_to": scope} if scope and (body or short) else {})}
@@ -699,6 +745,13 @@ class Handbook(ProfileChecks, Rendering):
                 if lang in titles:
                     return titles[lang]
         return self.text("own_area") if area == "own" else area.replace("-", " ").capitalize()
+
+    def area_when(self, area):
+        """When agents read the file of an area, in the handbook's language: the organisation's text, else
+        the catalogue's, else None."""
+        own, catalogue = self.own_area_when.get(area, {}), self.catalog.get("areas", {}).get(area, {}).get("when", {})
+        return next((texts[lang] for lang in candidates(self.profile["standard"]["language"])
+                     for texts in (own, catalogue) if lang in texts), None)
 
     def scope_text(self, scope):
         return self.text("scope_all") if scope == "*" else ", ".join(f"`{s}`" for s in scope)
@@ -796,7 +849,8 @@ class ReleaseHandbook:
         return self.components
 
     def targets(self, component):
-        return [(target["source"], safe_path(target["path"])) for target in component.meta["targets"]]
+        return [(InRepository(target["link"]) if "link" in target else target["source"], safe_path(target["path"]))
+                for target in component.meta["targets"]]
 
     def handbook_dir(self):
         return self._handbook_dir

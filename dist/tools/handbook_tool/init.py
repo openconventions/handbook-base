@@ -10,7 +10,7 @@ from pathlib import Path
 
 import oc_release
 from oc_tools import (
-    LICENCE_ID, holds_placeholder, own_terms, reuse_annotation, reuse_toml, spdx_url, toml_string, toml_value,
+    GITATTRIBUTES, LICENCE_ID, holds_placeholder, own_terms, reuse_annotation, reuse_toml, spdx_url, toml_string, toml_value,
 )
 
 from .base import (
@@ -25,9 +25,6 @@ RELEASE_NAME = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+$")
 GIT_URL = re.compile(r"^([a-z][a-z0-9+.-]*://|[\w.-]+@[\w.-]+:)")
 TAG = re.compile(r"^v(?P<version>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?)$")
 KINDS = ("code", "docs", "assets", "data", "infra")
-GITATTRIBUTES = ("# Text files keep LF line endings in every checkout, also on Windows, so that the hashes of\n"
-                 "# vendored and built releases match their manifests.\n"
-                 "* text=auto eol=lf\n")
 
 
 def wrapped(text, prefix=""):

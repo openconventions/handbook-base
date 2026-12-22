@@ -38,8 +38,10 @@ class AmendmentTest(unittest.TestCase):
         git = (dist / "agents/git.md").read_text()
         self.assertIn("**Ergänzung von Example Co für Repositorys der Art code und der Sichtbarkeit public:**\n\n- Der Scope nennt die App.", git)
         self.assertIn("\n#### Gültige Scopes\n", git)  # below the rule's Rule section, one level deeper
-        self.assertIn(" *(Ergänzung von Example Co für Repositorys der Art code und der Sichtbarkeit public: siehe `external/handbook/agents/git.md`)*\n",
-                      (dist / "agents/handbook.md").read_text())
+        self.assertNotIn("Ergänzung von", (dist / "agents/handbook.md").read_text())  # the core names the file once
+        self.org.edit("amend/GIT-1.de.md", r'^rule = "GIT-1"$', 'rule = "GIT-1"\nshort = "Der Scope nennt die App."')
+        self.assertIn(" Example Co für Repositorys der Art code und der Sichtbarkeit public: Der Scope nennt die App.\n",
+                      (self.build()[0] / "agents/handbook.md").read_text())
         rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
         [amendment] = rules["GIT-1"]["amendments"]
         self.assertEqual(amendment["applies_to"], {"kind": ["code"], "visibility": ["public"]})
@@ -75,8 +77,7 @@ class AmendmentTest(unittest.TestCase):
         dist, _ = self.build()
         core = (dist / "agents/handbook.md").read_text()
         line = next(line for line in core.splitlines() if line.startswith("- **AGT-4**"))
-        self.assertIn(". Example Co: Nie Produktionsdaten anfassen. *(Ergänzung von Example Co: siehe "
-                      "`external/handbook/agents/agents.md`)*", line)
+        self.assertTrue(line.endswith("Anweisung. Example Co: Nie Produktionsdaten anfassen."), line)
         self.assertIn("**Ergänzung von Example Co:** Nie Produktionsdaten anfassen.", (dist / "agents/agents.md").read_text())
         rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
         self.assertEqual(rules["AGT-4"]["amendments"][0]["short"], "Nie Produktionsdaten anfassen.")
@@ -306,7 +307,7 @@ class AdvisingAuditTest(unittest.TestCase):
         self.assertEqual(data["exceptions"][0]["status"], "expired")
         markdown = self.org.root / "report.md"
         run("audit", self.org.profile, self.repo, "--today", "2027-02-02", "--no-checks", "--markdown", markdown)
-        self.assertIn("| AGT-4 | 2 | deploy-bot | 2026-02-01 | 2027-02-01 | abgelaufen |", markdown.read_text())
+        self.assertIn("| AGT-4 | 3 | deploy-bot | 2026-02-01 | 2027-02-01 | abgelaufen |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: keine", markdown.read_text())
 
     def test_an_entry_for_unaudited_repositories_is_a_note_unless_all_are_audited(self):

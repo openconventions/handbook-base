@@ -1,6 +1,6 @@
 +++
 id = "AGT-4"
-revision = 2
+revision = 3
 title = "Was KI-Agenten dürfen"
 short = "Git-Befugnis `{{git_autonomy}}`; Ausliefern, Live-Systeme und Veröffentlichen nur auf ausdrückliche Anweisung."
 +++
@@ -19,7 +19,9 @@ In Git arbeitet ein KI-Agent ohne Rückfrage auf der Stufe `{{git_autonomy}}`:
 
 Die Stufe sagt, was ein KI-Agent ohne Rückfrage tut. Die ausdrückliche Anweisung des Operators für
 eine Aufgabe erlaubt einen weiteren Git-Schritt für diese Aufgabe, etwa einen Commit auf Stufe
-`edit` oder einen Push auf Stufe `local`.
+`edit` oder einen Push auf Stufe `local`. Ein Repository darf in seiner `repository.toml` eine
+strengere Stufe setzen, eine lockerere nur mit einer Ausnahme. Ein Update-Dienst ist kein KI-Agent
+in diesem Sinn: Seine Konfiguration ist seine dauerhafte, eng begrenzte Erlaubnis.
 
 Auf jeder Stufe liefert ein KI-Agent nur auf ausdrückliche Anweisung des Operators für diese
 Aufgabe aus (Deployment), ändert Live-Systeme oder liest ihre Daten. Ein Merge oder Tag, der von

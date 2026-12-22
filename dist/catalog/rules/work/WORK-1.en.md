@@ -2,8 +2,9 @@
 id = "WORK-1"
 pack = "core"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Small steps with a short plan"
 short = "Anything beyond a small fix starts with a short plan the operator confirms; one topic per run."
@@ -16,8 +17,9 @@ places, steps and edge cases. Start once the operator has confirmed it. Give eve
 and end it in a working state, with the checks green. Cut a large undertaking into steps that are
 looked at one after another.
 
-Do not keep the plan as a document of its own. What lasts goes into the work itself, its
-documentation and the commit messages.
+A repository with a planning procedure of its own, such as a specification for every larger feature,
+uses that instead of a plan in the chat. Otherwise, do not keep the plan as a document of its own.
+What lasts goes into the work itself, its documentation and the commit messages.
 
 ## Why
 

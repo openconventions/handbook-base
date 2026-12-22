@@ -124,14 +124,29 @@
             "items": {
               "type": "object",
               "required": [
-                "source",
                 "path"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "source"
+                  ]
+                },
+                {
+                  "required": [
+                    "link"
+                  ]
+                }
               ],
               "additionalProperties": false,
               "properties": {
                 "source": {
                   "$ref": "#/$defs/relative",
                   "description": "File in the release."
+                },
+                "link": {
+                  "$ref": "#/$defs/relative",
+                  "description": "Folder of the repository itself that path links to."
                 },
                 "path": {
                   "$ref": "#/$defs/relative",

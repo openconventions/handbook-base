@@ -175,8 +175,14 @@ class Findings(oc_tools.Findings):
     def count(self, level):
         return self.count_of(level)
 
-    def print(self, stream):
-        self.print_text(stream)
+    def print(self, stream, notes=True):
+        """Every finding, or errors and warnings with the number of notes."""
+        if notes:
+            self.print_text(stream)
+            return
+        Findings(item for item in self if item.level != "note").print_text(stream)
+        if self.count("note"):
+            print(f"{self.count('note')} note(s); --verbose shows them", file=stream)
 
 
 UsageError = oc_tools.UsageError  # a wrong command line, or a target the command cannot work on: exit code 2

@@ -25,7 +25,7 @@ into the release it runs from.
 | `text`, `files`, `labels`, `model` | Text and Markdown helpers; reading profiles, catalogues and releases; the labels of the handbook's language; rules and kit components. |
 | `profile`, `check`, `build` | A profile with its catalogue (`Handbook`, with its checks and its rendering) and a built release in its place (`ReleaseHandbook`); `check --since`; the release and `build`. |
 | `repository`, `runner`, `audit`, `report` | What a repository declares, holds and is called; the runner of the kit's checks; `audit` and its Markdown report. |
-| `apply`, `init`, `cli` | `apply`, `init` and `init-repository`, and the command line. |
+| `apply`, `init`, `update`, `cli` | `apply`, `init` and `init-repository`, `update`, and the command line. |
 
 ## Command lines
 
@@ -38,6 +38,8 @@ python3 external/handbook-base/tools/handbook.py check . --since ../old-ids.txt 
 python3 external/handbook-base/tools/handbook.py build .
 python3 external/handbook-base/tools/handbook.py build . --check
 python3 external/handbook-base/tools/handbook.py build . --since ../handbook-1.3.0/dist
+python3 external/handbook-base/tools/handbook.py update .          # to the latest release of handbook-base
+python3 external/handbook-base/tools/handbook.py update . 1.2.0
 python3 external/handbook-base/tools/handbook.py audit . ../website ../deploy-bot --markdown conformance.md
 python3 external/handbook-base/tools/handbook.py audit . ../website --json --report audit.json
 python3 external/handbook-base/tools/handbook.py audit . ../website --network   # also checks that need it
@@ -138,6 +140,11 @@ and `build` pass with it, among them:
   one: notes, which the build leaves out, with the rules that replace it in the hint;
 - an own rule's translation of another revision, which the build skips for the canonical file.
 
+An amendment of a `MUST` rule that has a text but no `short` is a warning, because the agents' core
+would not show the stricter rule. Notes, such as amendments of `MUST` rules, new rules or a `short`
+outside the core, are printed as their number only; `--verbose` prints them, and `--json` always has
+them.
+
 A rule's `applies_to` defaults to every repository and its `status` to `active`.
 
 With `--since <previous dist>` both compare with the previous release: a rule ID, area or kit
@@ -160,16 +167,43 @@ one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 ->
   bases changes the IDs for every repository.
 - Every rule that no old ID leads to is noted as new, and an own rule `X-<old ID>` beside the
   catalogue rule `<old ID>` counts as kept.
+- Once the repository vendors a release of its own that was built from handbook-base, the two warnings
+  about a first release no longer apply, so a gate may keep the file of old IDs.
 
 ### How the build writes
 
-- Each area of one-line entries in the agents' core costs three lines besides its rules: a heading
-  that names the area file, such as
-  `### Security and data (Full text: external/handbook/agents/security.md)`, and two blank lines,
-  so a core of 60 rules in 12 areas has about 105 lines.
-- The one-line entry of an amended rule reads, for example,
-  `- **AGT-4** (MUST): <the rule's short> Example Co: <the amendment's short>`, followed by the
-  label that says the rule is amended and where to read it.
+- The agents' core has one line for each area, which names its file and the families of its rules,
+  and one for each core rule. With the packs of a software organisation, that is 12 areas and up to
+  30 rules in about 55 lines and 900 words; with `rules = "all"`, about 90 lines.
+- The line of a rule with an amendment that has a `short` reads, for example,
+  `- **AGT-4** (MUST): <the rule's short> Example Co: <the amendment's short>`.
+
+## update
+
+`update <profile> [<version>]` moves the handbook repository to another release of handbook-base, by
+default the latest release tag of the Git source in `vendir.yml` (`git ls-remote`, without
+pre-releases). It works only in the working tree and never commits, tags or pushes:
+
+1. It raises the `ref` of handbook-base in `vendir.yml`, changing nothing else in the file, and runs
+   `vendir sync --directory <folder>` for this release alone, so another source that cannot be read
+   here does not matter.
+2. It prints what changed: the sections of the changelog of handbook-base between the two releases,
+   the new and retired rules, the rules with another revision and which of them the organisation
+   amends, amendments of retired rules, and amendments with sentences whose words the rule or a text
+   of a pack now nearly all holds. That comparison only points to candidates; people decide what goes.
+3. It runs `check` and `build` with the tool of the new release, and stops at the first one with an
+   error (exit code 1). Then it compares the new `dist/` with the one before and names the own rules
+   and the amendments of `MUST` rules that the agents' core no longer shows.
+
+When it cannot go on, because vendir is missing or the source cannot be read (exit code 2), or when
+it is interrupted (Ctrl-C) or asked to terminate, it puts `vendir.yml`, `vendir.lock.yml` and the
+vendored release back.
+
+Then people read the changes, delete amendments that say something twice, raise `VERSION`, write the
+changelog, build again, vendor the handbook's own release and run `apply`; before that, the
+repository still vendors its old handbook, so `update` does not run `apply` itself. The first update
+that uses the command runs it from the new release, such as
+`python3 ../handbook-base/dist/tools/handbook.py update .`, because the old one lacks it.
 
 ## apply
 
@@ -184,6 +218,11 @@ one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 ->
   `core.fsmonitor` turned off, so the repository's configuration starts no program), and otherwise
   the files outside tool folders such as `.venv/`, `.direnv/`, `.claude/` and `node_modules/`.
 - It creates new files exclusively, so a file that appears meanwhile is never overwritten.
+- It links `.claude/skills` to the skills folder (`claude-skills`) after every other target, since
+  these may create the folder. A folder or another link at that place stays, and without a skills
+  folder it links nothing.
+- It copies no `scripts/check` when `check_command` in `repository.toml` names a gate that does not
+  run it, such as `npm run check`.
 - A scaffold target that exists is kept and never merged into: when it differs from the release's
   copy, such as a `.claude/settings.json` that lacks rules of `claude-settings`, the note says so
   and names the copy to compare it with.
@@ -205,6 +244,11 @@ warnings that [deviations](../spec/deviations.md#audit-and-conformance-report) l
 hard gate, `--all` says that the repositories given are all of the organisation's, `--network` also
 runs the checks that need the network and `--no-checks` runs none.
 
+- **Tags of vendored releases.** For every vendored release that `vendir.yml` takes from a tag
+  `vX.Y.Z`, the audit compares the tag with the version in the release's manifest and reports a
+  difference as an error, with the hint to run `vendir sync`: an update service that cannot read one
+  source changes only the tag, and the old release still matches its own manifest. It compares no other
+  ref, and nothing when it cannot read `vendir.yml`.
 - **Git sources of vendored releases.** For every content of `vendir.yml` with a `git` source whose
   folder holds a release, the audit compares the owner in the URL (the first part of its path,
   ignoring case, for `https://`, `ssh://` and `git@host:path`) with that of the release's manifest
@@ -213,7 +257,8 @@ runs the checks that need the network and `--no-checks` runs none.
   `https://` source once, as `git` does (`<url>/info/refs?service=git-upload-pack`), and warns when
   the platform answers with a redirect, naming where it leads; it follows nothing, and a source it
   cannot reach, or whose URL is not valid, is a note; the owner is the first part of the path, so a
-  group below the owner, such as `example-co/infra/handbook`, is no other owner. `vendir.yml` is
+  group below the owner, such as `example-co/infra/handbook`, is no other owner, and an npm scope
+  such as `@example-co/brand` in a manifest names none. `vendir.yml` is
   read with `vendir_contents` of `oc_release.py`, without a YAML library; a file it cannot read is
   skipped.
 

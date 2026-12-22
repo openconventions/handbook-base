@@ -2,8 +2,9 @@
 id = "DOC-5"
 pack = "core"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 2
+revision = 3
 status = "active"
 title = "One authoritative place per statement, the current state"
 short = "Every statement has one authoritative place that describes the current state; other places link to it."
@@ -17,9 +18,10 @@ places disagree, fix the authoritative one and replace the other with a link. An
 reference and a how-to on the same subject may stand side by side, as long as they do not make the
 same statement twice.
 
-Describe the current state: no logbook paragraphs, no "since version 2" or "formerly". History
-lives in Git, in the changelog, in the decision records (see DOC-7) or in an archive that never
-counts as a rule.
+Describe the current state: no logbook paragraphs, no "since version 2" or "formerly". Keep apart
+what the source intends, what someone observed on a running system, with its date and source
+(WORK-2), and what is only planned. History lives in Git, in the changelog, in the decision records
+(see DOC-7) or in an archive that never counts as a rule.
 
 ## Why
 

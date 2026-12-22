@@ -102,6 +102,11 @@
             "required": [
               "release"
             ]
+          },
+          {
+            "required": [
+              "link"
+            ]
           }
         ],
         "properties": {
@@ -112,6 +117,10 @@
           "release": {
             "$ref": "#/$defs/relative",
             "description": "A file the build writes for the rules, relative to the release, such as agents/handbook.md."
+          },
+          "link": {
+            "$ref": "#/$defs/relative",
+            "description": "Only with delivery reference: a folder of the repository itself that path links to; may use {{parameters}}. Without the folder, nothing is linked."
           },
           "path": {
             "$ref": "#/$defs/relative",

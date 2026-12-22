@@ -2,6 +2,7 @@
 id = "GIT-1"
 pack = "software"
 level = "SHOULD"
+core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 3
 status = "active"

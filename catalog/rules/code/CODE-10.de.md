@@ -1,6 +1,6 @@
 +++
 id = "CODE-10"
-revision = 1
+revision = 2
 title = "Migrationen und gespeicherte Daten"
 short = "Eine angewandte Migration wird nie geändert; bevor Daten umgebaut werden, ist der Weg zurück bekannt."
 +++
@@ -10,7 +10,9 @@ short = "Eine angewandte Migration wird nie geändert; bevor Daten umgebaut werd
 Ändere bei Software mit gespeicherten Daten nie eine Migration, die irgendwo angewandt wurde;
 ergänze sie durch eine neue. Kläre vor einer Änderung, die Daten umbaut oder löscht, dass alte und
 neue Programmversion damit zurechtkommen (erweitern, umstellen, später entfernen) und wie man
-zurückkommt: Rückmigration, Sicherung oder Korrektur nach vorn.
+zurückkommt: Rückmigration, Sicherung oder Korrektur nach vorn. Unterlagen, die das Gesetz
+unverändert aufzubewahren verlangt, etwa Rechnungen, verändert keine Migration, auch keine eines
+Frameworks oder Redaktionssystems.
 
 ## Why
 

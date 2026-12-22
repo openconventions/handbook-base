@@ -110,8 +110,24 @@
         "core": {
           "type": "object",
           "additionalProperties": false,
-          "description": "The agents' core, agents/handbook.md: one line for every rule.",
+          "description": "The agents' core, agents/handbook.md, which every session loads: when to read which area file, and one line for every core rule.",
           "properties": {
+            "rules": {
+              "enum": [
+                "marked",
+                "all"
+              ],
+              "default": "marked",
+              "description": "marked: the MUST rules and the rules marked as core rules; all: every rule."
+            },
+            "add": {
+              "$ref": "#/$defs/rule_ids",
+              "description": "Further rules whose line the core has."
+            },
+            "remove": {
+              "$ref": "#/$defs/rule_ids",
+              "description": "Marked rules whose line the core leaves out; a MUST rule stays."
+            },
             "max_lines": {
               "type": "integer",
               "minimum": 1,
@@ -182,6 +198,9 @@
                 },
                 "title": {
                   "$ref": "#/$defs/area_titles"
+                },
+                "when": {
+                  "$ref": "#/$defs/area_when"
                 }
               }
             }
@@ -189,13 +208,14 @@
         },
         "^[a-z][a-z0-9-]*$": {
           "type": "object",
-          "required": [
-            "title"
-          ],
+          "minProperties": 1,
           "additionalProperties": false,
           "properties": {
             "title": {
               "$ref": "#/$defs/area_titles"
+            },
+            "when": {
+              "$ref": "#/$defs/area_when"
             }
           }
         }
@@ -250,6 +270,18 @@
     }
   },
   "$defs": {
+    "rule_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(X-)?[A-Z]{2,6}-[1-9][0-9]*$"
+      }
+    },
+    "area_when": {
+      "$ref": "#/$defs/area_titles",
+      "description": "When agents read the file of the area, one text per language that ends the sentence \"Before you …\", such as \"change a device\"."
+    },
     "area_key": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$"

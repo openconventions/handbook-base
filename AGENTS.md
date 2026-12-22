@@ -14,7 +14,7 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
 - `scripts/build` – rebuilds `dist/`, the release organisations vendor. Run it after changing
   `catalog/`, `locales/`, `kit/`, `schemas/`, `skills/`, `spec/`, `docs/` or `tools/`, and commit
   the result.
-- `python3 tools/handbook.py init|init-repository|check|build|audit|apply [--json]` – the handbook
+- `python3 tools/handbook.py init|init-repository|check|build|update|audit|apply [--json]` – the handbook
   tool; see [docs/reference-tool.md](docs/reference-tool.md),
   [spec/profiles.md](spec/profiles.md#tools) and [tooling][common-tooling] of common. Every error it
   reports carries a hint how to fix it; the tests fail on one without. `tools/handbook.py` is the

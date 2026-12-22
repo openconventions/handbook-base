@@ -177,13 +177,12 @@ class MigrationAndPagesTest(unittest.TestCase):
 
 class CatalogueTest(unittest.TestCase):
     def test_no_rule_carries_the_removed_fields(self):
-        """Every catalogue rule can be amended (decision 0031), and the core is one line per rule, so
-        neither extensible nor core is a field of a rule any more."""
+        """Every catalogue rule can be amended (decision 0031), so extensible is no field of a rule any more."""
         for path in sorted((ROOT / "catalog/rules").glob("*/*.en.md")):
             meta = tomllib.loads(path.read_text().split("+++")[1])
-            self.assertFalse({"extensible", "core"} & set(meta), path.name)
+            self.assertNotIn("extensible", meta, path.name)
         schema = json.loads((ROOT / "schemas/v1/rule.schema.json").read_text())
-        self.assertFalse({"extensible", "core"} & set(schema["properties"]))
+        self.assertNotIn("extensible", schema["properties"])
 
     def test_every_catalogue_rule_can_be_amended(self):
         org = test_handbook.Org()

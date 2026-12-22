@@ -3,6 +3,10 @@
 [files]
 extend-exclude = ["*.de.md", "*.fr.md", "**/locales/de.toml", "**/locales/fr.toml", "dist/"]
 
+[default]
+# German texts beside English ones, such as `when` in catalog.toml
+extend-ignore-re = ['\bde = "[^"]*"']
+
 [default.extend-words]
 # The German plural of "Repository", in the German titles of catalog.toml
 Repositorys = "Repositorys"

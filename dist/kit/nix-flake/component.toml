@@ -3,7 +3,7 @@
 id = "nix-flake"
 kind = "config"
 pack = "reference"
-description = "A Nix flake with a dev shell for x86_64-linux and aarch64-darwin that has Git, vendir and Python with PyYAML and activates the hooks in .githooks."
+description = "A Nix flake with a dev shell for x86_64-linux and aarch64-darwin that has Git, vendir, REUSE and Python with jsonschema and PyYAML and activates the hooks in .githooks unless Git has another hooks path."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CODE-9", "CODE-2"]
 licence = "CC0-1.0"

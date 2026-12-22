@@ -1,6 +1,6 @@
 +++
 id = "SEC-4"
-revision = 2
+revision = 3
 title = "Material aus Live-Systemen und über Menschen"
 short = "Material aus Live-Systemen, von Kunden oder Mitgliedern liegt in `{{private_dir}}`, nie in Git oder einem Build."
 +++
@@ -12,9 +12,13 @@ echte Menschen, etwa Kunden oder Mitglieder, in `{{private_dir}}` auf, relativ z
 ein `<repo>` darin steht für den Namen des Repositorys. Lies sie nur, wenn die Aufgabe es braucht,
 und übernimm sie oder Namen und Zahlen daraus nie ins Repository, auch nicht abgewandelt.
 
-Ein Ordner außerhalb des Repositorys ist der sicherere Ort. Liegt `{{private_dir}}` im
-Repository, lass Git diesen Ordner ignorieren und halte ihn aus Builds, Archiven und
-Build-Speichern heraus.
+Wenn der Operator nichts anderes anweist, nutzt ein KI-Agent zur Diagnose eines Live-Systems
+Ausgaben ohne Inhalt: Zustände, Exit- und Fehlercodes, Größen, Zählungen und Konfiguration ohne
+Secrets. Tauchen doch Personendaten auf, hört er auf zu lesen, verwendet sie nicht und sagt es dem
+Operator; wo nur der Inhalt die Frage beantwortet, schaut der Operator selbst.
+
+Ein Ordner außerhalb des Repositorys ist der sicherere Ort. Liegt `{{private_dir}}` im Repository,
+lass Git diesen Ordner ignorieren und halte ihn aus Builds, Archiven und Build-Speichern heraus.
 
 ## Why
 
