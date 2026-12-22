@@ -1,11 +1,11 @@
-# Translations of the catalogue
+# 🌍 Translations of the catalogue
 
 The catalogue is canonical in English; every other language is a translation of it
 ([rules](../spec/rules.md#translations)). This page records the choices of each translation, so
 that new rules read like the existing ones and an organisation knows what to change in its own
 translations (`translations/<lang>/` of its handbook repository) when its house style differs.
 
-## German (`de`)
+## 🌍 German (`de`)
 
 - **People**: the generic masculine ("Nutzer", "Mitarbeiter", "der Operator"), without gender
   characters.

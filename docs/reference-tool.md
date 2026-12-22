@@ -1,4 +1,4 @@
-# The reference tool: handbook.py
+# 🧰 The reference tool: handbook.py
 
 `tools/handbook.py` is the reference tool of the handbook specification: every release
 of handbook-base and every handbook release built from it ships it. This document describes how
@@ -10,7 +10,7 @@ It needs Python 3.11 or later with `jsonschema` 4.18 or later. Findings, `--json
 codes follow [tooling][common-tooling] of common; every error it reports carries a hint, and a hint
 that points into the specification names the file in the vendored release.
 
-## Files
+## 📁 Files
 
 `tools/handbook.py` is the entry point and the only executable file; the code is in the package
 `tools/handbook_tool/` next to it, which every release ships with it, together with
@@ -27,7 +27,7 @@ into the release it runs from.
 | `repository`, `runner`, `audit`, `report` | What a repository declares, holds and is called; the runner of the kit's checks; `audit` and its Markdown report. |
 | `apply`, `init`, `update`, `cli` | `apply`, `init` and `init-repository`, `update`, and the command line. |
 
-## Command lines
+## 💻 Command lines
 
 ```sh
 python3 handbook-base/dist/tools/handbook.py init handbook --name "Example Co" \
@@ -56,7 +56,7 @@ python3 external/handbook/tools/handbook.py audit external/handbook/ . --markdow
 Every command takes `--json` and then prints its findings in the shared format instead of its
 text; the audit's report files are written all the same.
 
-## init
+## 🚀 init
 
 `init` writes a new handbook repository:
 
@@ -88,7 +88,7 @@ How it writes them:
 - It refuses a folder that is not empty, and with `--force` adds only the missing files; it never
   replaces a file. Once handbook-base is vendored, `check` and `build` pass.
 
-## init-repository
+## 🚀 init-repository
 
 `init-repository` writes the [repository declaration](../spec/profiles.md#repository-declaration)
 of a consuming repository, with `handbook_dir` when `--handbook-dir` is not the default and a
@@ -107,7 +107,7 @@ release, and a line that says the repository's deviations are in `repository.tom
   their licence text; a folder that keeps a licence text of its own other than that licence, such
   as `src/fonts/OFL-1.1.txt`, gets an annotation with its licence and a warning to add the
   copyright line of its files. A licence text is a file `<identifier>.txt` of a common SPDX
-  licence or of a `LicenseRef-…`, among the repository's own files ([apply](#apply)).
+  licence or of a `LicenseRef-…`, among the repository's own files ([apply](#-apply)).
 - It never replaces a file. The name comes from `--name`, else from Git as for `init`.
 - When `--source` names the folder of a handbook release, or the tool is the one of a handbook
   release, it writes with that release's labels, so an organisation whose own rule asks for a line
@@ -115,7 +115,7 @@ release, and a line that says the repository's deviations are in `repository.tom
   whose target is `AGENTS.md`, `.gitattributes` or `REUSE.toml` and that applies to the repository
   takes the place of the file, for `apply` to copy.
 
-## check and build
+## ✅ check and build
 
 `check` validates what [profiles](../spec/profiles.md#tools) lists; `build` runs
 the same checks first, stops on an error and writes to `dist/` next to `handbook.toml` unless
@@ -178,7 +178,7 @@ one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 ->
 - The line of a rule with an amendment that has a `short` reads, for example,
   `- **AGT-4** (MUST): <the rule's short> Example Co: <the amendment's short>`.
 
-## update
+## 🔄 update
 
 `update <profile> [<version>]` moves the handbook repository to another release of handbook-base, by
 default the latest release tag of the Git source in `vendir.yml` (`git ls-remote`, without
@@ -205,7 +205,7 @@ repository still vendors its old handbook, so `update` does not run `apply` itse
 that uses the command runs it from the new release, such as
 `python3 ../handbook-base/dist/tools/handbook.py update .`, because the old one lacks it.
 
-## apply
+## 📥 apply
 
 `apply` delivers the [kit](../spec/kit.md#in-the-build-and-in-repositories) into a repository;
 `apply --check` changes nothing and fails when a link is missing or wrong.
@@ -235,7 +235,7 @@ the checkout, or work in WSL, where links work as on Linux. `apply` and the audi
 file and name the cause in their hint; check the file out again once links work, or deselect the
 component and keep a file of your own.
 
-## audit
+## 🔍 audit
 
 `audit` takes the profile folder or a built handbook release, then the repositories. It prints the
 conformance report of [deviations](../spec/deviations.md#audit-and-conformance-report) in

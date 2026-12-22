@@ -248,7 +248,7 @@ every other vendored release it finds next to it and in `external/` (a folder wi
 repository names (in `REUSE.toml`, `.license` files or headers) and keeps as `<licence>.txt`
 elsewhere, such as `src/fonts/OFL-1.1.txt` of a brand. The repository's own files are, in a Git
 working tree, those that Git tracks or would track, and otherwise the files outside the folders of
-tools ([own files](../docs/reference-tool.md#apply)). It never overwrites a file or a link and
+tools ([own files](../docs/reference-tool.md#-apply)). It never overwrites a file or a link and
 judges every path on its resolved form: nothing is written through a folder link that leads out of
 the repository, into `.git/` or into the vendored handbook, whatever the spelling or case of the
 path. A path that already exists is kept and, for a `reference` component, reported as a problem,

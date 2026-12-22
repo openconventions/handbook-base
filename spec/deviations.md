@@ -207,4 +207,4 @@ it. The
 audit never runs code of an audited repository ([checks](kit.md#checks)).
 
 The conformance report is written for people in the handbook's language; how the reference
-implementation translates it is in [its documentation](../docs/reference-tool.md#audit).
+implementation translates it is in [its documentation](../docs/reference-tool.md#-audit).
