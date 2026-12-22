@@ -6,6 +6,19 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-22
+
+### Fixed
+
+- `apply` removes links into the vendored handbook whose file the release no longer ships, such as a
+  skill with a new name. Until now only the audit named them.
+- `apply` also replaces an old link `.editorconfig` by a copy where the component does not apply to
+  the kind of the repository.
+- The check `no-secret-files` no longer fails in a build sandbox without Git, such as the one of
+  `nix flake check`: a copy without `.git` holds nothing that would be committed.
+- The skill `dependency-maintenance` ticks a box on Renovate's dashboard only when the task asks for
+  it.
+
 ## [0.7.0] - 2026-12-22
 
 The last larger change before the publication: clearer names, a pack of its own for work with AI

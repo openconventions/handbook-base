@@ -248,15 +248,19 @@ every other vendored release it finds next to it and in `external/` (a folder wi
 repository names (in `REUSE.toml`, `.license` files or headers) and keeps as `<licence>.txt`
 elsewhere, such as `src/fonts/OFL-1.1.txt` of a brand. The repository's own files are, in a Git
 working tree, those that Git tracks or would track, and otherwise the files outside the folders of
-tools ([own files](../docs/reference-tool.md#-apply)). It never overwrites a file or a link and
+tools ([own files](../docs/reference-tool.md#-apply)). It never overwrites a file and
 judges every path on its resolved form: nothing is written through a folder link that leads out of
 the repository, into `.git/` or into the vendored handbook, whatever the spelling or case of the
 path. A path that already exists is kept and, for a `reference` component, reported as a problem,
 and a path that cannot be written is reported and the other targets are still handled. A target with
 `link` is created last and only when the folder it names exists; whatever is at its path already
 belongs to the repository and stays, without a problem. `apply` leaves out the scaffold of
-`check-script` in a repository whose `check_command` names another gate. `apply` never
-removes anything, also no licence text ([licences][common-releases-licences]). The handbook
+`check-script` in a repository whose `check_command` names another gate.
+
+`apply` cleans up only after earlier releases: it replaces a link to the source of a component that
+is a `scaffold` today by a copy, and removes a link into the vendored handbook whose file the
+release no longer ships, with the folder that this leaves empty. It removes nothing else, also no
+licence text ([licences][common-releases-licences]). The handbook
 repository applies the kit to itself like every other repository, once it has vendored its own
 release: first `build`, then vendor, then `apply` ([consuming
 repositories](profiles.md#consuming-repositories)). `--check` changes nothing and fails when a link

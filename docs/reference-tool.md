@@ -228,6 +228,8 @@ command, and that of 0.5.0 advises deleting sentences that ask for more than the
 - A scaffold target that exists is kept and never merged into: when it differs from the release's
   copy, such as a `.claude/settings.json` that lacks rules of `claude-settings`, the note says so
   and names the copy to compare it with.
+- It removes a link only when it leads into the vendored handbook and its file is gone there, after
+  the release was verified. Worktrees and submodules inside the repository are left alone.
 
 ### Symbolic links on Windows
 

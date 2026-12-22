@@ -18,7 +18,7 @@ from .profile import ReleaseHandbook
 from .repository import (
     NameSource, foreign_git_owner, git_redirect, handbook_folder_problem, licence_ids, link_as_text, link_state,
     local_vendir_sources, missing_licences, raw_declaration, read_declaration, repository_name, reuse_annotation_glob,
-    source_licences, target_problem, vendir_git_sources, vendored_releases,
+    source_licences, stale_links, target_problem, vendir_git_sources, vendored_releases,
 )
 from .runner import own_release, run_checks
 from .text import as_date
@@ -503,17 +503,5 @@ def audit_scaffold(f, repo, name, component, targets, base, result):
 def audit_stale_links(f, repo, name, base, targets):
     """Warns about links into the vendored handbook whose file the release no longer ships, such as those
     of a kit component that a later release removed."""
-    release = os.path.normpath(repo / base)
-    for root, folders, files in os.walk(repo):
-        here = Path(root)
-        links = [entry for entry in [*files, *folders] if (here / entry).is_symlink()]
-        folders[:] = [d for d in folders if d not in (".git", "node_modules") and d not in links
-                      and os.path.normpath(here / d) != release]
-        for entry in sorted(links):
-            path = here / entry
-            rel = path.relative_to(repo).as_posix()
-            target = os.path.normpath(path.parent / os.readlink(path))
-            if rel in targets or path.exists() or not (target == release or target.startswith(release + os.sep)):
-                continue
-            say(f, "warning", f"{name}/{rel}", "link_stale", target=Path(target).relative_to(repo).as_posix(),
-                path=f"{name}/{rel}")
+    for rel, target in stale_links(repo, base, targets):
+        say(f, "warning", f"{name}/{rel}", "link_stale", target=target, path=f"{name}/{rel}")

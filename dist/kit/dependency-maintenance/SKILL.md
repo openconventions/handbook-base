@@ -20,7 +20,7 @@ gh issue list --search "Dependency Dashboard in:title"
 Sort the pull requests by kind: routine (minor, patch, digest, pin), major, security fix, release of
 the organisation, lockfile maintenance. Read the whole Dependency Dashboard: a release of the
 organisation (`own-releases`) under "Rate-Limited", "Pending Status Checks" or "Awaiting Schedule"
-has no pull request yet; tick its box to get one.
+has no pull request yet; tick its box only when the task asks for it.
 
 ## 2. Work through them, one at a time
 
