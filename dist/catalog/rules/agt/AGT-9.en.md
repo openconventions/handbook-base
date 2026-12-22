@@ -1,6 +1,6 @@
 +++
 id = "AGT-9"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
@@ -21,9 +21,8 @@ case, this file or this phase? If in doubt, ask the operator instead of generali
 
 ## Why
 
-A rule in prose holds only while someone reads it; a check holds on every run, and an interface
-that does not allow the mistake needs neither. Agents also tend to take a single correction as a
-lasting law and bend everything after it to fit.
+A rule in prose holds only while someone reads it; a check holds on every run. Agents also tend to
+take a single correction as a lasting law and bend everything after it to fit.
 
 ## Example
 

@@ -1,6 +1,6 @@
 +++
 id = "GOV-2"
-revision = 1
+revision = 2
 title = "Rollen statt Namen"
 short = "Regeln und Dokumente nennen Rollen, nicht Menschen; eine getrennte, private Liste sagt, wer welche Rolle hat."
 +++
@@ -8,13 +8,12 @@ short = "Regeln und Dokumente nennen Rollen, nicht Menschen; eine getrennte, pri
 ## Rule
 
 Nenne in Regeln, Dokumenten, Vorlagen und Agent-Dateien Rollen statt Menschen: den Kassenwart, den
-Klassenlehrer, die Rufbereitschaft, den Verantwortlichen für `website`. Halte die Zuordnung von
-Rollen zu Menschen in einer getrennten, privaten Liste fest, die eine benannte Rolle aktuell hält.
-Sie enthält nur, was nötig ist, etwa Rolle, Person, seit wann und wie man sie erreicht, und sie
-bleibt wie alle echten Personendaten außerhalb jedes Repositorys (siehe SEC-2).
+Klassenlehrer, die Rufbereitschaft. Halte die Zuordnung von Rollen zu Menschen in einer getrennten,
+privaten Liste außerhalb jedes Repositorys fest, die eine benannte Rolle aktuell hält. Sie enthält
+nur, was nötig ist, etwa Rolle, Person, seit wann und wie man sie erreicht.
 
-Wo Gesetz oder Vertrag den Namen einer Person verlangen, etwa im Impressum oder in einem
-unterschriebenen Dokument, steht der Name dort und nur dort.
+Wo Gesetz, Satzung oder Vertrag den Namen einer Person verlangen, etwa im Impressum, in einem
+unterschriebenen Dokument oder im Protokoll einer Wahl, steht der Name dort und nur dort.
 
 ## Why
 

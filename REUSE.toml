@@ -34,6 +34,7 @@ path = [
   ".markdownlint-cli2.yaml",
   ".editorconfig-checker.json",
   ".typos.toml",
+  "lychee.toml",
   "repository.toml",
   ".github/**",
   ".claude/**",

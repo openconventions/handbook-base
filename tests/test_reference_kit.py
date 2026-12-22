@@ -28,10 +28,10 @@ class ReferenceKitTest(unittest.TestCase):
     def setUp(self):
         self.org = Org()
         self.addCleanup(self.org.cleanup)
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nupdate_schedule = "monthly"\n'
                       'min_release_days = "5"\n'
-                      'check_on = \'{ push: { branches: ["renovate/**"], tags: ["v*"] }, workflow_dispatch: {} }\'')
+                      'ci_runs = "releases-and-updates"')
         self.repo = self.org.repos / "website"
         code, _, err = run("build", self.org.profile, "--out", self.repo / "external/handbook")
         self.assertEqual(code, 0, err)
@@ -43,7 +43,7 @@ class ReferenceKitTest(unittest.TestCase):
     def test_the_reference_pack_is_opt_in(self):
         code, out, _ = run("check", test_handbook.PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("and 7 kit components", out)  # the fixture adopts core and software only
+        self.assertIn("and 6 kit components", out)  # the fixture does not adopt it
         self.assertTrue(set(REFERENCE) <= set(self.kit()))
 
     def test_a_release_component_ships_only_in_the_release(self):
@@ -76,7 +76,7 @@ class ReferenceKitTest(unittest.TestCase):
         delivered = {p.relative_to(self.repo).as_posix() for p in self.repo.rglob("default.json")}
         self.assertEqual(delivered, {"external/handbook/kit/renovate-preset/default.json"})
         self.assertEqual(run("apply", self.repo, "--check")[0], 0)
-        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks")
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--verbose")
         links = [line for line in out.split("\n") if line.startswith("- Kit-Links:")]
         self.assertEqual(len(links), 1, out)
         self.assertIn("`renovate.json` Kopie", links[0])
@@ -97,7 +97,7 @@ class ReferenceKitTest(unittest.TestCase):
         self.assertEqual(run("apply", self.repo)[0], 0)
         public = json.loads((self.repo / "renovate.json").read_text())
         self.assertEqual(public["fetchChangeLogs"], "off")
-        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks")
+        code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--no-checks", "--verbose")
         self.assertNotIn("| website/renovate.json |", out)  # equals the file for its visibility
         (self.repo / "renovate.json").unlink()
         declaration.write_text(declaration.read_text().replace('"public"', '"private"'))

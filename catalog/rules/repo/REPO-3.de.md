@@ -24,6 +24,6 @@ Archive behalten, was sichtbar war. Ein privates lässt sich jederzeit öffnen.
 ## Example
 
 Der Vorstand des Vereins beschließt in seiner Sitzung, das Repository `website` zu öffnen; das
-Protokoll hält den Beschluss fest (GOV-1), und der Schriftführer prüft die Historie, bevor er es
-umstellt. Ein Open-Source-Projekt hält einmal fest, dass alle seine Repositorys öffentlich sind,
-und legt neue deshalb gleich öffentlich an.
+Protokoll hält es fest, und der Schriftführer prüft die Historie, bevor er es umstellt. Ein
+Open-Source-Projekt hält einmal fest, dass alle seine Repositorys öffentlich sind, und legt neue
+deshalb gleich öffentlich an.

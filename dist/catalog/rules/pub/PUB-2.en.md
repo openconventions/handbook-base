@@ -11,16 +11,15 @@ short = "Photos, names and other details of people are published only with conse
 
 ## Rule
 
-Publish photos, videos, recordings, names and other details of people who can be identified, such
-as their age, class, contact details or health, only with their consent or another legal basis the
+Publish photos, videos, recordings, names and other details of people who can be identified, such as
+their age, class, contact details or health, only with their consent or another legal basis the
 organisation has recorded, such as a legal duty (an imprint). For photos and recordings, and for
 anything about children, consent stays the rule; for children, ask those who hold parental
 responsibility, as the law requires.
 
-Note each consent: who gave it, for which material and channels, and when, kept where the
-organisation keeps such records, outside every repository (see SEC-2). Consent can be withdrawn at
-any time; then remove the material from every channel the organisation controls without delay and
-note the withdrawal.
+Note each consent, outside every repository (SEC-2): who gave it, for which material and channels,
+and when. Consent can be withdrawn at any time; then remove the material without delay from every
+channel the organisation controls and note the withdrawal.
 
 ## Why
 

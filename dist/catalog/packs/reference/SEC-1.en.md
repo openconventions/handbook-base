@@ -2,6 +2,10 @@
 rule = "SEC-1"
 +++
 
-The kit's `.claude/settings.json` denies Claude Code's own tools `.env` files and keys, and
-decrypting with `sops` or `age`; it covers neither a shell nor other programs or agents. A
-repository that keeps a settings file of its own adds the kit's rules to it by hand.
+Secrets that belong into a repository, such as those of a host, are encrypted with SOPS: builds,
+checks and CI read only the encrypted form, only the target holds the key, and agents never decrypt.
+
+The kit's `.claude/settings.json` denies Claude Code's own tools `.env` files and keys, except
+templates such as `.env.example`, and decrypting with `sops` or `age`; it covers neither a shell nor
+other programs or agents. The kit's `.gitignore` keeps `.env` files out of Git. A repository that
+keeps a settings file of its own adds the kit's rules to it by hand.

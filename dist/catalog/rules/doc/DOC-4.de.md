@@ -27,5 +27,4 @@ eine Sperre nicht.
 
 Statt „WICHTIG: NIEMALS .env-Dateien lesen!!!“ verbieten die Einstellungen des KI-Agenten das Lesen
 von `.env`-Dateien und Schlüsseln, und die `AGENTS.md` sagt: „Die Einstellungen sperren das Lesen
-von `.env`-Dateien und Schlüsseln (SEC-1).“ In der Referenzumsetzung ist diese Sperre eine
-Deny-Regel in `.claude/settings.json`.
+von `.env`-Dateien und Schlüsseln (SEC-1).“

@@ -1,0 +1,3 @@
+# The link check of scripts/check. A page of the catalogue links to another one by the name it has in
+# a handbook, without the language.
+remap = ['(.*/catalog/pages/[a-z-]+)\.md$ $1.en.md']

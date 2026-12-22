@@ -19,6 +19,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parent.parent
 BASE_VERSION = (ROOT / "VERSION").read_text().strip()  # the catalogue version this tree releases
 FIXTURE = ROOT / "tests" / "fixtures" / "example-co"
+TEMPLATE = ROOT / "tests/fixtures/kit/decision-record"
 PROFILE = FIXTURE / "handbook"
 sys.path.insert(0, str(ROOT / "tools"))
 import handbook_tool as handbook  # noqa: E402  (it puts oc_release of external/common/ on the path)
@@ -55,7 +56,8 @@ def tearDownModule():
 
 
 class Org:
-    """A writable copy of the fixture organisation with its own copy of the catalogue."""
+    """A writable copy of the fixture organisation with its own copy of the catalogue, whose kit also has a
+    translated template that is copied once."""
 
     def __init__(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -63,6 +65,7 @@ class Org:
         shutil.copytree(FIXTURE, self.root / "example-co")
         for name in ("catalog", "locales", "kit", "schemas", "LICENSES", "external/common"):
             shutil.copytree(ROOT / name, self.root / "base" / name)
+        shutil.copytree(TEMPLATE, self.root / "base/kit/decision-record")
         shutil.copy(ROOT / "VERSION", self.root / "base" / "VERSION")
         self.profile = self.root / "example-co" / "handbook"
         self.repos = self.root / "example-co" / "repos"
@@ -110,7 +113,7 @@ class CheckTest(unittest.TestCase):
     def test_fixture_passes(self):
         code, out, _ = run("check", PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s), 50 rules and 7 kit components", out)
+        self.assertIn("0 error(s), 0 warning(s), 50 rules and 6 kit components", out)
 
     def test_errors(self):
         explanation = '\n[[explanation]]\nrule = "{}"\nscope = "*"\nreason = "We follow our own practice here."\n'
@@ -120,8 +123,6 @@ class CheckTest(unittest.TestCase):
             "DOC-99 is not a rule": [lambda o: o.append("exceptions.toml", explanation.format("DOC-99"))],
             "expires must be later than granted": [
                 lambda o: o.edit("exceptions.toml", r"^expires = 2027-02-01$", "expires = 2026-01-01")],
-            "kit.strict: nothing is not a component of the catalogue or of the profile": [
-                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["nothing"]\n')],
             "the reason is empty": [
                 lambda o: o.append("exceptions.toml", '\n[[explanation]]\nrule = "GIT-1"\nscope = "*"\n'
                                    'reason = "  "\n')],
@@ -158,7 +159,7 @@ class CheckTest(unittest.TestCase):
                                    .read_text().replace('"X-HW-1"', '"HW-2"'))],
             "pack 'ui' is not one of the adopted packs": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r'^pack = "core"$', 'pack = "ui"')],
-            "AGT-4.de.md: revision 3 differs from revision 4": [lambda o: o.bump(languages=("en",))],
+            "AGT-4.de.md: revision 4 differs from revision 5": [lambda o: o.bump(languages=("en",))],
             "unknown parameter {{lab_dir}}": [
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"Inventar e[i]n\.$", "Inventar `{{lab_dir}}`.")],
             "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge": [
@@ -192,11 +193,7 @@ class CheckTest(unittest.TestCase):
         """What breaks nothing is a warning or a note (decision 0032 of the project): the check passes."""
         cases = {
             ("note", "GIT-1 is a SHOULD rule; its exception counts, an explanation would be enough"): [
-                lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"$', 'rule = "GIT-1"')],
-            ("warning", "kit.strict: editorconfig is a component of kind config, not a check, so it changes "
-                        "nothing"): [lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["editorconfig"]\n')],
-            ("warning", "kit.strict: the check update-gate is not part of this handbook"): [
-                lambda o: o.append("handbook.toml", '\n[kit]\nstrict = ["update-gate"]\n')],
+                lambda o: o.edit("exceptions.toml", r'^rule = "AGT-4"\nrevision = 4$', 'rule = "GIT-1"')],
             ("warning", "kit.deselect: nothing is not a component of the catalogue, so it leaves nothing out"): [
                 lambda o: o.append("handbook.toml", '\n[kit]\ndeselect = ["nothing"]\n')],
             ("warning", "differs from revision 1 of the canonical file; the build uses X-HW-1.de.md instead"): [
@@ -247,7 +244,7 @@ class CheckTest(unittest.TestCase):
     def test_outdated_exception_is_a_warning(self):
         code, out, _ = self.check(lambda o: o.bump())
         self.assertEqual(code, 0, out)
-        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 3; review it against revision 4",
+        self.assertIn("warning: exceptions.toml: exception AGT-4: given for revision 4; review it against revision 5",
                       out)
 
 
@@ -275,9 +272,8 @@ class BuildTest(unittest.TestCase):
                  "working"]
         expected = {"SHA256SUMS", "manifest.json", "rules.json", "agents/handbook.md", "docs/deviations.md",
                     "docs/handbook.md"}
-        expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in areas}
-        expected |= {"kit.json", "REUSE.toml", "kit/agents-entry/check.py", "kit/decision-record/template.md",
-                     "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
+        expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in [*areas, "new-repository"]}
+        expected |= {"kit.json", "REUSE.toml", "kit/agents-entry/check.py", "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
                      "kit/x-device-register/devices.md", "kit/no-secret-files/check.py"}
         expected |= {f"LICENSES/{name}.txt" for name in ("CC-BY-4.0", "LicenseRef-Example-Co", "CC0-1.0",
                                                           "Apache-2.0")}
@@ -322,7 +318,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn("**Kurz:**", self.read("agents/security.md"))
 
     def test_parameters_are_filled_in(self):
-        self.assertIn("Git-Befugnis `branch`", self.read("agents/handbook.md"))
+        self.assertIn("Git `branch`; ", self.read("agents/handbook.md"))
         self.assertIn("`../private/<repo>/`", self.read("agents/security.md"))
         for path in self.dist.rglob("*"):
             if path.is_file() and path.parent.name not in ("tools", "handbook_tool", "v1"):
@@ -346,7 +342,8 @@ class BuildTest(unittest.TestCase):
 
     def test_rules_json_carries_deviations(self):
         rules = {r["id"]: r for r in json.loads(self.read("rules.json"))["rules"]}
-        self.assertEqual(rules["AGT-4"]["params"], {"git_autonomy": "branch"})
+        self.assertEqual(rules["AGT-4"]["params"], {"git_autonomy": "branch", "agent_deploys": "on-instruction",
+                                                    "agent_user_data": "on-instruction"})
         [exception] = rules["AGT-4"]["deviations"]
         self.assertEqual((exception["type"], exception["for_current_revision"]), ("exception", True))
         self.assertEqual(rules["DOC-7"]["deviations"][0]["type"], "explanation")
@@ -390,7 +387,7 @@ class BuildTest(unittest.TestCase):
         org.bump()
         code, _, err, dist = self.build(org)
         self.assertEqual(code, 0, err)
-        self.assertIn("**Gegeben für Revision 3; gegen Revision 4 prüfen, gilt weiter.**",
+        self.assertIn("**Gegeben für Revision 4; gegen Revision 5 prüfen, gilt weiter.**",
                       (dist / "docs/deviations.md").read_text())
 
     def test_build_is_deterministic_and_check_compares(self):
@@ -401,7 +398,9 @@ class BuildTest(unittest.TestCase):
         again = org.root / "again"
         run("build", org.profile, "--out", again)
         self.assertEqual(handbook.compare(dist, again), [])
-        self.assertEqual(handbook.compare(self.dist, dist), [])
+        other = Org()  # the same in another place
+        self.addCleanup(other.cleanup)
+        self.assertEqual(handbook.compare(self.build(other)[3], dist), [])
         self.assertEqual(self.build(org, "--check")[0], 0)
         (dist / "docs/git.md").write_text("changed\n")
         (dist / "stray.md").write_text("stray\n")
@@ -515,7 +514,7 @@ class AuditTest(unittest.TestCase):
     def audit(self, *repos, today="2027-01-15", strict=False, complete=False):
         report = self.org.root / "report.json"
         code, out, _ = run("audit", self.org.profile, *[self.org.repos / r for r in repos],
-                           "--today", today, "--report", report, *(["--strict"] if strict else []),
+                           "--today", today, "--report", report, "--verbose", *(["--strict"] if strict else []),
                            *(["--all"] if complete else []))
         data = json.loads(report.read_text())
         findings = [(f["level"], f["where"], f["message"]) for f in data["findings"]]
@@ -554,7 +553,7 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(repos["website"]["explanations"], ["DOC-7"])
         # The Markdown report follows the handbook's language; the JSON report keeps English values.
         self.assertIn("# Konformitätsbericht: Example Co", out)
-        self.assertIn("| SEC-2 | 2 | legacy-* | 2025-03-01 | 2026-03-01 | abgelaufen |", out)
+        self.assertIn("| SEC-2 | 3 | legacy-* | 2025-03-01 | 2026-03-01 | abgelaufen |", out)
         self.assertEqual([e["status"] for e in data["exceptions"]], ["valid", "expired"])
 
     def test_clean_repository_passes(self):
@@ -569,8 +568,8 @@ class AuditTest(unittest.TestCase):
         self.pin()
         code, _, data, findings = self.audit("deploy-bot", today="2026-02-15")
         self.assertEqual(code, 0, findings)  # a new revision asks for a review; the exception still counts
-        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 3 of AGT-4; "
-                           "review it against revision 4, it still counts")
+        self.assertFinding(findings, "warning", "exceptions.toml: exception AGT-4", "given for revision 4 of AGT-4; "
+                           "review it against revision 5, it still counts")
         self.assertEqual(len([f for f in findings if "review it against" in f[2]]), 1)  # not also from check
         self.assertEqual(data["exceptions"][0]["status"], "valid")
         self.assertEqual(data["repositories"][0]["exceptions"], ["AGT-4"])
@@ -763,7 +762,7 @@ class VersionAndLanguageTest(unittest.TestCase):
         self.org.write("VERSION", "1.02.0\n")
         self.assertIn("'1.02.0' is not a version X.Y.Z without leading zeros", run("check", self.org.profile)[1])
         self.org.write("VERSION", "1.0.0\n")
-        self.org.edit("handbook.toml", r"^name = \"example-co/handbook\".*$", 'name = "example-co/handbook"\nversion = "1.0.0"')
+        self.org.edit("handbook.toml", r"^release = .*$", 'release = "example-co/handbook"\nversion = "1.0.0"')
         self.assertIn("Additional properties are not allowed ('version'", run("check", self.org.profile)[1])
 
     def test_catalogue_version_comes_from_its_version_file(self):
@@ -889,21 +888,21 @@ class KitTest(unittest.TestCase):
         self.assertIn("`external/handbook/agents/handbook.md`", skill)
         self.assertNotIn(".agents/handbook.md", skill)
         self.assertIn("| LAB-0001 |", (dist / "kit/x-device-register/devices.md").read_text())
-        self.assertEqual((dist / "kit/editorconfig/editorconfig").read_text(),  # templated, with its default
-                         (ROOT / "kit/editorconfig/editorconfig").read_text().replace("{{markdown_max_line_length}}", "off"))
+        self.assertEqual((dist / "kit/editorconfig/editorconfig").read_bytes(),
+                         (ROOT / "kit/editorconfig/editorconfig").read_bytes())
         self.assertFalse((dist / "kit/handbook-core").exists())
 
     def test_translated_sources_follow_the_language(self):
         code, _, err, dist = self.build()
         self.assertEqual(code, 0, err)
         self.assertEqual((dist / "kit/decision-record/template.md").read_bytes(),
-                         (ROOT / "kit/decision-record/template.de.md").read_bytes())
+                         (TEMPLATE / "template.de.md").read_bytes())
         self.assertFalse((dist / "kit/decision-record/template.de.md").exists())
         self.org.edit("handbook.toml", r'^language = "de"$', 'language = "fr"')
         code, _, err, dist = self.build()
         self.assertEqual(code, 0, err)
         self.assertEqual((dist / "kit/decision-record/template.md").read_bytes(),
-                         (ROOT / "kit/decision-record/template.md").read_bytes())
+                         (TEMPLATE / "template.md").read_bytes())
         self.assertIn("template.md: no 'fr' variant, using 'en'", err)
 
     def test_own_component_replaces_a_catalogue_component(self):
@@ -954,7 +953,7 @@ class KitTest(unittest.TestCase):
         self.check_fails("unknown parameter {{runner}}")
 
     def test_templated_files_use_no_options_of_other_components(self):
-        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "software", "reference"]')
+        self.org.edit("handbook.toml", r"^packs = .*$", 'packs = ["core", "agents", "software", "reference"]')
         self.org.append("kit/x-device-register/devices.md", "\nChecks run `{{check_on}}`.\n")
         self.check_fails("{{check_on}} is an option of another component")
 
@@ -1120,13 +1119,13 @@ class ApplyTest(unittest.TestCase):
         skill = self.repo / ".agents/skills/review-deviations/SKILL.md"
         self.assertEqual(os.readlink(skill), "../../../external/handbook/kit/review-deviations/SKILL.md")
         self.assertEqual(os.readlink(self.repo / ".agents/handbook.md"), "../external/handbook/agents/handbook.md")
-        self.assertEqual(os.readlink(self.repo / ".editorconfig"), "external/handbook/kit/editorconfig/editorconfig")
+        self.assertFalse((self.repo / ".editorconfig").is_symlink())
         template = self.repo / "docs/decisions/template.md"
         self.assertFalse(template.is_symlink())
-        self.assertEqual(template.read_text(), (ROOT / "kit/decision-record/template.de.md").read_text())
+        self.assertEqual(template.read_text(), (TEMPLATE / "template.de.md").read_text())
         self.assertEqual({p.name for p in (self.repo / "LICENSES").iterdir()}, self.LICENCES)
         self.assertIn("skipped: x-device-register (does not apply)", out)  # private only; website is public
-        self.assertIn("3 linked, 1 copied, 4 licence text(s), 0 problem(s)", out)
+        self.assertIn("2 linked, 2 copied, 4 licence text(s), 0 problem(s)", out)
         template.write_text("Our own template.\n")
         code, out, _ = run("apply", self.repo)
         self.assertEqual(code, 0, out)
@@ -1138,7 +1137,7 @@ class ApplyTest(unittest.TestCase):
     def test_check_changes_nothing(self):
         code, out, _ = run("apply", self.repo, "--check")
         self.assertEqual(code, 1, out)
-        self.assertIn("problem: .editorconfig: missing", out)
+        self.assertIn("problem: .agents/handbook.md: missing", out)
         self.assertIn("would copy: docs/decisions/template.md", out)
         self.assertIn("would copy: LICENSES/CC0-1.0.txt", out)
         for path in (".editorconfig", ".agents", "docs", "LICENSES"):
@@ -1146,11 +1145,14 @@ class ApplyTest(unittest.TestCase):
 
     def test_never_overwrites(self):
         (self.repo / ".editorconfig").write_text("root = true\n")
+        (self.repo / ".agents").mkdir()
+        (self.repo / ".agents/handbook.md").write_text("mine\n")
         (self.repo / "LICENSES").mkdir()
         (self.repo / "LICENSES/CC0-1.0.txt").write_text("mine\n")
         code, out, _ = run("apply", self.repo)
         self.assertEqual(code, 1, out)
-        self.assertIn("problem: .editorconfig: not a link", out)
+        self.assertIn("problem: .agents/handbook.md: not a link", out)
+        self.assertEqual((self.repo / ".agents/handbook.md").read_text(), "mine\n")
         self.assertEqual((self.repo / ".editorconfig").read_text(), "root = true\n")
         self.assertEqual((self.repo / "LICENSES/CC0-1.0.txt").read_text(), "mine\n")
         self.assertTrue((self.repo / ".agents/skills/review-deviations/SKILL.md").is_symlink())
@@ -1164,7 +1166,7 @@ class ApplyTest(unittest.TestCase):
             self.assertEqual(code, 1, out)
             self.assertIn("problem: .agents/handbook.md: its folder resolves to a place outside the repository", out)
         self.assertEqual(list(outside.iterdir()), [])
-        self.assertIn("linked: .editorconfig", out)
+        self.assertIn("copied: .editorconfig", out)
 
     def test_links_through_a_folder_link_inside_the_repository(self):
         (self.repo / "config/agents").mkdir(parents=True)
@@ -1182,15 +1184,23 @@ class ApplyTest(unittest.TestCase):
         code, out, _ = run("apply", self.repo)
         self.assertEqual(code, 1, out)
         self.assertIn("problem: docs/decisions/template.md: cannot be written", out)
-        self.assertIn("linked: .editorconfig", out)
+        self.assertIn("copied: .editorconfig", out)
         self.assertIn("copied: LICENSES/CC0-1.0.txt", out)
 
-    def test_links_that_are_not_permitted_are_problems(self):
+    def test_without_symbolic_links_apply_copies(self):
+        """Windows without Developer Mode: the file is copied, counts as delivered and is compared again."""
         with mock.patch.object(Path, "symlink_to", side_effect=PermissionError(1, "Operation not permitted")):
             code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        core, vendored = self.repo / ".agents/handbook.md", self.repo / "external/handbook/agents/handbook.md"
+        self.assertIn("copied: .agents/handbook.md (no symbolic links here", out)
+        self.assertFalse(core.is_symlink())
+        self.assertEqual(core.read_bytes(), vendored.read_bytes())
+        self.assertEqual(run("apply", self.repo, "--check")[0], 0)
+        core.write_text("older\n")
+        code, out, _ = run("apply", self.repo, "--check")
         self.assertEqual(code, 1, out)
-        self.assertIn("problem: .editorconfig: cannot be written: Operation not permitted", out)
-        self.assertIn("copied: docs/decisions/template.md", out)
+        self.assertIn(".agents/handbook.md", out)
 
     def test_kit_json_is_validated_and_unsafe_targets_refused(self):
         self.rewrite_kit(lambda data: data["components"][0].update(delivery="copy"))
@@ -1245,7 +1255,7 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         code, out, _ = run("apply", self.repo)
         self.assertEqual(code, 0, out)
-        self.assertEqual(os.readlink(self.repo / ".editorconfig"), "handbook/kit/editorconfig/editorconfig")
+        self.assertEqual(os.readlink(self.repo / ".agents/handbook.md"), "../handbook/agents/handbook.md")
         self.assertEqual(json.loads((self.repo / "handbook/kit.json").read_text())["handbook_dir"], "handbook/")
 
     def test_licence_texts_never_go_out_of_the_repository(self):
@@ -1350,7 +1360,7 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
                 self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
-                self.assertIn("49 rules and 6 kit components", out)
+                self.assertIn("39 rules and 3 kit components", out)
                 code, _, err = run("build", folder)
                 self.assertEqual(code, 0, err)
                 self.assertEqual(oc_release.verify(folder / "dist"), [])
@@ -1374,6 +1384,7 @@ class InitTest(unittest.TestCase):
         files = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
         self.assertEqual(files, {"handbook.toml", "VERSION", "exceptions.toml", "repository.toml", "AGENTS.md",
                                  "README.md", "CHANGELOG.md", ".gitattributes", "REUSE.toml", "vendir.yml",
+                                 "scripts/release",
                                  "LICENSES/CC-BY-4.0.txt", "LICENSES/CC0-1.0.txt", "LICENSES/Apache-2.0.txt"})
         # The Markdown files follow the handbook's language (decision 0025); config files stay English.
         agents = (folder / "AGENTS.md").read_text()
@@ -1390,11 +1401,11 @@ class InitTest(unittest.TestCase):
         self.assertTrue(all(len(line) <= 100 for name in ("AGENTS.md", "README.md", "CHANGELOG.md")
                             for line in (folder / name).read_text().splitlines()))
         profile = tomllib.loads((folder / "handbook.toml").read_text())
-        self.assertEqual(profile["packs"], ["core"])
+        self.assertEqual(profile["packs"], ["core", "agents"])
         self.assertEqual(profile["standard"], {"source": "external/handbook-base", "language": "de"})
         self.assertEqual(profile["organisation"], {"name": "Example Co", "copyright": "2026 Example Co",
                                                    "licence": "CC-BY-4.0"})
-        self.assertEqual(profile["release"], {"name": "example/rules"})
+        self.assertEqual(profile["release"], "example/rules")
         self.assertIn('# git_autonomy = "local"   # AGT-4:', (folder / "handbook.toml").read_text())
         self.assertEqual(tomllib.loads((folder / "exceptions.toml").read_text()), {})
         self.assertEqual(tomllib.loads((folder / "repository.toml").read_text()),
@@ -1445,7 +1456,7 @@ class InitTest(unittest.TestCase):
         self.assertIn({"level": "note", "where": "README.md", "message": "kept, it exists"}, data["findings"])
         self.assertEqual((folder / "README.md").read_text(), "Our own README.\n")
         code, out, _ = self.init(folder, "--force")
-        self.assertIn("0 file(s) written, 13 kept", out)
+        self.assertIn("0 file(s) written, 14 kept", out)
 
     def test_usage_errors(self):
         cases = {
@@ -1496,11 +1507,11 @@ class InitTest(unittest.TestCase):
         vendor(handbook_dir)
         self.assertEqual(run("build", handbook_dir)[0], 0)
         repo = self.root / "website"
-        code, data = run_json(self, "init-repository", repo, "--kind", "code,docs", "--visibility", "public",
+        code, data = run_json(self, "init-repository", repo, "--kind", "code,docs", "--visibility", "private",
                               "--source", handbook_dir / "dist")
         self.assertEqual(code, 0, data)
         self.assertEqual(tomllib.loads((repo / "repository.toml").read_text()),
-                         {"name": "website", "kind": ["code", "docs"], "visibility": "public"})
+                         {"name": "website", "kind": ["code", "docs"], "visibility": "private"})
         self.assertIn('path: "../handbook/dist"', (repo / "vendir.yml").read_text())
         self.assertIn("Read `.agents/handbook.md` first", (repo / "AGENTS.md").read_text())
         vendor(repo, handbook_dir / "dist", "handbook")
@@ -1624,7 +1635,7 @@ class FindingsTest(unittest.TestCase):
                        "message": "params.git_autonomy: 'everything' is not one of propose, edit, local, branch, merge",
                        "hint": "Set params.git_autonomy in handbook.toml to one of propose, edit, local, branch, merge."},
                       data["findings"])
-        self.org.edit("handbook.toml", r"^\[release\]\nname = .*$", "")
+        self.org.edit("handbook.toml", r"^release = .*$", "")
         code, data = run_json(self, "check", self.org.profile)
         self.assertEqual(code, 1)
         [finding] = [f for f in data["findings"] if f["level"] == "error"]
@@ -1661,13 +1672,13 @@ class FindingsTest(unittest.TestCase):
         self.assertEqual(run("build", self.org.profile, "--out", repo / "external/handbook")[0], 0)
         code, data = run_json(self, "apply", repo, "--check")
         self.assertEqual(code, 1)
-        self.assertIn({"level": "error", "where": ".editorconfig",
-                       "message": "missing -> external/handbook/kit/editorconfig/editorconfig",
+        self.assertIn({"level": "error", "where": ".agents/handbook.md",
+                       "message": "missing -> ../external/handbook/agents/handbook.md",
                        "hint": "Run handbook.py apply without --check."}, data["findings"])
         code, data = run_json(self, "apply", repo)
         self.assertEqual(code, 0, data)
         self.assertIn({"level": "note", "where": ".editorconfig",
-                       "message": "linked -> external/handbook/kit/editorconfig/editorconfig"}, data["findings"])
+                       "message": "copied (scaffold of editorconfig)"}, data["findings"])
         (repo / "repository.toml").unlink()
         code, data = run_json(self, "apply", repo)
         self.assertEqual(code, 1)
@@ -1746,7 +1757,7 @@ class OwnRuleLanguageTest(unittest.TestCase):
 
 
 class CatalogueEvolutionTest(unittest.TestCase):
-    """Retired IDs, rules announced to become MUST, revisions of explanations and --since (H6)."""
+    """Retired IDs, revisions of explanations and --since (H6)."""
 
     def setUp(self):
         self.org = Org()
@@ -1760,33 +1771,6 @@ class CatalogueEvolutionTest(unittest.TestCase):
         self.assertIn("DOC-7 is retired (It moved to the governance pack.) and never assigned again", out)
         self.org.edit("base/catalog/catalog.toml", r"^retired = .*$", 'retired = ["DOC-7"]')
         self.assertIn("retired: 'DOC-7' is not", run("check", self.org.profile)[1])
-
-    def test_a_rule_announced_to_become_must(self):
-        self.org.edit("base/catalog/rules/doc/DOC-7.en.md", r"^status = \"active\"$",
-                      'status = "active"\nmust_from = "1.0.0"')
-        self.org.edit("base/catalog/rules/git/GIT-1.en.md", r"^status = \"active\"$",
-                      'status = "active"\nmust_from = "1.0.0"')
-        code, out, _ = run("check", self.org.profile)
-        self.assertEqual(code, 0, out)
-        self.assertIn("warning: exceptions.toml: explanation DOC-7: DOC-7 becomes a MUST rule in version 1.0.0 "
-                      "of the catalogue; then an explanation is no longer enough", out)
-        self.assertIn("note: ../../base/catalog/rules/git/GIT-1.en.md: GIT-1 becomes a MUST rule", out)
-        dist = self.org.root / "dist"
-        self.assertEqual(run("build", self.org.profile, "--out", dist)[0], 0)
-        self.assertIn("*Angekündigt: wird ab Version 1.0.0 eine MUST-Regel.*", (dist / "docs/git.md").read_text())
-        rules = {r["id"]: r for r in json.loads((dist / "rules.json").read_text())["rules"]}
-        self.assertEqual(rules["GIT-1"]["must_from"], "1.0.0")
-        self.assertNotIn("must_from", rules["SEC-2"])
-        # A repository that explains the rule hears about it in the audit, from its own release too
-        repo = self.org.repos / "website"
-        self.assertEqual(run("build", self.org.profile, "--out", repo / "external/handbook")[0], 0)
-        _, data = run_json(self, "audit", repo / "external/handbook", repo, "--today", "2027-01-15")
-        self.assertIn(("warning", "website/repository.toml: explanation GIT-1"), [(f["level"], f["where"]) for f in data["findings"]
-                                                            if "GIT-1 becomes a MUST rule" in f["message"]])
-        self.org.edit("base/catalog/rules/sec/SEC-2.en.md", r"^status = \"active\"$",
-                      'status = "active"\nmust_from = "1.0.0"')
-        self.assertIn("must_from announces a rise to MUST, but the rule is a MUST rule",
-                      run("check", self.org.profile)[1])
 
     def test_explanations_may_record_the_revision(self):
         self.org.edit("exceptions.toml", r'^rule = "DOC-7"$', 'rule = "DOC-7"\nrevision = 2')
@@ -1825,15 +1809,18 @@ class CatalogueEvolutionTest(unittest.TestCase):
         self.assertIn("warning: VERSION: 1.0.0 is not later than the previous release 1.0.0", out)
         self.org.edit("handbook.toml", r'^packs = .*$', 'packs = ["core"]')
         self.org.path("amend/DEP-1.de.md").unlink()  # DEP-1 is a rule of the pack software
+        exceptions = self.org.path("exceptions.toml")  # AGT-4 is a rule of the pack agents
+        exceptions.write_text("[[exception]]\n" + exceptions.read_text().split("[[exception]]\n")[2])
         self.org.write("rules/hw/X-HW-2.de.md", (PROFILE / "rules/hw/X-HW-1.de.md").read_text()
                        .replace("X-HW-1", "X-HW-2"))
         self.release("1.1.0")
         code, data = run_json(self, "check", self.org.profile, "--since", previous)
         self.assertEqual(code, 1, data)
         gone = sorted(f["message"].split(" of 1.0.0")[0] for f in data["findings"] if f["level"] == "error")
-        software = [f"rule {path.name.split('.')[0]}" for family in ("code", "dep", "git")
+        software = [f"rule {path.name.split('.')[0]}" for family in ("pre", "agt", "code", "dep", "git")
                     for path in (ROOT / "catalog/rules" / family).glob("*.en.md")]
-        self.assertEqual(gone, sorted(["area code", "area dependencies", "area git", "kit component editorconfig",
+        self.assertEqual(gone, sorted(["area agents", "area code", "area dependencies", "area git",
+                                       *(f"kit component {c}" for c in ("agents-entry", "editorconfig", "review-deviations")),
                                        *software]))
         self.assertIn("Raise VERSION to 2.0.0", " ".join(f.get("hint", "") for f in data["findings"]))
         self.assertTrue(any(f["message"].startswith("new rule X-HW-2 (SHOULD) since 1.0.0: Testgeräte")
@@ -1880,6 +1867,16 @@ class ReleaseToolsTest(unittest.TestCase):
                                 cwd=self.repo)
         return result.returncode, json.loads(result.stdout)
 
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_a_repository_that_audits_itself_runs_the_checks(self):
+        """The tool of the vendored release belongs to that release, so its checks run like from outside."""
+        (self.repo / "server.key").write_text("-----BEGIN PRIVATE KEY-----\n")  # no key: only the header
+        for command in (["init", "-q"], ["add", "-Af"]):
+            subprocess.run(["git", "-C", self.repo, *command], check=True, capture_output=True)
+        code, data = self.tool("audit", "external/handbook", ".", "--today", "2026-12-20")
+        self.assertEqual(code, 1, data)
+        self.assertIn("server.key", " ".join(f["where"] for f in data["findings"] if f["level"] == "error"))
+
     def test_the_tool_of_the_release_applies_and_audits(self):
         code, data = self.tool("apply", ".", "--check")
         self.assertEqual(code, 0, data)
@@ -1889,7 +1886,7 @@ class ReleaseToolsTest(unittest.TestCase):
         self.assertEqual(code, 0, data)
         self.assertEqual([f for f in data["findings"] if f["level"] != "note"], [])
         self.assertIn("# Konformitätsbericht: Example Co", markdown.read_text())
-        self.assertIn("| AGT-4 | 3 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
+        self.assertIn("| AGT-4 | 4 | deploy-bot | 2026-02-01 | 2027-02-01 | gültig |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: AGT-4", markdown.read_text())
         code, data = self.tool("audit", "external/handbook", ".", "--today", "2027-03-01")
         self.assertEqual(code, 1)

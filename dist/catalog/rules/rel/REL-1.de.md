@@ -18,28 +18,23 @@ eine Version nach [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.htm
 | Paket-Manifest | `X.Y.Z` | `1.4.0` |
 | Container-Image | `X.Y.Z`, wahlweise auch `sha-<commit>` | `registry.example.com/app:1.4.0` |
 
-- Vorabversionen sind ganz normales SemVer, `X.Y.Z-beta.N` und danach `X.Y.Z-rc.N`, und sind als
-  Vorabversion markiert.
-- Ein veröffentlichtes Tag, eine Paketversion oder ein Image-Tag wird nie verschoben,
-  überschrieben oder gelöscht; eine Korrektur bekommt eine neue Version.
-- Ein Deployment nennt eine genaue Version, nie `latest`. Ein wanderndes Tag, etwa `X.Y` für
-  Patch-Updates oder ein Kanal für eine Testinstanz, gibt es nur neben den genauen Tags, und es ist
-  dokumentiert.
-- Vor 1.0 darf eine Minor-Version brechen; das Changelog sagt es dann (siehe REL-2).
-- Ein `CHANGELOG.md` mit einem Abschnitt `## [Unreleased]` gibt es genau dort, wo veröffentlicht wird.
+- Vorabversionen heißen `X.Y.Z-beta.N` und danach `X.Y.Z-rc.N` und sind als Vorabversion markiert.
+- Ein veröffentlichtes Tag, eine Paketversion oder ein Image-Tag wird nie verschoben, überschrieben
+  oder gelöscht; eine Korrektur bekommt eine neue Version.
+- Ein Deployment nennt eine genaue Version, nie `latest`. Ein wanderndes Tag, etwa `X.Y`, gibt es
+  nur neben den genauen Tags, und es ist dokumentiert.
+- Vor 1.0 darf eine Minor-Version brechen; das Changelog sagt es dann (REL-2).
 - Ein Repository, dessen Releases andere Repositorys vendoren, legt ein in sich vollständiges
   `dist/` in den getaggten Commit, wie es der Release-Vertrag von Open Conventions
-  (`spec/releases.md` in `openconventions/common`) beschreibt; dieser Ordner ist der einzige Vertrag
-  mit seinen Verbrauchern.
+  (`spec/releases.md` in `openconventions/common`) beschreibt.
 
-Ein Repository, das nur ausgeliefert und von niemandem eingebunden wird, braucht keine Versionen,
-bis jemand einen festen Stand davon festlegt.
+Ein Repository, das nur ausgeliefert und von niemandem eingebunden wird, braucht keine Versionen und
+kein Changelog, bis jemand einen festen Stand davon festlegt.
 
 ## Why
 
 Wer eine Version festlegt oder ausliefert, muss sich darauf verlassen können, dass sie morgen noch
-dieselbe ist und dass `v1.2.3`, `1.2.3` und `:1.2.3` dasselbe meinen. An der Nummer allein sieht ein
-Verbraucher bei SemVer, ob ein Update ihn brechen kann, und Vorabversionen sortieren richtig.
+dieselbe ist, und an der Nummer sehen, ob ein Update etwas brechen kann.
 
 ## Example
 

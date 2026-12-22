@@ -27,7 +27,7 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   reports carries a hint how to fix it; the tests fail on one without. `tools/handbook.py` is the
   entry point; the code is in the package `tools/handbook_tool/` (the modules are listed in the
   reference documentation).
-- `vendir sync` – vendors the release of common, pinned to its tag in `vendir.yml`, into
+- `vendir sync --lazy=false` – vendors the release of common, pinned to its tag in `vendir.yml`, into
   `external/common/`, where the tool and the build take `oc_release.py`, `oc_tools.py` and the
   manifest and findings schemas from; never edit it. To try an unreleased change of common, point
   `vendir.yml` at `../common/dist` for the time of the work: `scripts/check` then also compares
@@ -56,8 +56,8 @@ the adoption skill point into it.
   release, decided in the project handbook (decision 0019).
 - How `handbook.py` behaves (its limits, mechanics and command lines) goes into
   `docs/reference-tool.md`, not into `spec/` (decision 0031 of the project handbook).
-- `vendir sync` copies the logo from a release of `brand` into `external/brand/`, only for the pages
-  for people; it stays out of `dist/`.
+- `vendir sync --lazy=false` copies the logo from a release of `brand` into `external/brand/`, only
+  for the pages for people; it stays out of `dist/`.
 
 ## Deviations from the handbook
 

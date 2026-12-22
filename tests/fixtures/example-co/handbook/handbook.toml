@@ -1,5 +1,6 @@
 # The profile of the fictional organisation Example Co, used by the tests.
-packs = ["core", "software"]
+release = "example-co/handbook"   # the version is in VERSION
+packs = ["core", "agents", "software"]
 
 [standard]
 source = "../../../.."   # the root of handbook-base; an organisation uses external/handbook-base
@@ -10,9 +11,6 @@ name = "Example Co"
 repositories = "https://git.example.com/example-co"
 copyright = "2026 Example Co"
 licence = "LicenseRef-Example-Co"     # own texts; its text is LICENSES/LicenseRef-Example-Co.txt
-
-[release]
-name = "example-co/handbook"   # the version is in VERSION
 
 [params]
 private_dir = "../private/<repo>/"

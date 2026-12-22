@@ -12,7 +12,7 @@ short = "The release notes of a version are its section of CHANGELOG.md, with wh
 ## Rule
 
 Take the release notes of a version from its section of `CHANGELOG.md`, `## [X.Y.Z] - <date>`,
-instead of writing them separately (see DOC-5). Collect changes under `## [Unreleased]` as they are
+instead of writing them separately (DOC-5). Collect changes under `## [Unreleased]` as they are
 made, and turn that section into the version's section when you release.
 
 A section may start with one or two sentences of summary. Use these categories in this order,
@@ -29,16 +29,15 @@ leaving out empty ones:
 | `### Fixed` | bug fixes |
 | `### Security` | fixes of vulnerabilities |
 
-Every version that breaks something, a major version or a breaking minor version before 1.0, has
-a section Migration. Changes without effect for consumers, such as build or test changes, stay
-out or get one line. The handbook may translate the headings, and an amendment may set names of its
-own; a tool that checks a changelog reads only `## [X.Y.Z]` and the migration heading, which it
-also takes translated or after one emoji.
+Every version that breaks something has a section Migration. Changes without effect for consumers,
+such as build or test changes, stay out or get one line. The handbook may translate the headings or
+set names of its own; tools read only `## [X.Y.Z]` and the migration heading, also translated or
+after one emoji.
 
 ## Why
 
-One source for changes means the notes on the release page and in the repository never disagree.
-Whoever applies an update finds what they must change in the same place first, every time.
+Notes on the release page and in the repository never disagree, and whoever applies an update finds
+what they must change in the same place first, every time.
 
 ## Example
 

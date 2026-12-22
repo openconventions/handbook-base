@@ -1,6 +1,6 @@
 +++
 id = "DOC-3"
-revision = 2
+revision = 3
 title = "Emoji-Stil"
 short = "Seiten für Menschen folgen dem Emoji-Stil `{{emoji_style}}`; Agent-Dateien, Regeln und Rechtstexte haben keine Emojis."
 +++
@@ -11,32 +11,29 @@ Seiten, die für Menschen geschrieben sind, etwa READMEs, Seiten in `docs/` und 
 dem Emoji-Stil `{{emoji_style}}`:
 
 - `none`: keine Emojis.
-- `guided`: Emojis, wo sie zum Layout passen, jedes aus einer Legende, die ihm eine Bedeutung gibt:
-  genau eines im Titel, eines in jeder Überschrift zweiter Ebene sowie in Navigations- und
-  Steckbriefzeilen, Hinweisen, Listenpunkten und Tabellenzellen oder einer schmalen Emoji-Spalte
-  einer Tabelle. Höchstens eines je Element, nie im Fließtext und keines ab der dritten
-  Überschriftenebene.
+- `guided`: Jedes Emoji kommt von der Seite `emoji-legend` des Handbuchs, die ihm eine Bedeutung
+  gibt: eines im Titel und, wo sie helfen, in Überschriften zweiter Ebene, Navigations- und
+  Steckbriefzeilen, Hinweisen, Listenpunkten und Tabellen. Höchstens eines je Element, nie im
+  Fließtext und keines ab der dritten Überschriftenebene.
 
-Unabhängig vom Stil nutzen Agent-Dateien (die `AGENTS.md` und die eigenen Dateien der Organisation
-unter `.agents/`), die Texte von Regeln und Rechtstexte `none`. Der Stil gilt auch für öffentliche
-Repositorys; eines, das schlicht bleiben soll, setzt `none` in seiner eigenen Deklaration. Ein Emoji
-in Code, etwa in einem Code-Span, der ein Format zeigt, ist Inhalt und bleibt. Dateien, die von
-anderswo übernommen sind, etwa installierte Skills, behalten ihren veröffentlichten Text.
+Agent-Dateien, die Texte von Regeln und Rechtstexte haben in beiden Stilen keine; die Texte eines
+Produkts, einer Website oder für Kunden folgen einem eigenen Stil. Auch öffentliche Repositorys sind
+gemeint: Eines, das schlicht bleiben soll, setzt `none` in seiner Deklaration, und eine
+Organisation, die alle schlicht will, sagt das in ihrer Ergänzung, mit einem eigenen `short`.
 
-Die Legende hat einen maßgeblichen Ort (DOC-5); ein Repository, das eigene Zeichen ergänzt, listet
-sie in der Übersicht seiner Dokumentation. Der Stil gilt für neue Seiten und für Seiten, die
-ohnehin überarbeitet werden. Ein Emoji in einer Überschrift ändert ihren Anker (aus
-`## 🚀 Loslegen` wird `#-loslegen`), darum brechen Links auf sie, bis sie angepasst sind.
+Ein Emoji in Code und Dateien, die von anderswo übernommen sind, bleiben, wie sie sind. Ein
+Repository, das eigene Zeichen ergänzt, listet sie in der Übersicht seiner Dokumentation. Der Stil
+gilt für neue Seiten und für Seiten, die ohnehin überarbeitet werden; ein Emoji in einer Überschrift
+ändert ihren Anker, also ändern sich die Links darauf mit.
 
 ## Why
 
-Emojis als feste Wegweiser machen eine Seite schnell überfliegbar. Ohne Grenzen wird es unruhig:
-Screenreader lesen jedes vor. Rechtstexte brauchen ruhigen, schlichten Text. Für ein Modell trägt
-ein Emoji keine Information, kostet aber Kontext, und KI-Agenten übernehmen den Stil ihrer
-Anweisungen gern in Code und Commits.
+Emojis als feste Wegweiser machen eine Seite schnell überfliegbar. Ohne Grenzen wird es unruhig, und
+Screenreader lesen jedes vor. Für ein Modell trägt ein Emoji keine Information, kostet aber Kontext,
+und KI-Agenten übernehmen den Stil ihrer Anweisungen gern in Code und Commits.
 
 ## Example
 
-Mit `guided` beginnt eine Seite im Handbuch des Vereins mit `# 🛶 Bootshaus`, ihre Abschnitte
-heißen `## 🚀 Loslegen` und `## 🔑 Schlüssel und Zugänge`, und ein Tipp lautet
-`> 💡 **Tipp:** …`. Die Satzung und die `AGENTS.md` bleiben schlicht.
+Mit `guided` beginnt eine Seite im Handbuch des Vereins mit `# 🚀 Deine erste Woche`, ein Abschnitt
+heißt `## 🔑 Schlüssel und Zugänge`, und ein Tipp lautet `> 💡 **Tipp:** …`. Die Satzung, die Briefe
+an die Eltern und die `AGENTS.md` bleiben schlicht.

@@ -3,39 +3,23 @@ id = "REPO-2"
 pack = "core"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 3
+revision = 4
 status = "active"
 title = "A short repository description"
-short = "A repository's description says in a short line, ideally 60 characters, what it holds, without the organisation's name."
-
-[params.emoji_style]
-description = "Where pages for people may carry emojis."
-default = "none"
-enum = ["none", "guided"]
-order = ["guided", "none"]
+short = "A repository's description says in one short line what it holds, without the organisation's name."
 +++
 
 ## Rule
 
-Give every repository a one-line description on its platform that says what it holds: in the
-language of prose (see DOC-1), short enough to read at a glance in a list (about 60 characters is
-a good length), without a full stop at the end and without the organisation's name, which is
-already in the address. A domain that contains the name, such as `example.com`, is fine.
-
-The description follows the emoji style `{{emoji_style}}` of DOC-3: with `guided`, it may start with
-one emoji from the legend and a space; with `none`, it carries no emoji.
+Give every repository a description on its platform: one short line in the language of prose (DOC-1)
+that says what it holds, without the organisation's name, which is already in the address. With the
+emoji style `guided` (DOC-3), it may start with one emoji from the legend.
 
 ## Why
 
-The description is the line people read in lists and search results. A short, plain line is read
-at a glance, and the organisation's name would only repeat the address.
+The description is the line people read in lists and search results.
 
 ## Example
 
-| Repository | Description |
-| --- | --- |
-| `website` | `Website with events, imprint and privacy notice` |
-| `infra` | `Hosts, services and deployment` |
-| `handbook` | `Handbook: conventions for all repositories` |
-
-Not `Example Co website.` or `The repository that contains the source code of our website`.
+`Website with events, imprint and privacy notice`, not
+`The repository that contains the source code of the website of Example Co.`

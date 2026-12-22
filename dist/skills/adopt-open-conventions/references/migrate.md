@@ -22,7 +22,7 @@ set](design-system.md#an-existing-token-set)):
 | An own check script or audit | An own kit component of kind `check` ([checks][kit-checks]) |
 | A line that every `AGENTS.md` must carry | The label `agents_read` in `locales/<lang>.toml`, or an own scaffold of `AGENTS.md` |
 | Emojis in headings | `[settings.docs]` ([two audiences][two-audiences]) |
-| A size limit of the agents' file | `[settings.core]` with `max_lines`, `max_words` |
+| A size limit of the agents' file | `[settings.core]` with `max_lines` |
 | The organisation's details on a rule the catalogue has | An amendment `amend/<ID>.<lang>.md` ([amendments][amendments]) |
 | A repository's list of deviations in `AGENTS.md` | `[[explanation]]` entries in its `repository.toml` (section 6) |
 | A version the texts name | The built-in parameter `{{release_version}}` |
@@ -80,8 +80,8 @@ Assign `level` and `applies_to` to every rule as [rules][levels-and-scope] says:
 so `SHOULD` by default, `MUST` only where not following the rule clearly causes harm that is hard
 to undo, and `applies_to` narrower than `all` only where the old text names the repositories it is
 for. List every `MUST` and every narrowed scope you are unsure about as a question for the operator;
-do not decide them silently. A rule that the catalogue applies to fewer repositories than the old
-handbook did gets a wider scope through an amendment with `widen`.
+do not decide them silently. Where the catalogue applies a rule to fewer repositories than
+the old handbook did, keep an own rule for the others only if they still need it.
 
 ## 4. Texts
 
@@ -163,17 +163,16 @@ old handbook there too.
 
 Until the organisation's new handbook release is tagged, the other repositories vendor it from the
 handbook branch's `dist/`. Keep the Git source as a comment in `vendir.yml`; the audit notes every
-local source. The
-order that keeps `main` working: merge and tag the handbook, then in every other repository switch
-`vendir.yml` to that tag, run `vendir sync` and merge. A worktree path as a source disappears with
-the worktree, so never merge a repository that still vendors from one. Vendor from a committed
-state: `git archive <commit> dist | tar -x -C <folder>`.
+local source. The order that keeps `main` working: merge and tag the handbook, then in every other
+repository switch `vendir.yml` to that tag, run `vendir sync --lazy=false` and merge. A worktree
+path as a source disappears with the worktree, so never merge a repository that still vendors from
+one. Vendor from a committed state: `git archive <commit> dist | tar -x -C <folder>`.
 
 [common-glossary]: ../../../spec/common/glossary.md
 [kit]: ../../../spec/kit.md
 [kit-checks]: ../../../spec/kit.md#checks
 [own-rules]: ../../../spec/profiles.md#own-rules
-[own-pages]: ../../../spec/profiles.md#own-pages
+[own-pages]: ../../../spec/profiles.md#pages
 [two-audiences]: ../../../spec/profiles.md#two-audiences
 [amendments]: ../../../spec/profiles.md#amendments
 [levels-and-scope]: ../../../spec/rules.md#levels-and-scope

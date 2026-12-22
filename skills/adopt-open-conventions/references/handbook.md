@@ -17,9 +17,9 @@ tag=$(git ls-remote --tags --refs https://github.com/openconventions/handbook-ba
 git clone --depth 1 --branch "$tag" https://github.com/openconventions/handbook-base "../handbook-base-$tag"
 python3 "../handbook-base-$tag/dist/tools/handbook.py" init handbook \
   --name "Example Co" --language en --licence CC-BY-4.0 --copyright "2026 Example Co" \
-  --packs core,software --release example-co/handbook --visibility private
+  --packs core,agents,software --release example-co/handbook --visibility private
 cd handbook
-vendir sync                    # vendors handbook-base into external/handbook-base/
+vendir sync --lazy=false       # vendors handbook-base into external/handbook-base/
 python3 external/handbook-base/tools/handbook.py check . --json
 python3 external/handbook-base/tools/handbook.py build .    # writes dist/
 ```
@@ -46,7 +46,8 @@ python3 external/handbook-base/tools/oc_release.py verify external/handbook-base
 ```
 
 The same works for every release: the organisation's handbook in `external/handbook/`, the brand
-in `external/brand/`. To update, delete the folder and copy the new release.
+in `external/brand/`. To update, delete the folder and copy the new release; where a `vendir.yml`
+names the release, set its `ref` to the new tag too. Then run `check` and `build` again.
 
 ## Fill in the skeleton
 
@@ -63,11 +64,10 @@ Only with the operator's answers, running `check . --json` after each change:
   `[kit] deselect` of `handbook.toml`.
 - The organisation's details on a catalogue rule, such as which preset or tracker it uses, go into
   an amendment `amend/<ID>.<lang>.md` in the handbook's language, not into an own rule: a `+++`
-  front matter with `rule`, optionally `applies_to` (the repository kinds and visibility the text
-  is for) and `widen` (the rule applies to more repositories), then the text without first- or
-  second-level headings. Any catalogue rule can be amended; on a `MUST` rule an amendment only
-  adds obligations, and loosening one needs an exception. An own rule is changed in its own file
-  ("Amendments" in profiles).
+  front matter with `rule`, optionally `applies_to` (the repository kinds and visibility the text is
+  for), then the text without first- or second-level headings. Any catalogue rule can be amended; on
+  a `MUST` rule an amendment only adds obligations, and loosening one needs an exception. An own
+  rule is changed in its own file ("Amendments" in profiles).
 - The agents' core, which every session loads, has the `MUST` rules and the catalogue's core rules
   and says when to read which area file; the other rules are followed only when the agent reads their
   file. Keep it short: ask the operator which rule agents broke or could not guess before adding one
@@ -75,17 +75,15 @@ Only with the operator's answers, running `check . --json` after each change:
   every task. Give an own area its `when` in `[areas]`. An amendment's `short` shows only on a rule
   that is in the core; an amendment of a `MUST` rule needs one, or the core does not show it.
 - How the build writes for agents and for people: `[settings.core]` (also a budget of the core in
-  lines or words) and `[settings.docs]` (the emoji style and its legend, which the overview page
+  lines) and `[settings.docs]` (the emoji style and its legend, which the overview page
   `docs/handbook.md` shows); see "Two audiences" in profiles. Own titles of catalogue areas go
-  into `[areas]` under the area key, and text that is no rule into `pages/<key>.md` ("Own pages"
+  into `[areas]` under the area key, and text that is no rule into `pages/<key>.md` ("Pages"
   in profiles).
 - Own checks of kind `check`: list the Python packages a check needs in `requirements` and install
   them into the Python that runs the audit (a virtual environment or `python3.withPackages`, not
   `PYTHONPATH`); a check that needs the network says `network = true` and runs only with `audit
   --network`; findings name their rule in `rule`, and an error about a `SHOULD` rule counts only
-  with `level = "error"` in the component (checks in kit). A check whose errors the organisation
-  wants to count also about `SHOULD` rules, from the catalogue such as `update-gate` or an own one,
-  goes into `[kit] strict` of `handbook.toml`.
+  with `level = "error"` in the component (checks in kit).
 - Deviations of the whole organisation in `exceptions.toml`: an exception for a `MUST` rule, and for
   a `SHOULD` rule only a lasting departure as an explanation (with `checks` for the checks whose
   findings about it belong to it); an exception for a `SHOULD` rule counts as well. Each has `rule`,
@@ -108,20 +106,20 @@ links (below).
 
 The pack `reference`, the reference kit, adds optional kit components (kit, "Catalogue components"):
 `scripts/check`, a check workflow for GitHub Actions, Git hooks in `.githooks/`, a Nix flake with
-`.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, and a Renovate preset with the
-`renovate.json` that extends it. Adopt it only where the organisation uses these tools; its
+`.envrc`, a `.gitignore`, `CLAUDE.md` with `.claude/settings.json`, a Renovate preset with the
+`renovate.json` that extends it, and a skill for the update pull requests that Renovate leaves open.
+Adopt it only where the organisation uses these tools; its
 [texts](../../../spec/rules.md#texts-of-packs) below the rules also say how this setup follows them,
 so write no amendment that repeats them; leave out single components with `[kit] deselect`, and with
 a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renovate-pin` with
 `renovate-config`, `deny-rules` with `claude-settings`).
 
 - The `renovate.json` it writes extends the preset of the handbook release on GitHub,
-  `github>` plus the `[release]` name, at the tag `v<VERSION>`; so the handbook repository commits
+  `github>` plus `release` of `handbook.toml`, at the tag `v<VERSION>`; so the handbook repository commits
   its `dist/` and tags each release `v<VERSION>`. On another platform, replace the component
   `renovate-config` with an own one, because Renovate raises the tag only of a `github>` preset.
-- With `ci_runs = "releases-and-updates"`, set `check_on` to
-  `{ push: { branches: ["renovate/**"], tags: ["v*"] }, workflow_dispatch: {} }` so the check
-  workflow runs only for the update service's branches, version tags and on demand, and consider
+- With `ci_runs = "releases-and-updates"`, the check workflow runs only for the update service's
+  branches, version tags and on demand; `check_on` sets other triggers. Then consider
   `rebase_when = "conflicted"`, so a red branch of the service is not rebuilt on every change of
   `main`.
 - Runtimes whose version stands in several places, such as Node.js, go into `manual_runtimes`
@@ -140,13 +138,13 @@ After the first green build, remove the `#` of the `handbook` entry at the end o
 then:
 
 ```sh
-vendir sync                    # vendors dist/ into external/handbook/
+vendir sync --lazy=false       # vendors dist/ into external/handbook/
 python3 external/handbook-base/tools/handbook.py apply .
 python3 external/handbook-base/tools/handbook.py apply . --check
 ```
 
-`apply` links `.agents/handbook.md` and the agent skills, copies scaffolds such as the decision
-record template and the licence texts the repository lacks. Commit `dist/`, `external/` and the
+`apply` links `.agents/handbook.md` and the agent skills, copies scaffolds such as
+`.editorconfig` and the licence texts the repository lacks. Commit `dist/`, `external/` and the
 links together. Tag the release `v<VERSION>` when the operator says so.
 
 ## Every other repository
@@ -157,7 +155,7 @@ From the handbook repository, for each repository the operator named:
 python3 external/handbook-base/tools/handbook.py init-repository ../website \
   --kind code,docs --visibility public --source dist \
   --licence Apache-2.0 --copyright "2026 Example Co"
-(cd ../website && vendir sync)
+(cd ../website && vendir sync --lazy=false)
 python3 external/handbook-base/tools/handbook.py apply ../website
 ```
 
@@ -196,11 +194,8 @@ python3 external/handbook-base/tools/handbook.py apply ../website
 
 ### Symbolic links on Windows
 
-`reference` kit components are symbolic links. Git on Windows checks them out as small text
-files unless symbolic links are on: turn on Developer Mode (or grant the right to create symbolic
-links), run `git config core.symlinks true` and check the files out again; or work in WSL. `apply`
-and the audit recognise a link that arrived as a text file and say so. A repository that cannot
-use links deselects the component in `repository.toml` and keeps a file of its own.
+`reference` kit components are symbolic links. Where Windows allows none, `apply` copies the files
+instead ([how](../../../docs/reference-tool.md#symbolic-links-on-windows)).
 
 ## Audit
 
@@ -219,8 +214,8 @@ deviations, so it stays as private as the handbook repository. The audit fails o
 rule is unmet or a vendored release cannot be trusted (`spec/deviations.md`); `--strict` turns its
 advice into errors for a hard gate in CI, and `--all` says the repositories given are all of the
 organisation's. It also runs the checks of its own handbook release for each repository, never code
-of the repository. A self-audit with the vendored release runs none of them, nor does `--no-checks`,
-and those that need the network run only with `--network`; the summary says how many did not run. A
+of the repository. `--no-checks` runs none of them, and those that need the network run only with
+`--network`; the summary says how many did not run. A
 check that fails to run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook
 repository (run it by hand: `python3 dist/kit/<id>/check.py ../website`), or, when its `requirements`
 are missing, in the Python that runs the audit.

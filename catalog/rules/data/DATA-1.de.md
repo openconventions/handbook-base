@@ -23,13 +23,11 @@ Tabellenkalkulationsdatei, wo die Daten es zulassen.
 ## Why
 
 Daten, die niemand finden, verstehen oder rechtlich weiterverwenden kann, sind für alle außer ihren
-Urhebern verloren, oft schon nach wenigen Jahren. Eine Spalte ohne Einheit oder eine Datei ohne
-Lizenz hält einen sorgfältigen Leser auf; eine Zitierdatei macht die Nennung einfach und richtig.
+Urhebern verloren, oft schon nach wenigen Jahren.
 
 ## Example
 
-In der Referenzumsetzung hat ein Datensatz ein `README.md` mit der Beschreibung, eine
-`codebook.csv` mit einer Zeile je Variable, eine
-[`CITATION.cff`](https://citation-file-format.github.io/) mit den Urhebern und der DOI des Releases
-und `LICENSES/CC-BY-4.0.txt` mit der Lizenz der Daten. Das Archiv, das ihn veröffentlicht, liest
-seine Metadaten aus der Zitierdatei.
+Ein Datensatz hat ein `README.md` mit der Beschreibung, eine `codebook.csv` mit einer Zeile je
+Variable, eine [`CITATION.cff`](https://citation-file-format.github.io/) mit den Urhebern und der
+DOI des Releases und den vollen Text seiner Lizenz. Das Archiv, das ihn veröffentlicht, liest seine
+Metadaten aus der Zitierdatei.

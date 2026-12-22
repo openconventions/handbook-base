@@ -13,12 +13,12 @@ short = "Facts need evidence, the source is not the running state, and real deci
 ## Rule
 
 State facts, figures, versions, addresses, legal details and claims about live systems only with
-evidence: a source, the documentation, the work itself or the operator. The source shows what is
-intended and a build that it builds; only a current look shows what is running, and without one
-the live state is unknown. Ask about what is missing and not trivial instead of guessing.
+evidence: a source, the documentation, the work itself or whoever gave you the task. The source
+shows what is intended and a build that it builds; only a current look shows what is running. Ask
+about what is missing and not trivial instead of guessing.
 
 Bring real decisions, such as security, personal data, legal texts, prices, what goes public or
-choices people will notice, as a question with a concrete proposal. "Sounds good" means: take the
+changes people will notice, as a question with a concrete proposal. "Sounds good" means: take the
 proposal exactly as it stands. Where the repository keeps a list of open questions, add them there.
 
 ## Why

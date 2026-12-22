@@ -8,6 +8,7 @@ description = "Checks that the workflows for the update service's branches run t
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CI-3"]
 licence = "CC0-1.0"
+level = "error"
 run = "check.py"
 requirements = ["pyyaml>=6"]
 aspects = ["gate", "safety"]

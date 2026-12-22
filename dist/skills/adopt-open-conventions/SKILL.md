@@ -84,9 +84,10 @@ yourself.
 | Name of the organisation, and the owner of its repositories on the Git host | `init --name`, `--release <owner>/handbook` |
 | Language of the handbook (BCP 47, such as `en` or `de`); own rules are written in it | `--language` |
 | Licence of the organisation's own texts and the copyright holder. A legal choice: for example `CC-BY-4.0` (shareable with attribution, like the catalogue), `CC0-1.0`, or `LicenseRef-<Name>` for own terms such as "all rights reserved", whose text the operator supplies | `--licence`, `--copyright` |
-| Packs beyond `core`, such as `software` for repositories with code, `governance` and `publishing` for every field (list in `catalog/catalog.toml` of handbook-base) | `--packs` |
+| Packs beyond `core`: `agents` where AI agents work (the default takes it), `software` for repositories with code, `governance` and `publishing` for every field (list in `catalog/catalog.toml` of handbook-base) | `--packs` |
 | Whether the organisation uses the reference kit (Nix dev shell, Git hooks, GitHub Actions, Renovate, Claude Code); recommend it only where the organisation already uses or wants these tools | pack `reference`, see [references/handbook.md](references/handbook.md#the-reference-kit) |
 | Language of prose, if it differs from the handbook language, and of commits and pull requests, if it differs from that of prose (such as German prose with English commits); when emojis are welcome on pages for people | `params.prose_language`, `params.commit_language`, `params.emoji_style` |
+| Whether agents may deploy or read real user data when the operator tells them to (`on-instruction`, the default) or `never` | `params.agent_deploys`, `params.agent_user_data` |
 | How far agents may go in Git: `propose`, `edit`, `local` (default), `branch` or `merge`; recommend `edit` to an organisation without Git experience, where people review and commit every change | `params.git_autonomy` |
 | Which repositories follow the handbook, each with its repository kinds (`code`, `docs`, `assets`, `data`, `infra`), its visibility (`private` or `public`) and the licence of its own files | `init-repository --kind --visibility --licence --copyright` |
 | Visibility of the handbook repository itself | `init --visibility` |
@@ -143,9 +144,9 @@ rule asks for the same: for a `MUST` rule compare duty by duty
 ([texts](references/migrate.md#4-texts)). Then go on with step 3 and build again, vendor the
 handbook's own release and run `apply`. For the other bases, and without `update`:
 
-1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync`; the audit reports
-   a pull request that changes only the `ref`. Dependabot does not update vendir sources; Renovate's
-   `vendir` manager does.
+1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync --lazy=false`; the
+   audit reports a pull request that changes only the `ref`. Dependabot does not update vendir
+   sources; Renovate's `vendir` manager does.
 2. For a parent brand, record the new version in `parent.version` of `identity.json`; `check`
    reports the mismatch. handbook-base needs nothing more: its vendored `VERSION` is the
    catalogue's version.

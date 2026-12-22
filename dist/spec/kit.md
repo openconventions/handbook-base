@@ -3,7 +3,7 @@
 A handbook release carries more than rules: files that help a repository follow them, such as an
 agent skill, a hook, a configuration preset, a template or a workflow. The kit is the set of these
 files, one component per folder, modelled on Dev Container Features and Agent Skills. Components
-work in any field; a template for decision records helps a school as much as a software team.
+work in any field.
 
 ## Components
 
@@ -16,7 +16,7 @@ its handbook repository, with IDs that start with `x-`.
 ```toml
 id = "review-deviations"
 kind = "skill"
-pack = "core"
+pack = "agents"
 description = "An agent skill that checks the rules and deviations a change touches before it is made."
 licence = "CC0-1.0"
 applies_to = { kind = ["all"], visibility = ["all"] }
@@ -69,9 +69,12 @@ quotes, `"{{manual_runtimes}}"`, the placeholder is replaced together with its q
 template stays valid JSON: `"matchPackageNames": "{{manual_runtimes}}"` becomes
 `"matchPackageNames": ["node"]`; a text value keeps its quotes.
 
-The build also fills in the built-in parameters `{{release_version}}`, the version of the handbook
-release from `VERSION`, and `{{release_name}}`, its name from `[release]`, in templated files and
-target paths as in rule texts; nothing declares them and `[params]` cannot set them.
+An option MAY follow a parameter: `default_when` lists `{ param, value, default }`, and the first
+entry whose parameter has that value gives the option its default, such as the triggers of the check
+workflow, which follow from `ci_runs`. A value in `[params]` comes before it.
+
+The build also fills in the [built-in parameters](rules.md#parameters), such as
+`{{release_version}}`, in templated files and target paths as in rule texts.
 
 Only a name of lower-case letters, digits and underscores in double braces, such as
 `{{decisions_dir}}` or `{{ ci_image }}`, and not preceded by `$`, is a parameter; an undeclared
@@ -142,10 +145,7 @@ default = ["Attendees", "Decisions", "Tasks"]
   that: an error about a rule that is no `MUST` rule (the rule the finding names, else every rule in
   `implements`) becomes a warning, unless the organisation says `level = "error"` in the component;
   `level = "warning"` turns every error into a warning. The errors of a check that implements no
-  rule are warnings, and errors only with `audit --strict`. For a catalogue check, or any check of
-  the handbook, the organisation says the same with `strict = ["<component id>", …]` under `[kit]`
-  of its `handbook.toml`: the build writes `"level": "error"` into the component's entry in
-  `kit.json`, also over a `level` of the component.
+  rule are warnings, and errors only with `audit --strict`.
 - A Python check SHOULD need only the standard library. One that needs more lists the packages in
   `requirements`. The auditor provides them in the environment of the Python that runs the audit;
   nothing is ever installed from or taken out of an audited repository. A check whose requirements
@@ -159,14 +159,13 @@ boundary against someone who controls the repository and wants to deceive it, wh
 changes and the permissions of the Git platform cover ([threat model](deviations.md#threat-model)).
 
 A check is code of the organisation, and the audit runs it on the auditor's machine, so it runs
-only checks of its own handbook release: when it audits from the profile, the release it builds
-from the profile into a temporary folder; when it is given a built release, that release, which
-must verify against its manifest and lie outside every audited repository. It never runs a file of
-an audited repository, also not of the release vendored there, since a matching manifest proves
-only that a folder is unchanged since someone wrote it, and a release holds no symbolic links
-([releases][common-releases]). A release given to `audit` that lies inside an audited repository,
-as when a repository audits itself with its vendored release, runs no check; every check is then
-skipped with that reason. The audited repository is input that the check reads; it only chooses
+only checks of its own handbook release, which must verify against its manifest: the one it builds
+from the profile into a temporary folder, a built release outside every audited repository, or the
+release that the running tool itself belongs to, as when a repository audits itself with its
+vendored release. Whoever starts that tool runs the code of that release anyway. A release vendored
+in an audited repository that the running tool does not belong to runs no check, since a matching
+manifest proves only that a folder is unchanged since someone wrote it; its checks are skipped with
+that reason. The audited repository is input that the check reads; it only chooses
 which checks apply to it, through its kinds, visibility and `kit.deselect`, and the options come
 from the handbook, except those that describe the repository: the parameters a rule declares
 `per_repository`, such as `check_command`, which take the repository's value from its declaration
@@ -199,13 +198,13 @@ one valid findings object, names another `tool`, a `command` other than `check` 
 than the repository's absolute path, names a rule in `rule` that it does not implement, lacks its
 `requirements`, or whose exit code disagrees with `ok` becomes one finding at the repository, which
 counts like an error the check would have reported: an error where it checks a `MUST` rule or says
-`level = "error"` (also through `[kit] strict`), a note where the repository explains every rule it
+`level = "error"`, a note where the repository explains every rule it
 checks, and otherwise a warning (an error with `audit --strict`); the audit goes on. So a check that
 guards a `MUST` rule cannot pass by flooding its output or running out of time. The conformance
 report lists every check of the handbook per repository as passed, failed, could not run or skipped,
 with the reason of a skip: deselected, does not apply, the rules it checks do not apply to the
 repository, it needs the network without `--network`, `--no-checks`, the release lies in an audited
-repository, or the release could not be built.
+repository and the tool is not its own, or the release could not be built.
 
 ## Delivery
 
@@ -221,10 +220,9 @@ repository, or the release could not be built.
   replaced, because tools find its file under the catalogue component's ID; an organisation that
   needs another file deselects it with the components that point to it.
 
-On a system without symbolic links, a link becomes a small text file that holds the link's
-target. `apply` and the audit recognise such a file and report it; a repository checks the file
-out again once links work ([on Windows](../docs/reference-tool.md#symbolic-links-on-windows)), or
-deselects the component and keeps a file of its own.
+On a system without symbolic links, a copy of the vendored file with the same content counts like
+the link; it is copied again after an update of the release. A link that Git checked out as a small
+text file is reported ([on Windows](../docs/reference-tool.md#symbolic-links-on-windows)).
 
 ## In the build and in repositories
 
@@ -285,17 +283,16 @@ repository, a licence that lets them belong to it is the practical choice.
 
 ## Catalogue components
 
-The components of the packs `core` and `software` apply wherever their scope covers a repository;
+The components of the packs `core`, `agents` and `software` apply wherever their scope covers a repository;
 the pack `reference`, the reference kit, holds optional components for Nix, Git hooks, GitHub
 Actions, Renovate and Claude Code and applies only when an organisation adopts it. No rule requires
 a component (decision 0005 of the project).
 
 | Component | Kind | Delivery | Licence | Implements |
 | --- | --- | --- | --- | --- |
-| [`decision-record`](../kit/decision-record/) | template, in English and German | scaffold, to `{{decisions_dir}}/template.md` | CC0-1.0 | `DOC-7` |
 | [`handbook-core`](../kit/handbook-core/) | config | reference, the agents' core to `.agents/handbook.md` | the release's | `AGT-3` |
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC0-1.0 | `PRE-1` |
-| [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code`: UTF-8, LF, final newline, space indentation, `max_line_length` of Markdown from the option `markdown_max_line_length` (default `off`), and every setting `unset` for `external/**` and `vendir.lock.yml`, so editors leave vendored releases as they are | reference, to `.editorconfig` | CC0-1.0 | – |
+| [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code`: UTF-8, LF, final newline and space indentation, and every setting `unset` for `external/**` and `vendir.lock.yml`, so editors leave vendored releases as they are; the repository changes the rest as it needs | scaffold, to `.editorconfig` | CC0-1.0 | – |
 | [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | CC0-1.0 | `AGT-3` |
 | [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but the [templates](#templates-of-env-files)), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; a working tree Git cannot read makes the check fail to run | runs in every repository | CC0-1.0 | `SEC-1` |
 
@@ -304,7 +301,7 @@ The pack `reference`:
 | Component | Kind | Delivery | Licence | Implements |
 | --- | --- | --- | --- | --- |
 | [`check-script`](../kit/check-script/) | script `scripts/check`: verifies the vendored releases, a release that `vendir.yml` takes in part as that part, and fails until the real gate is added | scaffold | CC0-1.0 | `CODE-1`, `CODE-8` |
-| [`check-workflow`](../kit/check-workflow/) | workflow for GitHub Actions: the whole gate as one step in the Nix dev shell; option `check_on` for its triggers | scaffold, every kind | CC0-1.0 | `CI-1` to `CI-3` |
+| [`check-workflow`](../kit/check-workflow/) | workflow for GitHub Actions: the whole gate as one step in the Nix dev shell; its triggers follow from `ci_runs`, or from the option `check_on` | scaffold, every kind | CC0-1.0 | `CI-1` to `CI-3` |
 | [`claude-skills`](../kit/claude-skills/) | config: the link `.claude/skills` to `{{skills_dir}}`, so that Claude Code finds the same skills as other agents | reference, a link inside the repository | the release's | `AGT-5` |
 | [`git-hooks`](../kit/git-hooks/) | hooks `commit-msg` (Conventional Commits, own types from `git config handbook.commitTypes`) and `pre-commit` (no commits on `main` with `git config handbook.protectMain true`) | reference, to `.githooks/` | CC0-1.0 | `GIT-1`, `GIT-2` |
 | [`nix-flake`](../kit/nix-flake/) | config: a flake with a dev shell that has Git, vendir, REUSE and Python with `jsonschema` (for `handbook.py`) and PyYAML (the requirement of `update-gate`), and sets `core.hooksPath`, which every worktree shares, to `.githooks` unless it names a folder that a worktree still has | scaffold | CC0-1.0 | `CODE-9`, `CODE-2` |
@@ -312,13 +309,14 @@ The pack `reference`:
 | [`gitignore`](../kit/gitignore/) | config: `.env` files except the templates, editor files, Nix results, agents' worktrees | scaffold | CC0-1.0 | `SEC-1`, `AGT-8` |
 | [`renovate-preset`](../kit/renovate-preset/) | config: the Renovate preset of the handbook release, filled with `update_schedule`, `min_release_days` and its options `update_timezone`, `rebase_when` (`auto`, `conflicted`, `behind-base-branch`, `never`) and `manual_runtimes` (package names whose majors the service does not propose) | fetched, from `kit/renovate-preset/default.json` | CC0-1.0 | `DEP-1`, `DEP-2`, `GIT-3` |
 | [`renovate-config`](../kit/renovate-config/) | config: `renovate.json` that extends that preset on GitHub at the release's tag, `github>{{release_name}}//dist/kit/renovate-preset/default#v{{release_version}}`; in a public repository also `"fetchChangeLogs": "off"`, since Renovate would copy the release notes of private repositories into public pull requests | scaffold | CC0-1.0 | `DEP-1` |
+| [`dependency-maintenance`](../kit/dependency-maintenance/) | skill in the [Agent Skills](https://agentskills.io/) format: the run over the update pull requests that Renovate does not merge by itself | reference, to `{{skills_dir}}/dependency-maintenance/SKILL.md` | CC0-1.0 | `DEP-2` |
 | [`claude-md`](../kit/claude-md/) | config: `CLAUDE.md` with `@AGENTS.md` | scaffold | CC0-1.0 | `AGT-1` |
 | [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys, and decrypting with `sops` or `age` | scaffold | CC0-1.0 | `SEC-1` |
 | [`renovate-pin`](../kit/renovate-pin/) | check: `renovate.json` extends the preset at the version of the vendored handbook release, and in a public repository sets `fetchChangeLogs` | runs in every repository | CC0-1.0 | `DEP-1` |
 | [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, the `commit-msg` hook is there, and `core.hooksPath` names no missing folder | runs in every repository | CC0-1.0 | `GIT-1` |
-| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; an unpinned action and a token without permissions are errors (warnings for the SHOULD rule CI-2 unless in `[kit] strict`), the rest warnings | runs in every repository | CC0-1.0 | `CI-2` |
+| [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; an unpinned action and a token without permissions are errors, the rest warnings | runs in every repository | CC0-1.0 | `CI-2` |
 | [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys (warnings), also with broader rules; a note lists the other rules of `claude-settings` that nothing covers, never the exemptions with `!`, and a warning those against decrypting where the repository has a `.sops.yaml` | runs in every repository | CC0-1.0 | `SEC-1` |
-| [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step (aspect `gate`), without path filter (`gate`), secrets or write rights (`safety`); a defect is an error, which counts while `CI-3` is a `SHOULD` rule only with `[kit] strict`; the gate command is `check_command`, the repository's own where it sets one; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |
+| [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step (aspect `gate`), without path filter (`gate`), secrets or write rights (`safety`); a defect is an error; the gate command is `check_command`, the repository's own where it sets one; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |
 | [`external-releases`](../kit/external-releases/) | check: every folder in `external/` or filled by `vendir.yml` that holds a `manifest.json` matches it, a release vendored in part (`includePaths`, `excludePaths`) as that part, and a folder filled in part without its manifest is a note; the handbook release is left to the audit | runs in every repository | CC0-1.0 | `CODE-8` |
 
 The preset stays in the organisation's handbook release, which its handbook repository commits and
@@ -345,6 +343,5 @@ as `Read(!**/.env.example)` exempts a file from the rules before it in the same 
 from rules of other settings files, so a repository that adds the kit's rules to its own settings
 by hand keeps each exemption after the rule it exempts from.
 
-[common-releases]: common/releases.md
 [common-releases-licences]: common/releases.md#licences
 [common-tooling-checks]: common/tooling.md#checks

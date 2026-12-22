@@ -3,7 +3,7 @@
 # the catalogue, the locales, the kit, the schemas, the tools, the adoption skill, the specification,
 # the documentation of the reference tool
 # and the changelog, with the licence texts, a REUSE.toml, manifest.json and SHA256SUMS. From the
-# vendored release of common (external/common/) it ships oc_release.py and oc_tools.py in tools/,
+# vendored release of common (external/common/) it ships oc_release.py, oc_tools.py and oc_publish.py in tools/,
 # next to handbook.py and its package handbook_tool/, and the manifest and findings schemas in
 # schemas/common/v1/, so the release runs offline on its own.
 # Usage: scripts/build [out-dir]   (default: dist/ of this repository; a relative out-dir is
@@ -22,7 +22,7 @@ mkdir -p "$out/tools/handbook_tool" "$out/LICENSES" "$out/schemas/common/v1"
 cp -R catalog locales kit schemas skills spec docs CHANGELOG.md VERSION "$out/"
 # Byte code and caches that a local run left in the sources are no part of the release.
 find "$out" \( -name __pycache__ -o -name '*.pyc' \) -prune -exec rm -rf {} +
-cp tools/handbook.py external/common/tools/oc_release.py external/common/tools/oc_tools.py "$out/tools/"
+cp tools/handbook.py external/common/tools/oc_release.py external/common/tools/oc_tools.py external/common/tools/oc_publish.py "$out/tools/"
 cp tools/handbook_tool/*.py "$out/tools/handbook_tool/"
 cp external/common/schemas/v1/*.schema.json "$out/schemas/common/v1/"
 # The specification of common, in the version of the shipped oc_release.py and schemas, so that hints

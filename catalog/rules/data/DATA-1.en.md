@@ -1,6 +1,6 @@
 +++
 id = "DATA-1"
-pack = "data"
+pack = "research-data"
 level = "SHOULD"
 applies_to = { kind = ["data"], visibility = ["all"] }
 revision = 1
@@ -26,13 +26,12 @@ where the data allows it.
 
 ## Why
 
-Data that nobody can find, understand or legally reuse is lost to everyone but the people who
-made it, often within a few years. A column without a unit or a file without a licence makes a
-careful reader stop; a citation file makes credit easy and correct.
+Data that nobody can find, understand or legally reuse is lost to everyone but the people who made
+it, often within a few years.
 
 ## Example
 
-In the reference setup, a dataset has a `README.md` with the description, a `codebook.csv` with
-one line per variable, a [`CITATION.cff`](https://citation-file-format.github.io/) with the
-creators and the DOI of the release, and `LICENSES/CC-BY-4.0.txt` with the data's licence. The
-archive that publishes it reads its metadata from the citation file.
+A dataset has a `README.md` with the description, a `codebook.csv` with one line per variable, a
+[`CITATION.cff`](https://citation-file-format.github.io/) with the creators and the DOI of the
+release, and the full text of its licence. The archive that publishes it reads its metadata from the
+citation file.

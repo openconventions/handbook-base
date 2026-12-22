@@ -7,50 +7,27 @@ short = "Updates mergen nur von selbst, wenn `{{check_command}}` als ein bedingu
 
 ## Rule
 
-Lass den Update-Dienst (siehe DEP-2) nur mergen, nachdem das ganze Prüftor auf seinem Branch grün
-gelaufen ist. Jeder Workflow, der für die Branches des Dienstes läuft, führt das Prüftor selbst aus,
-als einen Schritt, dessen Befehl genau `{{check_command}}` oder der eigene Befehl des Prüftors des
-Repositorys ist (CODE-1), auf Wunsch mit dem Betreten der festgelegten Umgebung davor (siehe
-CODE-9):
+Lass den Update-Dienst nur mergen, nachdem das ganze Prüftor auf seinem Branch grün gelaufen ist.
+Jeder Workflow, der für die Branches des Dienstes läuft, führt das Prüftor selbst aus, als einen
+Schritt, dessen Befehl genau `{{check_command}}` ist, auf Wunsch mit dem Betreten der festgelegten
+Umgebung davor (CODE-9):
 
 - Einrichtung, etwa Abhängigkeiten installieren oder Variablen setzen, steht in eigenen Schritten
   davor.
 - Weder Job noch Schritt haben eine Bedingung, lassen einen Fehler durch oder nutzen eine eigene
   Shell, und der Workflow hat keinen Filter auf geänderte Pfade.
 - Der Workflow bekommt keine Secrets und keine Schreibrechte; nur Jobs, die nur für Versions-Tags
-  laufen, dürfen sie haben (siehe CI-2).
+  laufen, dürfen sie haben (CI-2).
 
 ## Why
 
-Auf den Branches des Dienstes läuft Code, den niemand in der Organisation geschrieben hat. Ein
-Filter auf den Branch-Namen ist keine Zugangskontrolle, denn wer pushen darf, kann so einen Branch
-anlegen; ein Lauf dort darf also nichts enthalten, was sich zu stehlen lohnt. Der Dienst kann nicht
-unterscheiden, ob ein grüner Check alles geprüft hat, und wertet einen übersprungenen als grün; nur
-ein bedingungsloser Schritt mit dem ganzen Prüftor macht aus grün auch geprüft.
+Auf den Branches des Dienstes läuft Code, den niemand in der Organisation geschrieben hat; ein Lauf
+dort darf also nichts enthalten, was sich zu stehlen lohnt. Der Dienst kann nicht unterscheiden, ob
+ein grüner Check alles geprüft hat, und wertet einen übersprungenen als grün; nur ein
+bedingungsloser Schritt mit dem ganzen Prüftor macht aus grün auch geprüft.
 
 ## Example
 
-In der Referenzumsetzung mit GitHub Actions und Renovate:
-
-```yaml
-on:
-  workflow_dispatch:
-  push:
-    branches: ['renovate/**']
-permissions:
-  contents: read
-concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
-jobs:
-  check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@<40-stelliger SHA> # v4.2.2
-        with:
-          persist-credentials: false
-      - uses: cachix/install-nix-action@<40-stelliger SHA> # v31
-      - run: nix develop --command npm ci
-      - run: nix develop --command {{check_command}}
-```
+Der Workflow hat drei Schritte: auschecken, installieren, `{{check_command}}`. Ein zweiter Workflow,
+der nur geänderte Seiten prüft, läuft auf den Branches des Dienstes nicht, weil seine übersprungenen
+Jobs als grün zählen würden.

@@ -1,6 +1,6 @@
 +++
 id = "AGT-1"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1
@@ -24,6 +24,5 @@ rules, while two versions drift apart.
 
 ## Example
 
-In the reference setup, `CLAUDE.md` contains the line `@AGENTS.md`, which makes Claude Code read
-the same file as Codex and other tools. Claude Code's permissions live in
-`.claude/settings.json`, and `AGENTS.md` names the MCP servers of `.mcp.json`.
+An agent that looks for a file of its own name finds one there with a single line that imports
+`AGENTS.md`. Its permissions live in its own folder.

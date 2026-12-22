@@ -17,9 +17,9 @@ diesen Fall, diese Datei oder diese Phase? Frag im Zweifel den Operator, statt z
 
 ## Why
 
-Eine Regel in Prosa hält nur, solange sie jemand liest; eine Prüfung hält bei jedem Lauf, und eine
-Schnittstelle, die den Fehler nicht zulässt, braucht keine von beiden. KI-Agenten nehmen eine
-einzelne Korrektur zudem gern als dauerhaftes Gesetz und biegen danach alles darauf zurecht.
+Eine Regel in Prosa hält nur, solange sie jemand liest; eine Prüfung hält bei jedem Lauf. KI-Agenten
+nehmen eine einzelne Korrektur zudem gern als dauerhaftes Gesetz und biegen danach alles darauf
+zurecht.
 
 ## Example
 

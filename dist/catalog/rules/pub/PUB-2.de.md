@@ -9,14 +9,14 @@ short = "Fotos, Namen und Angaben zu Menschen erscheinen nur mit Einwilligung od
 
 Veröffentliche Fotos, Videos, Aufnahmen, Namen und andere Angaben zu Menschen, die man erkennen
 kann, etwa Alter, Klasse, Kontaktdaten oder Gesundheit, nur mit ihrer Einwilligung oder einer
-anderen Rechtsgrundlage, die die Organisation festgehalten hat, etwa einer gesetzlichen Pflicht
-(ein Impressum). Für Fotos und Aufnahmen und für alles über Kinder bleibt die Einwilligung die
-Regel; bei Kindern fragst du die Sorgeberechtigten, wie das Gesetz es verlangt.
+anderen Rechtsgrundlage, die die Organisation festgehalten hat, etwa einer gesetzlichen Pflicht (ein
+Impressum). Für Fotos und Aufnahmen und für alles über Kinder bleibt die Einwilligung die Regel; bei
+Kindern fragst du die Sorgeberechtigten, wie das Gesetz es verlangt.
 
-Halte jede Einwilligung fest: wer sie gegeben hat, für welches Material und welche Kanäle und
-wann, dort, wo die Organisation solche Unterlagen aufbewahrt, außerhalb jedes Repositorys (siehe
-SEC-2). Eine Einwilligung lässt sich jederzeit widerrufen; dann entferne das Material ohne
-Verzögerung aus jedem Kanal, den die Organisation selbst betreibt, und vermerke den Widerruf.
+Halte jede Einwilligung fest, außerhalb jedes Repositorys (SEC-2): wer sie gegeben hat, für welches
+Material und welche Kanäle und wann. Eine Einwilligung lässt sich jederzeit widerrufen; dann
+entferne das Material ohne Verzögerung aus jedem Kanal, den die Organisation selbst betreibt, und
+vermerke den Widerruf.
 
 ## Why
 

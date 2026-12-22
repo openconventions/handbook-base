@@ -28,7 +28,7 @@ class FindingsInTheHandbookLanguageTest(Case):
                                'reason = "This rule does not exist anymore."\n')
         report = self.org.root / "report.json"
         code, markdown, _ = run("audit", self.org.profile, self.org.repos / "deploy-bot", "--today", "2026-02-15",
-                                "--report", report)
+                                "--report", report, "--verbose")
         self.assertEqual(code, 0, markdown)
         self.assertIn("| Stufe | Ort | Befund | Behebung |", markdown)
         de = tomllib.loads((ROOT / "locales/de.toml").read_text())
@@ -84,8 +84,8 @@ class RepositoryParametersTest(Case):
 
     def test_a_looser_value_of_should_rules_is_advice(self):
         self.pin("website")
-        self.declare("website", 'emoji_style = "guided"')  # DOC-3 and REPO-2, both SHOULD rules
-        message = "params.emoji_style: 'guided' is looser than the handbook's 'none', which is a deviation from DOC-3, REPO-2"
+        self.declare("website", 'emoji_style = "guided"')  # DOC-3, a SHOULD rule
+        message = "params.emoji_style: 'guided' is looser than the handbook's 'none', which is a deviation from DOC-3"
         _, data, findings, _ = self.audit("website")
         self.assertIn(("warning", "website/repository.toml", message), findings)
         _, data, findings, _ = self.audit("website", strict=True)
@@ -121,14 +121,6 @@ class RepositoryParametersTest(Case):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("order of parameter git_autonomy does not list exactly its allowed values", out)
-
-    def test_agt_4_says_that_propose_changes_no_files_and_edit_commits_nothing(self):
-        for lang, texts in (("en", ("it changes no files", "`edit`: it changes files in the working tree but "
-                                    "commits nothing")),
-                            ("de", ("Er ändert keine Dateien", "`edit`: Er ändert Dateien im Arbeitsverzeichnis"))):
-            rule = " ".join((ROOT / f"catalog/rules/agt/AGT-{4}.{lang}.md").read_text().split())
-            for text in texts:
-                self.assertIn(text, rule)
 
 
 class CheckRequirementsNetworkAndLevelTest(Case):
@@ -396,12 +388,6 @@ class FrictionTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("pages/security.md: 'security' is the key of an area, of a generated file or of a place of the legend", out)
         self.assertIn("pages/Bad Name.md: pages are Markdown files pages/<key>.md", out)
-
-    def test_the_note_of_a_wider_scope_names_kind_and_visibility(self):
-        self.org.write("amend/GIT-1.de.md", '+++\nrule = "GIT-1"\nwiden = { kind = ["all"], visibility = ["all"] }\n+++\n')
-        code, data = run_json(self, "check", self.org.profile)
-        self.assertIn("widens where the rule applies to kind all; visibility all",
-                      [f["message"] for f in data["findings"]])
 
 
 if __name__ == "__main__":

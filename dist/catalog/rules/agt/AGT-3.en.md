@@ -1,6 +1,6 @@
 +++
 id = "AGT-3"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2
@@ -15,15 +15,14 @@ default = "external/handbook/"
 
 ## Rule
 
-Vendor a release of the organisation's handbook into `{{handbook_dir}}`: a committed copy, checked
-against its manifest and updated on purpose, as CODE-8 describes for shared parts. Link or copy its
-agents' core to `.agents/handbook.md`, and start `AGENTS.md` with an instruction to read it.
+Vendor a release of the organisation's handbook into `{{handbook_dir}}`: a committed copy that is
+checked against its manifest, never edited and updated on purpose. Link or copy its agents' core to
+`.agents/handbook.md`, and start `AGENTS.md` with an instruction to read it.
 
-Record the repository's lasting deviations from `SHOULD` rules in its declaration
-`repository.toml`, one `[[explanation]]` per rule with its ID in `rule` and a `reason`, and say in
-`AGENTS.md` that they are there. A deviation from a `MUST` rule needs an exception in the
-organisation's `exceptions.toml` whose scope covers the repository; `repository.toml` does not
-repeat it.
+Record the repository's lasting deviations from `SHOULD` rules in its declaration `repository.toml`,
+one `[[explanation]]` per rule with its ID in `rule` and a `reason`, and say in `AGENTS.md` that
+they are there. A deviation from a `MUST` rule needs an exception in the organisation's
+`exceptions.toml` whose scope covers the repository; `repository.toml` does not repeat it.
 
 ## Why
 

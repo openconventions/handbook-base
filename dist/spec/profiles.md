@@ -16,7 +16,8 @@ names of the organisation's own below a version are allowed.
 
 <!-- validate: handbook.schema.json -->
 ```toml
-packs = ["core", "software", "release", "ui"]
+release = "example-co/handbook"      # name of the built release; its version is in VERSION
+packs = ["core", "agents", "software", "release", "ui"]
 
 [standard]
 source = "external/handbook-base"   # the catalogue release, vendored; its VERSION is the catalogue's
@@ -28,12 +29,9 @@ repositories = "https://git.example.com/example-co"
 copyright = "2026 Example Co"         # or one line per holder: ["2026 Example Co", "2027 …"]
 licence = "LicenseRef-Example-Co"     # the organisation's own texts; LICENSES/LicenseRef-Example-Co.txt
 
-[release]
-name = "example-co/handbook"         # name of the built release; its version is in VERSION
-
 [settings.core]
 add = ["CI-1"]                       # further rules in the agents' core; remove leaves marked ones out
-max_lines = 80                       # optional budget that check reports; also max_words
+max_lines = 80                       # optional budget that check reports
 
 [settings.docs]
 emoji_style = "guided"               # emojis of the legend on the pages for people only
@@ -41,7 +39,6 @@ emoji = { security = "🔒", deviations = "🧭", exceptions = "⏳", explanatio
 
 [kit]
 deselect = ["editorconfig"]          # catalogue components the organisation leaves out
-strict = ["update-gate"]             # catalogue checks whose errors count also about SHOULD rules
 
 [[retired]]
 id = "X-OPS-2"
@@ -71,16 +68,12 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   CC BY 4.0 with its attribution ([licences][common-releases-licences]). `copyright` MUST give the
   copyright line of those texts, or one line per holder; the release's `REUSE.toml` names it as
   `SPDX-FileCopyrightText` of the organisation's part.
-- `[release]` names the handbook release the build produces; the name and the version from
-  `VERSION` go into its `manifest.json`.
+- `release` names the handbook release the build produces, `<owner>/<repository>`; the name and the
+  version from `VERSION` go into its `manifest.json`.
 - `[settings]` says how the build writes for each audience ([two audiences](#two-audiences)).
 - `[kit].deselect` lists catalogue [kit components](kit.md) that the organisation leaves out of its
   handbook, so no repository receives them; that is not a deviation. An own component is left out
-  by removing its folder; an entry that names no catalogue component is a warning. `[kit].strict`
-  lists [checks](kit.md#checks) whose errors count as if the component said `level = "error"`,
-  also about `SHOULD` rules; an own check may say the same with `level` in its `component.toml`. An
-  entry that names no component is an error, because a misspelt one would silently leave a gate
-  off; one that names a component that is no check or not part of the handbook is a warning.
+  by removing its folder; an entry that names no catalogue component is a warning.
 - `[[retired]]` lists own rule IDs that are no longer used, each with its reason; no rule file is
   needed, and the ID is never assigned again.
 - `[params]` holds values for the parameters that rules declare and for the options of
@@ -125,7 +118,7 @@ security = { title = { de = "Sicherheit" } }   # an own title of a catalogue are
   sentence "Before you …" (in German "Bevor du …") in the agents' core. Without it, the core names
   the title of an own area; an area of the catalogue keeps the catalogue's text.
 
-## Own pages
+## Pages
 
 Text that is no rule, such as how an agent finds the rules or how a repository is created, lives in
 `pages/<key>.md` of the handbook repository, in the handbook's language, starting with its title
@@ -133,8 +126,13 @@ Text that is no rule, such as how an agent finds the rules or how a repository i
 `handbook` or `deviations`. The build writes each page into `agents/<key>.md` and `docs/<key>.md`
 like the area files (with the generated header, local links and emojis as for every file of its
 audience), and lists the pages in one line of the agents' core and on the overview page for
-people. A kit component can link a page into repositories as a `release` target. Its text follows
-the emoji rules of own texts.
+people. A page MAY use every parameter and the built-in ones like a rule text.
+
+The catalogue has pages too, in `catalog/pages/<key>.<lang>.md`, with the `pack` they belong to and
+optionally `param`, a value of a parameter without which the page is left out, in their front
+matter. A page of the organisation with the same key replaces that of the catalogue. A kit component
+can link a page into repositories as a `release` target. Its text follows the emoji rules of own
+texts.
 
 ## Own languages and translations
 
@@ -176,15 +174,11 @@ Our preset also groups the updates of the content management system in one pull 
 | --- | --- | --- |
 | `rule` | yes | The ID of the catalogue rule, the same as in the file name. |
 | `applies_to` | no | The repository kinds and visibility the text applies to, within those where the rule applies; without it, the text applies wherever the rule does. |
-| `widen` | no | A wider `applies_to` of the rule for the whole organisation, such as a rule for code that the organisation applies to infrastructure as well. |
 | `short` | no | The addition in one line that is true on its own, at best at most 120 characters; the agents' core shows it after the rule's short text, so a stricter `MUST` rule is visible there too. It does not bring a rule into the core. |
 
-- Only the canonical file carries `applies_to` and `widen`; a file in another language translates
-  the text and `short` and carries only `rule` besides. A file without text needs `short` or
-  `widen`.
-- `widen` MUST keep every kind and visibility the rule applies to; a narrower scope is a
-  [deviation](deviations.md) and an error here. The built rule, `rules.json` and the audit use the
-  wider scope.
+- Only the canonical file carries `applies_to`; a file in another language translates the text and
+  `short` and carries only `rule` besides. A file without text needs `short`.
+- An amendment never changes where the rule applies: a rule for further repositories is an own rule.
 - An amendment adds to a rule and MUST NOT weaken it; anything that does is a deviation. On a `MUST`
   rule it may only add obligations, and `check` notes every amendment of a `MUST` rule; loosening a
   `MUST` rule needs an [exception](deviations.md#exceptions).
@@ -211,7 +205,7 @@ The build MUST produce a release whose `dist/` contains at least:
 | `agents/<area>.md` | Full rule texts per area, without the "Why" sections. |
 | `docs/<area>.md` | Full rule texts with reasons, for people. |
 | `docs/handbook.md` | The overview for people: the areas with their number of rules, the deviations, the own pages and, with `emoji_style = "guided"`, the legend of the emojis. |
-| `agents/<key>.md`, `docs/<key>.md` | The [own pages](#own-pages), if any. |
+| `agents/<key>.md`, `docs/<key>.md` | The [pages](#pages) of the catalogue and the organisation. |
 | `rules.json` | Every rule with origin, catalogue version, revision, level and deviation, and the retired IDs, so that the audit notes an explanation of one instead of warning. |
 | `docs/deviations.md` | All deviations of the organisation from the catalogue, with reasons. |
 | `kit/<id>/` and `kit.json` | The files of the [kit components](kit.md) of the handbook and their list. |
@@ -234,8 +228,8 @@ where they differ:
   only by an agent that read it there. Then it has one line for every `MUST` rule and every
   [core rule](rules.md#core-rules). `add` and `remove` in `[settings.core]` change the choice, except
   that a `MUST` rule stays; `rules = "all"` gives every rule its line. A line marks the level only
-  where it is not `SHOULD`. `max_lines` and `max_words` are an optional budget: `check` and `build`
-  warn about a core that exceeds it and note its size.
+  where it is not `SHOULD`. `max_lines` is an optional budget: `check` and `build` warn
+  about a core that exceeds it and note its size.
 - **Links** stay as written in both audiences.
 - **Emojis** (`[settings.docs]`): with `emoji_style = "guided"`, the build puts one emoji of the
   legend `emoji` into the title and every second-level heading of the pages it generates in

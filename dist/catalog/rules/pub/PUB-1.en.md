@@ -3,35 +3,33 @@ id = "PUB-1"
 pack = "publishing"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 3
+revision = 4
 status = "active"
-title = "A second person reads before anything is published"
-short = "Before anything goes out to the public or to many people, a second person or the named role reads it."
+title = "A person releases what is published"
+short = "A person whom the organisation names releases what goes public; where a mistake is costly, a second one reads it too."
 +++
 
 ## Rule
 
-Before anything goes out to the public or to many people, such as a page of the website, a post,
-a newsletter, a press release, public release notes or a letter to all parents, a second person
-reads it, or the role that the organisation names for it. They check the facts, the people shown
-or named (see PUB-2), the rights of the material (see PUB-3), the tone, and that it is meant to go
-out now.
+Publishing is a deliberate step of a person. Whoever the organisation names for it reads what is
+about to go out and releases it: the facts, the people shown or named (PUB-2), the rights to the
+material (PUB-3), the tone, and whether it is meant to go out now. For work on behalf of a client,
+the client can be that person.
 
-An agent may draft a text and check it, but it never counts as the second person, and it
-publishes or sends only on the operator's explicit instruction (see AGT-4).
+What is costly to get wrong or cannot be corrected, such as a press release, a letter to everyone or
+a legal text, is read by a second person before that; where there is none, by the same person again
+after a pause.
 
-Where nobody else can read, as in an organisation of one person, the author reads the text again
-after a pause, at the earliest the next day, against the points above, or asks a person outside the
-organisation; that counts as the second reading. For work on behalf of a client, the client's
-acceptance can be the second reading.
+An agent may draft and check, but it neither releases anything nor counts as the second person.
 
 ## Why
 
-Authors no longer see their own mistakes. Once something is published or sent, it cannot be fully
-called back: copies, screenshots and inboxes keep it.
+Once something is published or sent, it cannot be fully called back: copies, screenshots and inboxes
+keep it. A page of the website can be corrected in a minute, a letter to four hundred parents
+cannot.
 
 ## Example
 
-The class teacher writes the newsletter for parents, and the head's office reads it before it is
-sent. An agent drafts the release notes for the website; the maintainer reads them and publishes
-them.
+The press officer puts a match report on the website after reading it once. The invitation to the
+general meeting is also read by the secretary, because a wrong date would make its decisions
+contestable.

@@ -23,7 +23,6 @@ lässt sich allein prüfen, eingrenzen und zurücknehmen.
 
 ## Example
 
-Das Repository committet `flake.lock`, `pnpm-lock.yaml` und `Cargo.lock`, und `package.json` nennt
-den Paketmanager im Feld `packageManager`. Node.js kommt aus dem Lockfile der Umgebung, also gibt
-es keine `.nvmrc`. Ein Fix, der eine neuere Bibliothek braucht, kommt in zwei Commits: erst das
-Update, dann der Fix.
+Das Repository committet die Lockfiles seiner Paketmanager und seiner Werkzeugumgebung, und
+`package.json` nennt den Paketmanager im Feld `packageManager`. Ein Fix, der eine neuere Bibliothek
+braucht, kommt in zwei Commits: erst das Update, dann der Fix.

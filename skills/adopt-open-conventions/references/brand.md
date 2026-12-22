@@ -69,7 +69,7 @@ of `git:`:
 ```
 
 ```sh
-cd ../brand && vendir sync
+cd ../brand && vendir sync --lazy=false
 python3 external/brand-base/tools/brand.py init . --force --slug example --name "Example Co" \
   --release example-co/brand --layout horizontal --dark --css-prefix ex \
   --licence LicenseRef-Example-Co-Brand --copyright "2026 Example Co"

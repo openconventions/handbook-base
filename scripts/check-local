@@ -23,7 +23,9 @@ python3 scripts/validate_examples.py
 nixfmt --check flake.nix
 
 python3 tools/handbook.py check tests/fixtures/example-co/handbook
-python3 -m unittest discover -s tests -q
+# One process for each test module; xargs fails when one of them fails.
+printf '%s\0' tests/test_*.py |
+  xargs -0 -n 1 -P 4 sh -c 'python3 -m unittest discover -s tests -q -p "$(basename "$1")"' sh
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
