@@ -175,8 +175,12 @@ def apply(repo, check, out):
             note("skipped", cid, f" ({'deselected' if cid in deselected else 'does not apply'})")
             for target in component["targets"] if component["delivery"] == "scaffold" else []:
                 path = safe_path(target["path"])
-                if "source" in target and path and not target_problem(repo, path, base):
+                if "source" not in target or not path or target_problem(repo, path, base):
+                    continue
+                try:
                     own_copy(repo / path, release / target["source"], path, cid)
+                except OSError as error:
+                    problem(path, f"cannot be written: {error.strerror or error}", write_hint)
             continue
         for target in component["targets"]:
             if target.get("visibility", declaration["visibility"]) != declaration["visibility"]:

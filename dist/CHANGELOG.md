@@ -16,6 +16,8 @@ All notable changes to this repository are documented here. The format follows
   the kind of the repository.
 - The check `no-secret-files` no longer fails in a build sandbox without Git, such as the one of
   `nix flake check`: a copy without `.git` holds nothing that would be committed.
+- The skill `dependency-maintenance` ticks a box on Renovate's dashboard only when the task asks for
+  it.
 
 ## [0.7.0] - 2026-12-22
 

@@ -91,24 +91,34 @@ class RepositoryTest(Case):
         dead, foreign = skills / "old/SKILL.md", self.repo / "foreign.md"
         dead.symlink_to("../../../external/handbook/skills/old/SKILL.md")
         foreign.symlink_to("elsewhere/gone.md")
+        worktree = self.repo / ".claude/worktrees/other"
+        worktree.mkdir(parents=True)
+        (worktree / ".git").write_text("gitdir: elsewhere\n")
+        (worktree / "gone.md").symlink_to("../../../external/handbook/gone.md")
+        (self.org.root / "outside/deep").mkdir(parents=True)
+        (self.repo / "out").symlink_to(self.org.root / "outside/deep")
+        through = self.repo / "through.md"  # reads like the handbook, but leads elsewhere through the folder link
+        through.symlink_to("out/../external/handbook/gone.md")
         self.assertIn("would remove: .agents/skills/old/SKILL.md", run("apply", self.repo, "--check")[1])
         self.assertTrue(dead.is_symlink())
         code, out, _ = run("apply", self.repo)
         self.assertEqual(code, 0, out)
         self.assertIn("removed: .agents/skills/old/SKILL.md", out)
         self.assertFalse(dead.parent.exists())
-        self.assertTrue(foreign.is_symlink())
+        for link in (foreign, through, worktree / "gone.md"):
+            self.assertTrue(link.is_symlink(), link)
 
     def test_the_secret_check_passes_a_copy_without_git(self):
         check = self.repo / "external/handbook/kit/no-secret-files/check.py"
-        for folder, code in ((None, 0), (".git", 2)):
-            if folder:
-                (self.repo / folder).mkdir(exist_ok=True)
-            else:
-                self.assertFalse((self.repo / ".git").exists())
-            done = subprocess.run([sys.executable, "-I", check, self.repo], capture_output=True, text=True,
-                                  env={"PATH": ""})
-            self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        # A Git folder above the temporary one counts too, as it does for Git itself.
+        outside = 2 if any((folder / ".git").exists() for folder in self.repo.resolve().parents) else 0
+        for git_folder, code in ((False, outside), (True, 2)):
+            if git_folder:
+                (self.repo / ".git").mkdir(exist_ok=True)
+            for part in (self.repo, self.repo / "external"):
+                done = subprocess.run([sys.executable, "-I", check, part], capture_output=True, text=True,
+                                      env={"PATH": ""})
+                self.assertEqual(done.returncode, code, done.stdout + done.stderr)
 
     def test_a_private_handbook_in_a_public_repository_is_a_warning(self):
         code, data = run_json(self, "audit", self.org.profile, self.repo, "--today", "2026-02-15")
