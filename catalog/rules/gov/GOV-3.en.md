@@ -31,7 +31,7 @@ hand-over lets the successor start without guessing.
 
 ## Example
 
-The school's IT coordinator moves to another school at the end of the year. Her hand-over lists
-the admin accounts, where the inventory of devices lives, the order for new laptops that is still
-open and whom to call at the supplier. The head's office creates admin accounts for her successor,
-removes hers on her last day and changes the password of the shared printer account.
+The school's IT coordinator moves to another school. Her hand-over lists the admin accounts, where
+the inventory of devices lives and the order for new laptops that is still open. The office creates
+admin accounts for her successor, removes hers on her last day and changes the password of the
+shared printer account.

@@ -23,10 +23,9 @@ Tell the people who find a public repository how to take part:
 
 ## Why
 
-A contributor who knows the steps and the bar for acceptance sends a change that can be merged,
-and the maintainers do not explain the same things in every pull request. A code of conduct only
-protects people when they know whom to tell. A small project without outside contributors gains
-nothing from these files but their upkeep.
+A contributor who knows the steps and the bar for acceptance sends a change that can be merged. A
+code of conduct only protects people when they know whom to tell. A small project without outside
+contributors gains nothing from these files but their upkeep.
 
 ## Example
 

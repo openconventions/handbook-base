@@ -27,6 +27,5 @@ copy the tone into its own texts. A sentence can be overlooked or argued away, a
 
 ## Example
 
-Instead of "IMPORTANT: NEVER read .env files!!!", the agent's settings deny reading `.env` files
-and keys, and `AGENTS.md` says: "The settings block reading `.env` files and keys (SEC-1)." In the
-reference setup, that block is a deny rule in `.claude/settings.json`.
+Instead of "IMPORTANT: NEVER read .env files!!!", the agent's settings deny reading `.env` files and
+keys, and `AGENTS.md` says: "The settings block reading `.env` files and keys (SEC-1)."

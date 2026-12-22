@@ -11,29 +11,22 @@ short = "Builds, checks and CI need no access to private repositories; no person
 
 ## Rule
 
-Building a repository, running its checks and its CI need no access to private repositories or
-other private sources: what several repositories share arrives as a vendored release (CODE-8).
-Only whoever updates such a shared state needs access, with a credential of their own:
-
-| Who | Credential |
-| --- | --- |
-| People | their own key or the login of their platform account |
-| An update service | a short-lived token limited to the organisation (DEP-3) |
+Building a repository, running its checks and its CI need no access to private repositories or other
+private sources: what several repositories share arrives as a vendored release, a copy inside the
+repository. Only whoever updates such a copy needs access, with a credential of their own: people
+with their own key or login, an update service with a short-lived token limited to the organisation.
 
 Keep personal access tokens out of repositories, configuration files, images and build stores. A
-machine that pulls private images or packages uses a read-only credential per organisation; where
-a registry offers only tokens for a whole account, the machine uses the narrowest one it offers,
-and the repository that runs the machine notes what that token can read. A repository whose build
-must fetch from a private source explains that, and its checks use a fixture instead.
+machine that pulls private images or packages uses a read-only credential per organisation, the
+narrowest the registry offers, and the repository that runs the machine notes what it can read. A
+repository whose build must fetch from a private source explains that, and its checks use a fixture
+instead.
 
 ## Why
 
-Every place where a build has to log in is one more secret to maintain, rotate and protect. This
-leaves the people who update, the update service and a machine's read access to its images, and
-none of them puts a long-lived token into a repository.
+Every place where a build has to log in is one more secret to maintain, rotate and protect.
 
 ## Example
 
-In the reference setup, vendir fetches the handbook release into `external/handbook/`, and a
-person updates it over HTTPS after `gh auth setup-git`. Renovate runs as a GitHub App whose token
-lasts one hour and covers only the organisation's repositories.
+The website uses the brand of the school. The brand's release lies as a copy in the repository, so
+anyone who can read the website can also build it, without an account for the brand's repository.

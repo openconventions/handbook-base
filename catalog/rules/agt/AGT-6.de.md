@@ -1,13 +1,13 @@
 +++
 id = "AGT-6"
-revision = 1
+revision = 2
 title = "Eine Übergabe sagt, was geprüft wurde und was nicht"
 short = "Eine Übergabe nennt die Änderungen, die Prüfungen mit Ergebnis, was nicht geprüft wurde, Risiken und offene Fragen."
 +++
 
 ## Rule
 
-Berichte am Ende einer Aufgabe:
+Berichte am Ende einer Aufgabe, soweit es zutrifft und bei einer kleinen Aufgabe in wenigen Worten:
 
 - was sich geändert hat;
 - welche Prüfungen mit welchem Ergebnis auf welchem Stand liefen;
@@ -18,9 +18,8 @@ Berichte am Ende einer Aufgabe:
 
 ## Why
 
-Planen und Umsetzen geschehen oft in getrennten Sitzungen oder durch verschiedene Menschen. Mit
-einer vollständigen Übergabe entscheidet der Operator in einer Minute, ob er übernimmt, nachfragt
-oder nachprüft. Was nicht geprüft wurde, muss gesagt werden, sonst gilt es als geprüft.
+Wer übernimmt, entscheidet in einer Minute, ob er annimmt, nachfragt oder nachprüft. Was nicht
+geprüft wurde, muss gesagt werden, sonst gilt es als geprüft.
 
 ## Example
 

@@ -1,0 +1,18 @@
+# An agent skill for the maintenance run over the pull requests of Renovate (rule DEP-2).
+id = "dependency-maintenance"
+kind = "skill"
+pack = "reference"
+description = "An agent skill that works through the open Renovate pull requests: what Renovate does not merge by itself, red checks and releases that wait."
+applies_to = { kind = ["all"], visibility = ["all"] }
+implements = ["DEP-2"]
+licence = "CC0-1.0"
+delivery = "reference"
+templated = ["SKILL.md"]
+
+[options.skills_dir]
+description = "Folder of a repository from which agents load skills in the Agent Skills format."
+default = ".agents/skills/"
+
+[[targets]]
+source = "SKILL.md"
+path = "{{skills_dir}}/dependency-maintenance/SKILL.md"

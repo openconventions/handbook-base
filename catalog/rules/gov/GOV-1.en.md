@@ -3,7 +3,7 @@ id = "GOV-1"
 pack = "governance"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Minutes record decisions and tasks"
 short = "Minutes record the date, who took part by role, each decision and each task with its owner role and due date."
@@ -11,18 +11,18 @@ short = "Minutes record the date, who took part by role, each decision and each 
 
 ## Rule
 
-Keep minutes of every meeting that decides something, such as a board, a team, a staff meeting or
-a general meeting. Minutes record:
+Keep minutes of every meeting that decides something, such as a board, a team, a staff meeting or a
+general meeting. Minutes record:
 
-- the date, and who took part, by role (chair, minute taker, members present and absent);
-- each decision in one sentence, as it was taken, with the result of the vote where the statutes
-  or the law ask for it;
+- the date, and who took part, by role;
+- each decision in one sentence, as it was taken, with the result of the vote where the statutes or
+  the law ask for it; an election names the person elected;
 - each task with the role that owns it and its due date.
 
-Record the discussion only as far as a reader needs it to understand a decision. A decision that
-is costly to reverse also gets its record, and the minutes and the record link to each other (see
-DOC-7). Share the minutes with the participants and keep them where the organisation keeps its
-records.
+Record the discussion only as far as a reader needs it to understand a decision. A decision that is
+costly to reverse also gets its record, and the two link to each other (DOC-7). Share the minutes
+with the participants and keep them where the organisation keeps its records, in a repository only
+as SEC-2 allows.
 
 ## Why
 

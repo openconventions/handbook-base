@@ -9,8 +9,10 @@ das nur eine Sprache braucht: eine `devShell` für `x86_64-linux` und `aarch64-d
 
 - Die Dev-Shell enthält Python mit `jsonschema` und `pyyaml`, die `handbook.py` und die Prüfungen
   des Kits brauchen, und ihre `shellHook` schaltet die Hooks in `.githooks/` ein (GIT-1).
-- Betreten wird sie mit `nix develop` oder mit direnv und einer `.envrc` mit `use flake`. Außer Git,
-  Nix und, für Dienste und ausgelieferte Images, Docker wird auf dem Rechner nichts vorausgesetzt.
+- Betreten wird sie mit `nix develop` oder mit direnv und einer committeten `.envrc` mit
+  `use flake`; die CI ruft das Prüftor über `nix develop --command` auf. Außer Git, Nix und, für
+  Dienste und ausgelieferte Images, Docker wird auf dem Rechner nichts vorausgesetzt.
 - Skripte beginnen mit `#!/usr/bin/env bash` und nutzen GNU-Eigenheiten, etwa `sed -i` ohne Suffix,
   nur, wenn sie in der Dev-Shell laufen.
-- Ein Image nennt seine Zielplattform, etwa `--platform linux/amd64`.
+- Ein Image nennt seine Zielplattform, etwa `docker build --platform linux/amd64`, und
+  `.gitattributes` enthält `* text=auto eol=lf`.

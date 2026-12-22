@@ -1,10 +1,10 @@
 +++
 id = "AGT-6"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "A hand-over says what was and was not checked"
 short = "A hand-over names the changes, the checks with their results, what was not checked, risks and open questions."
@@ -12,7 +12,7 @@ short = "A hand-over names the changes, the checks with their results, what was 
 
 ## Rule
 
-At the end of a task, report:
+At the end of a task, report, as far as it applies and in a few words where the task was small:
 
 - what changed;
 - which checks ran, with which result, on which state;
@@ -23,8 +23,7 @@ At the end of a task, report:
 
 ## Why
 
-Planning and doing often happen in separate sessions or by different people. A complete hand-over
-lets the operator decide within a minute whether to accept, ask or check again. What was not
+Whoever takes over decides within a minute whether to accept, ask or check again. What was not
 checked must be said, or it counts as checked.
 
 ## Example

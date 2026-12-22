@@ -8,3 +8,4 @@ implements = ["CI-2"]
 licence = "CC0-1.0"
 level = "error"
 run = "check.py"
+level = "error"

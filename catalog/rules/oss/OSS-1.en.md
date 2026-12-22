@@ -23,13 +23,10 @@ promises nothing says so instead of inventing a time.
 
 Without a licence, nobody may legally reuse the work, however public it is, and a licence per file
 survives when files are copied elsewhere. A vulnerability reported in public is known to attackers
-before it is fixed; a private channel with a promised answer is what makes people report instead
-of posting it or giving up.
+before it is fixed.
 
 ## Example
 
-In the reference setup, the repository follows the [REUSE specification](https://reuse.software/):
-licence texts in `LICENSES/`, SPDX headers or a `REUSE.toml`, and `reuse lint` in the check gate.
-Its `SECURITY.md` points to GitHub's private vulnerability reporting and to
-`security@example.com`, promises an answer within five working days and fixes for the latest
-minor version.
+The first line of every file names its holder and its licence, and the folder `LICENSES/` holds the
+full texts. The `SECURITY.md` names `security@example.com` and promises an answer within five
+working days and fixes for the latest version.

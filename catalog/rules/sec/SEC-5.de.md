@@ -10,9 +10,8 @@ short = "Bevor Personendaten neu erhoben, weitergegeben oder genutzt werden, ste
 Bevor du eine Änderung baust oder einrichtest, die neue Personendaten erhebt, sie an neue Empfänger
 gibt, etwa einen weiteren Dienst oder Anbieter, oder sie für einen neuen Zweck nutzt, halte fest:
 welche Daten, wofür, wer Zugriff hat, wohin sie fließen und wann sie gelöscht werden. Leg es dem
-Operator oder dem vor, der für die Organisation entscheidet (WORK-2), und bewahre es in der
-Datenschutzdokumentation auf, wo das Repository eine führt. IDs und Hashes gelten dabei nicht
-automatisch als anonym.
+vor, der für die Organisation entscheidet, und bewahre es in der Datenschutzdokumentation auf, wo es
+eine gibt. IDs und Hashes gelten dabei nicht automatisch als anonym.
 
 ## Why
 
@@ -23,7 +22,7 @@ bei einer Anfrage oder Prüfung.
 ## Example
 
 Der Verein will, dass das Anmeldeformular für das Sommerlager jede Anmeldung in seinen
-Newsletter-Dienst überträgt. Bevor er es baut, schreibt der KI-Agent: „Name und Mailadresse der
+Newsletter-Dienst überträgt. Bevor es jemand baut, hält eine Notiz fest: „Name und Mailadresse der
 Eltern; für Informationen zum Lager; der Vorstand und der Newsletter-Dienst; gelöscht einen Monat
 nach dem Lager.“ Der Vorstand entscheidet, und die Notiz kommt zusammen mit der Änderung der
 Datenschutzerklärung nach `docs/privacy.md`.

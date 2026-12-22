@@ -28,7 +28,6 @@ can be reviewed, bisected and reverted alone.
 
 ## Example
 
-The repository commits `flake.lock`, `pnpm-lock.yaml` and `Cargo.lock`, and `package.json` names
-the package manager in its field `packageManager`. Node.js comes from the environment's lockfile,
-so there is no `.nvmrc`. A fix that needs a newer library goes in two commits: first the update,
-then the fix.
+The repository commits the lockfiles of its package managers and of its tool environment, and
+`package.json` names the package manager in its field `packageManager`. A fix that needs a newer
+library goes in two commits: first the update, then the fix.

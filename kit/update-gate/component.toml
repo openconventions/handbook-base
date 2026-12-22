@@ -10,6 +10,7 @@ implements = ["CI-3"]
 licence = "CC0-1.0"
 level = "error"
 run = "check.py"
+level = "error"
 requirements = ["pyyaml>=6"]
 aspects = ["gate", "safety"]
 

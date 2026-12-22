@@ -15,25 +15,20 @@ mit geregeltem Zugriff, und halte die Rechtsgrundlage oder die Einwilligung fest
 beruhen. Das Repository enthält pseudonymisierte Daten oder verweist über die Prüfsumme auf die
 Rohdateien. Pseudonymisiere so früh, wie es der Zweck erlaubt.
 
-Mach jeden Schritt von den Rohdaten bis zu den veröffentlichten Daten reproduzierbar: ein Skript
-unter Versionskontrolle, ausgeführt mit gepinnten Werkzeugen und Versionen (siehe CODE-2), das aus
-seinen Eingaben seine Ausgaben macht, ohne Handarbeit dazwischen. Halte fest, welches Skript in
-welcher Version jede veröffentlichte Datei erzeugt hat, damit die Schritte, erneut auf die Rohdaten
-angewandt, dasselbe Ergebnis liefern.
+Mach jeden Schritt von den Rohdaten bis zu den veröffentlichten Daten zu einem Skript unter
+Versionskontrolle, ausgeführt mit festgelegten Werkzeugen, ohne Handarbeit dazwischen. Halte fest,
+welches Skript in welcher Version jede veröffentlichte Datei erzeugt hat, damit dieselben Schritte
+wieder dasselbe Ergebnis liefern.
 
 ## Why
 
 Nur unveränderte Rohdaten erlauben es, ein Ergebnis zu prüfen oder eine Auswertung mit einer
 besseren Methode zu wiederholen. Eine Korrektur von Hand in einer abgeleiteten Datei geht bei der
-nächsten Verarbeitung verloren, und niemand sieht, dass es sie gab. Erst eine festgehaltene Kette
-von den Rohdaten bis zu jeder Abbildung macht ein Ergebnis vertrauenswürdig und wiederverwendbar.
-Identifizierbare Daten in einem Repository verbreiten sich mit jedem Klon.
+nächsten Verarbeitung verloren, und niemand sieht, dass es sie gab.
 
 ## Example
 
-In der Referenzumsetzung liegen die Antworten einer Umfrage in einem Datenspeicher, den nur das
-Projektteam öffnen kann, und `data/raw/SHA256SUMS` listet ihre Prüfsummen.
-`scripts/pseudonymise.py` ersetzt Namen durch Codes und schreibt `data/pseudonymised/`, und
-`scripts/aggregate.py` schreibt `data/published/`. Ein Befehl führt beide in der gepinnten
-Umgebung aus, das Release nennt den Commit, der es erzeugt hat, und der Datenmanagementplan nennt
-die Einwilligungserklärung, auf der die Antworten beruhen.
+Die Antworten einer Umfrage liegen in einem Datenspeicher, den nur das Projektteam öffnen kann, und
+`data/raw/SHA256SUMS` listet ihre Prüfsummen. `scripts/pseudonymise.py` ersetzt Namen durch Codes
+und schreibt `data/pseudonymised/`, und `scripts/aggregate.py` schreibt `data/published/`. Der
+Datenmanagementplan nennt die Einwilligungserklärung, auf der die Antworten beruhen.

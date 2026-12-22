@@ -36,6 +36,6 @@ Vielfaches dessen, was sie von Anfang an kostet.
 
 ## Example
 
-In der Referenzumsetzung führen die Browser-Tests auf jeder Seite axe aus und schlagen bei einem
-Verstoß gegen die gewählte Stufe fehl. Den neuen Buchungsablauf eines Sportvereins probiert außerdem
-jemand einmal nur mit der Tastatur und mit einem Bildschirmleser aus, bevor er live geht.
+Die Browser-Tests von `app` prüfen jede Seite auf Barrierefreiheit und schlagen bei einem Verstoß
+gegen die gewählte Stufe fehl. Den neuen Buchungsablauf eines Sportvereins probiert außerdem jemand
+einmal nur mit der Tastatur und mit einem Bildschirmleser aus, bevor er live geht.
