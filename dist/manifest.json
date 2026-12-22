@@ -1,13 +1,13 @@
 {
   "name": "openconventions/handbook-base",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "executable": [
     "tools/handbook.py"
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "172629ed3c487f9e493f990e45b137583ceaa4e2a91bf980c9328a8b92daf1b8",
-      "bytes": 31963
+      "sha256": "17fe4887fe2300fda1c3dc19a4da021e9e47d828cd1dde60c37667fae34b2436",
+      "bytes": 32472
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -26,7 +26,7 @@
       "bytes": 1186
     },
     "VERSION": {
-      "sha256": "967d9afb101346667166f2e76e81910bc190488d7d41d50ca0072e9d92f00e32",
+      "sha256": "902311c7bb38fa1658ff403def6158ee7378fe9d6e2e284fa1c38735c31bd30b",
       "bytes": 6
     },
     "catalog/catalog.toml": {
@@ -998,8 +998,8 @@
       "bytes": 2226
     },
     "kit/no-secret-files/check.py": {
-      "sha256": "f5d05f8a7a8a0595639e59becbadf1247519557782cf0baabb5e30503a6cd5d9",
-      "bytes": 7292
+      "sha256": "c00620dd13957a8dd1aecebccb3cf615aa4573b94af4e4ed7c19d56d4e881af4",
+      "bytes": 7418
     },
     "kit/no-secret-files/component.toml": {
       "sha256": "186423c9faa0e8a934c6f9340baf3513e61df915f20736349ca72caa0ed24c8a",
@@ -1174,12 +1174,12 @@
       "bytes": 1514
     },
     "tools/handbook_tool/apply.py": {
-      "sha256": "7e79747eedd9c14e45594feecb66ac919d72072fd35a057da32022566485cbc5",
-      "bytes": 14725
+      "sha256": "1668b6b12b108c671cb05d5f4e33659d551b2eb1fc2272610aa70c055c2cf4d7",
+      "bytes": 15815
     },
     "tools/handbook_tool/audit.py": {
-      "sha256": "80fcfa3ee9f972fddd83cd8769e55cde6855ec0baea21330ea80cca6415425ed",
-      "bytes": 30055
+      "sha256": "5bf704b538de700f3505035b9a8fc1aeff7b3da3d11753c3e585668a5d582c76",
+      "bytes": 29374
     },
     "tools/handbook_tool/base.py": {
       "sha256": "3c4282065052ff9d70ba8fa95838e71f7991e8c19f2d533fbd191a68c88926ff",
@@ -1222,8 +1222,8 @@
       "bytes": 5337
     },
     "tools/handbook_tool/repository.py": {
-      "sha256": "1fe6e997f282c403a51fd61f5e0ad642f19954b34603c6818bbb7b10939b569c",
-      "bytes": 19521
+      "sha256": "ba569279aa4312f1bea1fa60203578c19948c2281ede8053895098ddf98e2016",
+      "bytes": 20469
     },
     "tools/handbook_tool/runner.py": {
       "sha256": "703bfef705fd12e49921d65bef9cd15945203d5d8dbbc283643d99c4662b73c1",

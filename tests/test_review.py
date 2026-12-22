@@ -3,6 +3,8 @@
 import json
 import os
 import re
+import subprocess
+import sys
 import unittest
 
 from test_handbook import Org, run, run_json
@@ -71,6 +73,42 @@ class RepositoryTest(Case):
         self.assertEqual(code, 0, out)
         self.assertFalse(config.is_symlink())
         self.assertIn("root = true", config.read_text())
+
+    def test_a_link_of_a_component_that_does_not_apply_becomes_a_copy(self):
+        declaration = self.repo / "repository.toml"
+        declaration.write_text(re.sub(r"(?m)^kind = .*$", 'kind = ["docs"]', declaration.read_text()))
+        config = self.repo / ".editorconfig"
+        config.symlink_to("external/handbook/kit/editorconfig/editorconfig")
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertIn("skipped: editorconfig", out)
+        self.assertFalse(config.is_symlink())
+        self.assertIn("root = true", config.read_text())
+
+    def test_apply_removes_only_dead_links_into_the_handbook(self):
+        skills = self.repo / ".agents/skills"
+        (skills / "old").mkdir(parents=True)
+        dead, foreign = skills / "old/SKILL.md", self.repo / "foreign.md"
+        dead.symlink_to("../../../external/handbook/skills/old/SKILL.md")
+        foreign.symlink_to("elsewhere/gone.md")
+        self.assertIn("would remove: .agents/skills/old/SKILL.md", run("apply", self.repo, "--check")[1])
+        self.assertTrue(dead.is_symlink())
+        code, out, _ = run("apply", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed: .agents/skills/old/SKILL.md", out)
+        self.assertFalse(dead.parent.exists())
+        self.assertTrue(foreign.is_symlink())
+
+    def test_the_secret_check_passes_a_copy_without_git(self):
+        check = self.repo / "external/handbook/kit/no-secret-files/check.py"
+        for folder, code in ((None, 0), (".git", 2)):
+            if folder:
+                (self.repo / folder).mkdir(exist_ok=True)
+            else:
+                self.assertFalse((self.repo / ".git").exists())
+            done = subprocess.run([sys.executable, "-I", check, self.repo], capture_output=True, text=True,
+                                  env={"PATH": ""})
+            self.assertEqual(done.returncode, code, done.stdout + done.stderr)
 
     def test_a_private_handbook_in_a_public_repository_is_a_warning(self):
         code, data = run_json(self, "audit", self.org.profile, self.repo, "--today", "2026-02-15")
