@@ -2,7 +2,7 @@
 
 [[exception]]
 rule = "AGT-4"
-revision = 4
+revision = 5
 scope = ["deploy-bot"]
 reason = "The repository's only purpose is the automated deployment of the static website."
 risk = "A faulty merge reaches the live website without a separate release step."
