@@ -1,31 +1,21 @@
 +++
 id = "REPO-2"
-revision = 3
+revision = 4
 title = "Eine kurze Beschreibung des Repositorys"
-short = "Die Beschreibung sagt in einer kurzen Zeile, am besten 60 Zeichen, was das Repository enthält, ohne Organisationsnamen."
+short = "Die Beschreibung sagt in einer kurzen Zeile, was das Repository enthält, ohne den Namen der Organisation."
 +++
 
 ## Rule
 
-Gib jedem Repository auf seiner Plattform eine einzeilige Beschreibung, die sagt, was es enthält:
-in der Sprache der Prosa (siehe DOC-1), kurz genug, um sie in einer Liste auf einen Blick zu lesen
-(etwa 60 Zeichen sind eine gute Länge), ohne Punkt am Ende und ohne den Namen der Organisation, der
-schon in der Adresse steht. Eine Domain, die den Namen enthält, etwa `example.com`, ist erlaubt.
-
-Die Beschreibung folgt dem Emoji-Stil `{{emoji_style}}` nach DOC-3: Mit `guided` darf sie mit einem
-Emoji aus der Legende und einem Leerzeichen beginnen; mit `none` hat sie kein Emoji.
+Gib jedem Repository auf seiner Plattform eine Beschreibung: eine kurze Zeile in der Sprache der
+Prosa (DOC-1), die sagt, was es enthält, ohne den Namen der Organisation, der schon in der Adresse
+steht. Mit dem Emoji-Stil `guided` (DOC-3) darf sie mit einem Emoji aus der Legende beginnen.
 
 ## Why
 
-Die Beschreibung ist die Zeile, die man in Listen und Suchergebnissen liest. Eine kurze, schlichte
-Zeile erfasst man auf einen Blick, und der Name der Organisation würde nur die Adresse wiederholen.
+Die Beschreibung ist die Zeile, die man in Listen und Suchergebnissen liest.
 
 ## Example
 
-| Repository | Beschreibung |
-| --- | --- |
-| `website` | `Website mit Terminen, Impressum und Datenschutz` |
-| `infra` | `Rechner, Dienste und Auslieferung` |
-| `handbook` | `Handbuch: Konventionen für alle Repositorys` |
-
-Nicht `Website von Example Co.` oder `Das Repository, das den Quellcode unserer Website enthält`.
+`Website mit Terminen, Impressum und Datenschutz`, nicht
+`Das Repository, das den Quellcode der Website von Example Co enthält.`

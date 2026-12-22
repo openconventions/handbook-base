@@ -26,37 +26,28 @@ default = "3"
 | Major versions of outside dependencies | one pull request each, only when someone asks for it | by hand |
 | Security fixes | at once, one pull request each | like their kind of update |
 | Releases of the organisation's own shared parts (CODE-8) | at once | by hand |
-| Lockfile maintenance, which renews indirect dependencies | less often than routine updates, such as monthly | by hand |
+| Lockfile maintenance, which renews indirect dependencies | less often, such as monthly | by hand |
 
-- A new release is proposed only once it has been public for `{{min_release_days}}` days, except
-  for security fixes. Where a package manager has a minimum age of its own, set it to the same
-  value.
-- Automatic merges only where the service renews every derived file itself. An update that needs
-  work by hand, such as a new hash in the build, is merged by hand, and so is every update in a
-  repository that steers live systems.
-- By hand means checked like any change: the gate, a look at the screen where needed, and for a
-  major version its release notes first. Asking for a major version opens its pull request; it
-  does not approve the merge.
-- A runtime whose version stands in several places, such as the tool environment, images and
-  package manifests, moves by hand, in one pull request that changes and checks all of them.
-- Once someone commits on a branch of the service, it is taken over by hand and squashed with a
+- A new release is proposed only once it has been public for `{{min_release_days}}` days, except for
+  security fixes. Set the minimum age of a package manager to the same value.
+- What needs work by hand, such as a new hash in the build, is merged by hand, and so is every
+  update in a repository that steers live systems.
+- By hand means checked like any change, a major version after a look at its release notes. Asking
+  for a major version opens its pull request; it does not approve the merge.
+- A runtime whose version stands in several places, such as the tool environment, images and package
+  manifests, moves by hand, in one pull request that changes all of them.
+- A branch of the service on which someone committed is taken over by hand and squashed, with a
   message that records the change (GIT-3).
 
 ## Why
 
-Routine updates are many and rarely interesting; when the whole gate is green, a person has
-nothing to add. What needs work or judgement stays a deliberate decision. A fixed rhythm keeps the
-batches small enough to trace a failure to one change. The minimum age lowers the risk of taking
-over a compromised release, because such releases are often found in their first days; it is no
-guarantee, and it does not always cover the indirect dependencies of a lockfile maintenance.
+Routine updates are many and rarely interesting; when the whole gate is green, a person has nothing
+to add. A fixed rhythm keeps the batches small enough to trace a failure to one change. The minimum
+age lowers the risk of taking over a compromised release, because such releases are often found in
+their first days.
 
 ## Example
 
-In the reference setup, the Renovate preset of the handbook release extends
-`schedule:{{update_schedule}}` (weekly: Monday before 4 am in the preset's time zone) and sets
-`"minimumReleaseAge": "{{min_release_days}} days"`, groups minor and patch updates, and automerges
-them. `infra` switches automerge off for everything:
-
-```json
-{ "packageRules": [{ "matchPackageNames": ["*"], "automerge": false }] }
-```
+On Monday, one pull request raises eleven small updates of `website`; the gate is green, and the
+service merges it. The new major version of the framework waits until someone asks for it, reads its
+release notes and merges it.

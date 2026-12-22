@@ -4,7 +4,7 @@ pack = "governance"
 level = "SHOULD"
 core = true
 applies_to = { kind = ["all"], visibility = ["all"] }
-revision = 1
+revision = 2
 status = "active"
 title = "Roles instead of names"
 short = "Rules and documents name roles, not people; a separate, private roster says who holds which role."
@@ -13,13 +13,12 @@ short = "Rules and documents name roles, not people; a separate, private roster 
 ## Rule
 
 In rules, documents, templates and agent files, name roles rather than people: the treasurer, the
-class teacher, the person on call, the maintainer of `website`. Keep the assignment of roles to
-people in one separate, private roster, which a named role keeps current. It lists only what is
-needed, such as the role, the person, since when and how to reach them, and it stays out of every
-repository, like all real personal data (see SEC-2).
+class teacher, the person on call. Keep the assignment of roles to people in one separate, private
+roster outside every repository, which a named role keeps current. It lists only what is needed,
+such as the role, the person, since when and how to reach them.
 
-Where the law or a contract asks for a person's name, such as in an imprint or a signed document,
-write the name there and only there.
+Where the law, the statutes or a contract ask for a person's name, such as in an imprint, a signed
+document or the minutes of an election, write the name there and only there.
 
 ## Why
 

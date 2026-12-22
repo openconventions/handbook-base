@@ -1,6 +1,6 @@
 +++
 id = "AGT-7"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 core = true
 applies_to = { kind = ["all"], visibility = ["all"] }

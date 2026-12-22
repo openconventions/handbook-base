@@ -26,11 +26,5 @@ wird.
 
 ## Example
 
-In der Referenzumsetzung findet Claude Code die Skills über einen Link `.claude/skills`, und ein
-Skill aus dem Handbuch-Release wird aus `external/handbook/skills/` verlinkt:
-
-```sh
-mkdir -p .claude .agents/skills
-ln -s ../.agents/skills .claude/skills
-ln -s ../../external/handbook/skills/release-notes .agents/skills/release-notes
-```
+Der Verein schreibt einmal auf, wie seine Protokolle entstehen, als Skill `minutes`. Ein KI-Agent
+lädt ihn erst, wenn ein Protokoll ansteht.

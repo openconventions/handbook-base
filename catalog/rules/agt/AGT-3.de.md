@@ -8,10 +8,9 @@ short = "Ein Repository legt ein Handbuch-Release in `{{handbook_dir}}` fest und
 ## Rule
 
 Vendore ein Release des Handbuchs der Organisation nach `{{handbook_dir}}`: eine committete Kopie,
-gegen ihr Manifest geprüft und bewusst aktualisiert, wie CODE-8 es für geteilte Bausteine
-beschreibt. Verlinke
-oder kopiere ihren Kern für KI-Agenten nach `.agents/handbook.md` und beginne die `AGENTS.md` mit
-der Anweisung, ihn zu lesen.
+die gegen ihr Manifest geprüft, nie bearbeitet und bewusst aktualisiert wird. Verlinke oder kopiere
+ihren Kern für KI-Agenten nach `.agents/handbook.md` und beginne die `AGENTS.md` mit der Anweisung,
+ihn zu lesen.
 
 Halte die dauerhaften Abweichungen des Repositorys von `SHOULD`-Regeln in seiner Deklaration
 `repository.toml` fest, eine `[[explanation]]` je Regel mit ihrer ID in `rule` und einer Begründung

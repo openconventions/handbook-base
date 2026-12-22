@@ -22,8 +22,7 @@ management system.
 ## Why
 
 A migration changed after the fact runs differently on one machine than on another, and nobody
-notices until the next update. Reverting the code does not revert a change to the data; whoever
-settles this beforehand has a way back instead of a search when it fails.
+notices until the next update. Reverting the code does not revert a change to the data.
 
 ## Example
 

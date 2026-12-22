@@ -17,8 +17,7 @@ Frameworks oder Redaktionssystems.
 ## Why
 
 Eine nachträglich geänderte Migration läuft auf einem Rechner anders als auf einem anderen, und
-niemand merkt es bis zum nächsten Update. Ein Revert des Codes nimmt keine Datenänderung zurück;
-wer das vorher klärt, hat im Fehlerfall einen Weg zurück statt einer Suche.
+niemand merkt es bis zum nächsten Update. Ein Revert des Codes nimmt keine Datenänderung zurück.
 
 ## Example
 
