@@ -6,6 +6,13 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-22
+
+### Changed
+
+- AGT-4 (revision 5): where the organisation set `never` for deployments or user data, no repository
+  loosens it, not even with an exception. The text said both before.
+
 ## [0.7.1] - 2026-12-22
 
 ### Fixed

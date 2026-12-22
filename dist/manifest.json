@@ -1,13 +1,13 @@
 {
   "name": "openconventions/handbook-base",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "executable": [
     "tools/handbook.py"
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "5c15e463b1185a7cfb4c4b0d46b77b860eb838bd96c1fef530a78a982e3c1844",
-      "bytes": 32579
+      "sha256": "e1632b5330555ec16eff9313c7deb2eeacdfe44e182417d471818f090d8f4f73",
+      "bytes": 32788
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -26,7 +26,7 @@
       "bytes": 1186
     },
     "VERSION": {
-      "sha256": "902311c7bb38fa1658ff403def6158ee7378fe9d6e2e284fa1c38735c31bd30b",
+      "sha256": "d0176718bd214ce8474c06ed61c395ca113fdfc2acdd86d9aa9933b40d9b561e",
       "bytes": 6
     },
     "catalog/catalog.toml": {
@@ -302,12 +302,12 @@
       "bytes": 1502
     },
     "catalog/rules/agt/AGT-4.de.md": {
-      "sha256": "28d26947e9fed8cbcead845674dc2486b6c473561dd96b7072d173f2367da394",
-      "bytes": 4089
+      "sha256": "047f7f3f24e381245cdd7c45b1ebc8abf97380e7213f53fb7fbffb3270acbacf",
+      "bytes": 4173
     },
     "catalog/rules/agt/AGT-4.en.md": {
-      "sha256": "7fa6c780d463ee96454ff6981a852a7687c0a4ffa15b18b9e3d5ed42e90e725e",
-      "bytes": 4352
+      "sha256": "ed41eb315f51625f6ff31cdcc894b9748322ad5beb9694ecee6b175c528162ec",
+      "bytes": 4436
     },
     "catalog/rules/agt/AGT-5.de.md": {
       "sha256": "8a31eb5e1595df127be30600f1d01723635dbef7ffede2b2bbfa72404720b06d",

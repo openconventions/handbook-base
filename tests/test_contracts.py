@@ -290,7 +290,7 @@ class AdvisingAuditTest(unittest.TestCase):
         self.assertEqual(data["exceptions"][0]["status"], "expired")
         markdown = self.org.root / "report.md"
         run("audit", self.org.profile, self.repo, "--today", "2027-02-02", "--no-checks", "--markdown", markdown)
-        self.assertIn("| AGT-4 | 4 | deploy-bot | 2026-02-01 | 2027-02-01 | abgelaufen |", markdown.read_text())
+        self.assertIn("| AGT-4 | 5 | deploy-bot | 2026-02-01 | 2027-02-01 | abgelaufen |", markdown.read_text())
         self.assertIn("- Ausnahmen der Organisation: keine", markdown.read_text())
 
     def test_an_entry_for_unaudited_repositories_is_a_note_unless_all_are_audited(self):
