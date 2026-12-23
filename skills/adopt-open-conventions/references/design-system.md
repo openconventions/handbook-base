@@ -30,7 +30,7 @@ with the other keys as for brand-base).
 
 ```sh
 cd ../design-system && vendir sync --lazy=false
-python3 external/design-system-base/tools/ds.py init . --force --name example-co/design-system \
+python3 external/design-system-base/tools/ds.py init . --force --release example-co/design-system \
   --licence CC-BY-4.0 --copyright "2026 Example Co"
 python3 external/design-system-base/tools/ds.py install .     # once; the only step that needs network
 python3 external/design-system-base/tools/ds.py check . --json

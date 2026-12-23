@@ -81,6 +81,7 @@ class CheckComponentTest(Case):
         code, data, findings, out = self.audit("deploy-bot")
         self.assertEqual(code, 0, findings)
         self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"},
+                                                              {"component": "external-releases", "status": "passed"},
                                                               {"component": "no-secret-files", "status": "passed"}])
         self.assertIn("- Prüfungen: `agents-entry` bestanden", out)
         kit = {c["id"]: c for c in json.loads((self.org.repos / "deploy-bot/external/handbook/kit.json")
@@ -112,7 +113,7 @@ class CheckComponentTest(Case):
         self.assertIn(("error", "deploy-bot/docs/devices.md", "check x-inventory: prefix EX-"), findings)
         self.assertIn(("warning", "deploy-bot", "check x-inventory: cwd True"), findings)
         checks = {c["component"]: c["status"] for c in data["repositories"][0]["checks"]}
-        self.assertEqual(checks, {"agents-entry": "passed", "no-secret-files": "passed", "x-inventory": "failed"})
+        self.assertEqual(checks, {"agents-entry": "passed", "external-releases": "passed", "no-secret-files": "passed", "x-inventory": "failed"})
 
     def test_a_misbehaving_check_is_one_finding_and_never_a_crash(self):
         cases = {
@@ -203,12 +204,12 @@ class CheckComponentTest(Case):
         _, out, err = run("audit", release, self.org.repos / "deploy-bot", self.org.repos / "website", "--today",
                           "2026-02-15", "--report", report)
         self.assertFalse(marker.exists())
-        self.assertRegex(err, r"error\(s\), \d+ warning\(s\); 2 check\(s\) of the kit did not run\n")
-        self.assertEqual(json.loads(report.read_text())["summary"]["checks_not_run"], 2)
+        self.assertRegex(err, r"error\(s\), \d+ warning\(s\); 3 check\(s\) of the kit did not run\n")
+        self.assertEqual(json.loads(report.read_text())["summary"]["checks_not_run"], 3)
         for repository in json.loads(report.read_text())["repositories"]:
             self.assertEqual(repository["checks"], [
                 {"component": name, "status": "skipped", "reason": IN_A_REPOSITORY}
-                for name in ("agents-entry", "no-secret-files")])
+                for name in ("agents-entry", "external-releases", "no-secret-files")])
         # The same release outside every audited repository is the auditor's own and runs.
         outside = self.org.root / "own-release"
         shutil.copytree(release, outside)
@@ -271,6 +272,7 @@ class CheckComponentTest(Case):
         code, data, findings, _ = self.audit("deploy-bot")
         self.assertFalse(marker.exists())
         self.assertEqual(data["repositories"][0]["checks"], [{"component": "agents-entry", "status": "passed"},
+                                                              {"component": "external-releases", "status": "passed"},
                                                               {"component": "no-secret-files", "status": "passed"}])
         # ... and the cross-audit sees that the copy differs from the release it claims to be.
         self.assertEqual(code, 1, findings)
@@ -325,7 +327,8 @@ class CheckComponentTest(Case):
         self.assertEqual(code, 0, out)
         checks = json.loads(report.read_text())["repositories"][0]["checks"]
         self.assertEqual({(c["component"], c["status"], c["reason"]) for c in checks},
-                         {("agents-entry", "skipped", "--no-checks"), ("no-secret-files", "skipped", "--no-checks"),
+                         {("agents-entry", "skipped", "--no-checks"), ("external-releases", "skipped", "--no-checks"),
+                          ("no-secret-files", "skipped", "--no-checks"),
                           ("x-always-fails", "skipped", "--no-checks")})
         self.assertIn("`x-always-fails` übersprungen", out)
 

@@ -1,6 +1,6 @@
 +++
 id = "SEC-3"
-pack = "core"
+pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 2

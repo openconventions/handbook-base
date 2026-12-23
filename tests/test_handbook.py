@@ -113,7 +113,7 @@ class CheckTest(unittest.TestCase):
     def test_fixture_passes(self):
         code, out, _ = run("check", PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s), 50 rules and 6 kit components", out)
+        self.assertIn("0 error(s), 0 warning(s), 50 rules and 7 kit components", out)
 
     def test_errors(self):
         explanation = '\n[[explanation]]\nrule = "{}"\nscope = "*"\nreason = "We follow our own practice here."\n'
@@ -176,10 +176,6 @@ class CheckTest(unittest.TestCase):
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"^\+\+\+\n\n## Rule",
                                  '\n[params.git_autonomy]\ndescription = "Lab autonomy."\ndefault = "wild"\n'
                                  'enum = ["wild", "tame"]\n+++\n\n## Rule')],
-            "family SEC belongs to pack 'core'": [
-                lambda o: o.append("rules/sec/X-SEC-9.de.md", (PROFILE / "rules/hw/X-HW-1.de.md")
-                                   .read_text().replace('"X-HW-1"', '"X-SEC-9"')
-                                   .replace('pack = "core"', 'pack = "software"'))],
             "expires must be later than granted": [
                 lambda o: o.edit("exceptions.toml", r"^expires = 2027-02-01$", "expires = 2026-02-01")],
         }
@@ -274,7 +270,8 @@ class BuildTest(unittest.TestCase):
                     "docs/handbook.md"}
         expected |= {f"{folder}/{area}.md" for folder in ("agents", "docs") for area in [*areas, "new-repository"]}
         expected |= {"kit.json", "REUSE.toml", "kit/agents-entry/check.py", "kit/editorconfig/editorconfig", "kit/review-deviations/SKILL.md",
-                     "kit/x-device-register/devices.md", "kit/no-secret-files/check.py"}
+                     "kit/x-device-register/devices.md", "kit/no-secret-files/check.py",
+                     "kit/external-releases/check.py"}
         expected |= {f"LICENSES/{name}.txt" for name in ("CC-BY-4.0", "LicenseRef-Example-Co", "CC0-1.0",
                                                           "Apache-2.0")}
         # The tool, its schemas and the resolved labels, so that repositories can apply and audit
@@ -304,7 +301,9 @@ class BuildTest(unittest.TestCase):
 
     def test_the_core_has_the_core_rules_and_says_when_to_read_the_rest(self):
         core = self.read("agents/handbook.md")
-        self.assertIn("- **AGT-4** (MUST): ", core)
+        self.assertIn("- **AGT-4** (MUST, Ausnahme für `deploy-bot` vom 2026-02-01 bis 2027-02-01): ", core)
+        self.assertIn("*Ausnahme für `deploy-bot` vom 2026-02-01 bis 2027-02-01: ", self.read("docs/agents.md"))
+        self.assertIn("**SHOULD**: gilt in der Regel", self.read("docs/handbook.md"))
         self.assertNotIn("### AGT-4", core)
         self.assertNotIn("#### Regel", core)
         self.assertIn("- **WORK-2**: Fakten", core)  # only a level other than SHOULD is marked
@@ -873,9 +872,10 @@ class KitTest(unittest.TestCase):
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\ndevice_prefix = "LAB-"\nskills_dir = ".claude/skills"')
         code, out, err, dist = self.build()
         self.assertEqual(code, 0, err)
-        self.assertIn("7 kit components", out)
+        self.assertIn("8 kit components", out)
         kit = self.kit(dist)
-        self.assertEqual(list(kit), ["agents-entry", "decision-record", "editorconfig", "handbook-core", "no-secret-files",
+        self.assertEqual(list(kit), ["agents-entry", "decision-record", "editorconfig", "external-releases", "handbook-core",
+                                     "no-secret-files",
                                      "review-deviations", "x-device-register"])
         self.assertEqual(kit["review-deviations"]["targets"], [{
             "source": "kit/review-deviations/SKILL.md", "path": ".claude/skills/review-deviations/SKILL.md"}])
@@ -1043,7 +1043,8 @@ class KitTest(unittest.TestCase):
         self.assertEqual([(a["path"], a["SPDX-License-Identifier"]) for a in annotations], [
             ("**", "CC-BY-4.0 AND LicenseRef-Example-Co"),
             (["tools/**", "schemas/**"], "Apache-2.0"),
-            (["kit/agents-entry/**", "kit/decision-record/**", "kit/editorconfig/**", "kit/no-secret-files/**",
+            (["kit/agents-entry/**", "kit/decision-record/**", "kit/editorconfig/**", "kit/external-releases/**",
+              "kit/no-secret-files/**",
               "kit/review-deviations/**"], "CC0-1.0"),
             (["kit/x-device-register/**"], "CC0-1.0"),
         ])
@@ -1298,7 +1299,7 @@ class ApplyTest(unittest.TestCase):
 
         def unsafe(data):
             data["components"][1]["targets"][0]["path"] = ".GIT/hooks/pre-commit"
-            data["components"][3]["targets"][0]["path"] = "External/Handbook/x"
+            data["components"][4]["targets"][0]["path"] = "External/Handbook/x"
         self.rewrite_kit(unsafe)
         code, out, _ = run("apply", self.repo)
         self.assertIn("problem: .GIT/hooks/pre-commit: lies in .git/", out)
@@ -1360,7 +1361,7 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 shipped = (ROOT / "LICENSES" / f"{licence}.txt").is_file()
                 self.assertEqual("is the placeholder that handbook.py init wrote" in out, not shipped, out)
-                self.assertIn("39 rules and 3 kit components", out)
+                self.assertIn("38 rules and 4 kit components", out)
                 code, _, err = run("build", folder)
                 self.assertEqual(code, 0, err)
                 self.assertEqual(oc_release.verify(folder / "dist"), [])
@@ -1817,10 +1818,11 @@ class CatalogueEvolutionTest(unittest.TestCase):
         code, data = run_json(self, "check", self.org.profile, "--since", previous)
         self.assertEqual(code, 1, data)
         gone = sorted(f["message"].split(" of 1.0.0")[0] for f in data["findings"] if f["level"] == "error")
-        software = [f"rule {path.name.split('.')[0]}" for family in ("pre", "agt", "code", "dep", "git")
-                    for path in (ROOT / "catalog/rules" / family).glob("*.en.md")]
+        software = [f"rule {path.name.split('.')[0]}" for path in (ROOT / "catalog/rules").glob("*/*.en.md")
+                    if re.search('^pack = "(agents|software)"', path.read_text(), re.M)]
         self.assertEqual(gone, sorted(["area agents", "area code", "area dependencies", "area git",
-                                       *(f"kit component {c}" for c in ("agents-entry", "editorconfig", "review-deviations")),
+                                       *(f"kit component {c}" for c in ("agents-entry", "editorconfig", "external-releases",
+                                                                          "review-deviations")),
                                        *software]))
         self.assertIn("Raise VERSION to 2.0.0", " ".join(f.get("hint", "") for f in data["findings"]))
         self.assertTrue(any(f["message"].startswith("new rule X-HW-2 (SHOULD) since 1.0.0: Testgeräte")

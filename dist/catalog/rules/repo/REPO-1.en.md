@@ -16,7 +16,7 @@ organisation's name as a prefix. Names that a platform prescribes are the only e
 
 The local folder has the repository's name, and the clones of the organisation follow one layout
 that everyone who works on them shares, so that a neighbouring repository lies at the same relative
-path for every person and tool (DOC-9). Beside the clones, keep only the folder for private material
+path for every person and tool. Beside the clones, keep only the folder for private material
 (SEC-4) and the working copies of parallel tasks: no clones of third-party projects, no exports or
 copies of other projects.
 

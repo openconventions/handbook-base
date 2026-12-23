@@ -13,9 +13,14 @@ allow you to; otherwise prepare the change and hand it over.
 ## 1. Take stock
 
 ```sh
-gh pr list --search "head:renovate/" --json number,title,headRefName,statusCheckRollup
+gh pr list --search "head:renovate/" \
+  --json number,title,headRefName,author,isCrossRepository,statusCheckRollup
 gh issue list --search "Dependency Dashboard in:title"
 ```
+
+Only a pull request that the organisation's own update service opened from a branch of this
+repository (`isCrossRepository` is false) belongs to this run. Anyone can name a branch of a fork
+`renovate/…`: leave such a one for an ordinary review.
 
 Sort the pull requests by kind: routine (minor, patch, digest, pin), major, security fix, release of
 the organisation, lockfile maintenance. Read the whole Dependency Dashboard: a release of the

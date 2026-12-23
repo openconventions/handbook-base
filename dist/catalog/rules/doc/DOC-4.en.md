@@ -1,6 +1,6 @@
 +++
 id = "DOC-4"
-pack = "core"
+pack = "agents"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1

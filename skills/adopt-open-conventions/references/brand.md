@@ -44,11 +44,11 @@ python3 external/handbook-base/tools/handbook.py init-repository ../brand \
 ```
 
 A repository that uses only some files of a brand release vendors those with `includePaths`,
-together with `dist/manifest.json`; `scripts/check` of the kit and the check `external-releases`
-then verify the copy as that selection. A public repository that shows a few files of a private
-brand may leave the manifest out, so the list of every file stays private; it then relies on
-`vendir.lock.yml` and needs a change by hand when a major version renames a file
-(`external/brand-base/spec/release.md`, "A part of the release").
+together with `dist/manifest.json`; the check `external-releases` of the audit (pack `software`)
+and `scripts/check` of the kit then verify the copy as that selection. A public repository that
+shows a few files of a private brand may leave the manifest out, so the list of every file stays
+private; it then relies on `vendir.lock.yml` and needs a change by hand when a major version
+renames a file (`external/brand-base/spec/release.md`, "A part of the release").
 
 Add brand-base to the `vendir.yml` that this wrote, next to the `handbook` entry, with the latest
 release tag in place of `vX.Y.Z` (`git ls-remote --tags --refs

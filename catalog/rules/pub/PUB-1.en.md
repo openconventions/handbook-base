@@ -22,7 +22,7 @@ after a pause.
 
 An agent may draft and check, but the decision is never its own, and it does not count as the second
 person. Once a person has released exactly this version, an agent may carry out the step on their
-instruction (AGT-4).
+instruction.
 
 ## Why
 

@@ -18,7 +18,7 @@ not write secrets into logs, output, build outputs or messages.
 
 Agents never read or change files with real secrets and use logins, such as an SSH agent or the
 login of a command-line tool, without reading keys or tokens. Where a tool can block reading such
-files, use that block (DOC-4); it covers only that tool, not a shell or another agent.
+files, use that block; it covers only that tool, not a shell or another agent.
 
 If a secret was committed or shown anyway, treat it as leaked: revoke or rotate it first, then clean
 up.

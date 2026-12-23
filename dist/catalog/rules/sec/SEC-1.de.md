@@ -15,7 +15,7 @@ Build-Ergebnisse oder Nachrichten.
 
 KI-Agenten lesen und ändern Dateien mit echten Geheimnissen nie und nutzen Anmeldungen, etwa einen
 SSH-Agenten oder den Login eines Kommandozeilenwerkzeugs, ohne Schlüssel oder Tokens zu lesen. Kann
-ein Werkzeug das Lesen solcher Dateien sperren, nutze diese Sperre (DOC-4); sie gilt nur für dieses
+ein Werkzeug das Lesen solcher Dateien sperren, nutze diese Sperre; sie gilt nur für dieses
 Werkzeug, nicht für eine Shell oder einen anderen KI-Agenten.
 
 Ist ein Geheimnis doch committet oder angezeigt worden, gilt es als offengelegt: Erst widerrufen

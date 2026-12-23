@@ -4,7 +4,9 @@ rules of checks (Q7), the compact core (Q8), emojis (Q9), licences of own source
 
 import json
 import os
+import re
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -14,6 +16,9 @@ from pathlib import Path
 import test_handbook
 from test_handbook import ROOT, Org, handbook, run, run_json
 from test_pilot_gaps import Case, finish
+
+from handbook_tool.labels import one_full_stop
+from handbook_tool.repository import reuse_annotation_glob
 
 
 def tearDownModule():
@@ -371,6 +376,123 @@ class OwnLicencesTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("copied: LICENSES/OFL-1.1.txt (licence text of src/fonts/)", out)
         self.assertEqual((repo / "LICENSES/OFL-1.1.txt").read_text(), "SIL OPEN FONT LICENSE Version 1.1\n")
+
+    @unittest.skipIf(os.name == "nt", "symbolic links")
+    def test_apply_copies_no_licence_text_through_a_link_of_a_release(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        repo, secret = org.repos / "deploy-bot", org.root / "secret"
+        code, _, err = run("build", org.profile, "--out", repo / "external/handbook")
+        self.assertEqual(code, 0, err)
+        secret.mkdir()
+        (secret / "diary.txt").write_text("private\n")
+        for name in ("brand", "other"):
+            (repo / "external" / name).mkdir()
+            (repo / "external" / name / "manifest.json").write_text("{}")
+        (repo / "external/brand/LICENSES").mkdir()
+        (repo / "external/brand/LICENSES/MIT.txt").symlink_to(secret / "diary.txt")
+        (repo / "external/other/LICENSES").symlink_to(secret)
+        _, out, _ = run("apply", repo)
+        self.assertNotIn("diary", out)
+        self.assertFalse((repo / "LICENSES/MIT.txt").exists())
+        self.assertFalse((repo / "LICENSES/diary.txt").exists())
+
+    def test_the_audit_names_a_placeholder_licence(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        repo, report = org.repos / "deploy-bot", org.root / "report.json"
+        self.assertEqual(run("build", org.profile, "--out", repo / "external/handbook")[0], 0)
+        (repo / "LICENSES").mkdir(exist_ok=True)
+        (repo / "LICENSES/MIT.txt").write_text(handbook.PLACEHOLDER + ": replace this whole file.\n")
+        run("audit", org.profile, repo, "--today", "2026-02-15", "--no-checks", "--report", report)
+        self.assertIn(("deploy-bot/LICENSES/MIT.txt", "is a placeholder, not a licence text"),
+                      [(f["where"], f["message"]) for f in json.loads(report.read_text())["findings"]])
+
+    def test_a_long_run_of_stars_in_reuse_toml_ends(self):
+        self.assertFalse(reuse_annotation_glob("*" * 48 + "z").match("external/handbook/" + "a" * 60))
+        self.assertTrue(reuse_annotation_glob("src/***").match("src/a/b"))
+
+    def test_init_repository_warns_about_a_private_handbook_in_a_public_repository(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        message = "is public, but the handbook in this folder is private"
+        (org.profile / "repository.toml").write_text('name = "handbook"\nkind = ["docs"]\nvisibility = "private"\n')
+        for visibility, expected in (("public", True), ("private", False)):
+            done = subprocess.run([sys.executable, "-B", str(ROOT / "tools/handbook.py"), "init-repository",
+                                   str(org.root / visibility), "--kind", "docs", "--visibility", visibility],
+                                  cwd=org.profile, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(message in done.stdout, expected, done.stdout)
+            # The last line does not ask for what the warning advises against.
+            self.assertEqual("next: vendor the handbook release" in done.stdout, not expected, done.stdout)
+            self.assertNotIn("vendir.yml", done.stdout)  # none was written without --source
+
+    @unittest.skipIf(os.name == "nt", "symbolic links")
+    def test_init_repository_writes_nothing_through_a_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, outside = Path(tmp) / "repo", Path(tmp) / "outside"
+            repo.mkdir()
+            outside.mkdir()
+            (repo / "LICENSES").symlink_to(outside)
+            code, out, err = run("init-repository", repo, "--kind", "docs", "--visibility", "private", "--licence", "MIT",
+                                 "--copyright", "2026 Example Co")
+            self.assertNotEqual(code, 0)
+            self.assertIn("because a folder above it is a link", out + err)
+            self.assertEqual(list(outside.iterdir()), [])
+
+    @unittest.skipIf(os.name == "nt", "symbolic links")
+    def test_init_repository_copies_no_licence_text_through_a_link_of_the_release(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        repo, diary = org.root / "new", org.root / "diary.txt"
+        self.assertEqual(run("build", org.profile, "--out", repo / "external/handbook")[0], 0)
+        diary.write_text("private\n")
+        (repo / "external/handbook/LICENSES/Zlib.txt").symlink_to(diary)
+        code, out, err = run("init-repository", repo, "--kind", "docs", "--visibility", "private", "--licence", "Zlib",
+                             "--copyright", "2026 Example Co")
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("private", (repo / "LICENSES/Zlib.txt").read_text())
+
+    def test_an_exception_says_when_it_counts(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        path, dist = org.profile / "exceptions.toml", org.root / "dist"
+        text = path.read_text()
+        for dates, expected in (("", "Ausnahme für die ganze Organisation)"),
+                                ("granted = 2026-02-01\n", "Ausnahme für die ganze Organisation ab 2026-02-01)"),
+                                ("expires = 2027-02-01\n", "Ausnahme für die ganze Organisation bis 2027-02-01)")):
+            path.write_text(text.replace('scope = ["deploy-bot"]', 'scope = ["*"]').replace(
+                "granted = 2026-02-01\nexpires = 2027-02-01\n", dates))
+            code, _, err = run("build", org.profile, "--out", dist)
+            self.assertEqual(code, 0, err)
+            self.assertIn(expected, (dist / "agents/handbook.md").read_text())
+
+    def test_an_own_rule_of_a_catalogue_family_may_belong_to_another_pack(self):
+        org = Org()
+        self.addCleanup(org.cleanup)
+        path = org.profile / "rules/sec/X-SEC-9.de.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text((org.profile / "rules/hw/X-HW-1.de.md").read_text().replace('"X-HW-1"', '"X-SEC-9"')
+                        .replace('pack = "core"', 'pack = "software"'))
+        _, out, err = run("check", org.profile)
+        self.assertNotIn("X-SEC-9.de.md: pack", out + err)
+
+    def test_a_name_with_a_full_stop_ends_a_sentence_once(self):
+        self.assertEqual(one_full_stop("The handbook of Chess Club e. V.. Read it.", "Chess Club e. V."),
+                         "The handbook of Chess Club e. V. Read it.")
+        self.assertEqual(one_full_stop("Example Co. Read it.", "Example Co"), "Example Co. Read it.")
+
+    def test_packs_for_everyone_name_only_rules_that_are_there(self):
+        rules = {}
+        for path in sorted((ROOT / "catalog/rules").glob("*/*.md")):
+            rules.setdefault(path.name.split(".")[0], []).append(path)
+        packs = {rule: re.search(r'^pack = "(\w+)"', next(p for p in paths if p.name.endswith(".en.md")).read_text(),
+                                 re.M)[1] for rule, paths in rules.items()}
+        for rule, paths in rules.items():
+            if packs[rule] in ("core", "governance", "publishing", "oss", "ui", "brand"):
+                for path in paths:
+                    for named in set(re.findall(r"\b[A-Z]+-\d+\b", path.read_text())) & set(packs):
+                        self.assertIn(packs[named], ("core", packs[rule]), f"{path.name} names {named}")
 
 
 class FrictionTest(unittest.TestCase):

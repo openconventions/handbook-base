@@ -15,7 +15,7 @@ ins Repository, auch nicht abgewandelt.
 Lies sie nur, wenn die Aufgabe es braucht. Ein KI-Agent liest dort nur, was seine Aufgabe oder die
 `AGENTS.md` des Repositorys ausdrücklich erlaubt; Sperren in den Einstellungen eines KI-Agenten
 erfassen einen Ordner außerhalb des Repositorys meist nicht. Eine strengere Regel für KI-Agenten,
-etwa AGT-4 für echte Daten von Nutzern, geht vor.
+etwa eine für echte Daten von Nutzern, geht vor.
 
 Ein Ordner außerhalb des Repositorys ist der sicherere Ort. Liegt `{{private_dir}}` darin, lass Git
 diesen Ordner ignorieren und halte ihn aus Builds, Archiven und Build-Speichern heraus.

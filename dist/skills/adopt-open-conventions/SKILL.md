@@ -31,7 +31,8 @@ fix the findings).
 
 ## Requirements
 
-- Python 3.11 or later with `jsonschema` 4.18 or later, for every base.
+- Python 3.11 or later with `jsonschema` 4.18 or later, for every base; the pack `reference` also
+  needs `pyyaml` 6 or later.
 - The brand: `rsvg-convert` of librsvg, in the versions [references/brand.md](references/brand.md)
   names.
 - The design system: Node.js 20.12 or later with npm, for the pinned Terrazzo; `ds.py install`
@@ -76,8 +77,9 @@ fix the findings).
 
 ## 2. Ask the operator
 
-Ask in one batch, explain each choice and give your recommendation; settle technical details
-yourself.
+Ask in one batch, in the operator's words, explain each choice and give your recommendation. Settle
+technical details yourself and report them, such as the packs, the repository kinds, the folder for
+skills and where the bases come from.
 
 | Question | Becomes |
 | --- | --- |
@@ -92,7 +94,7 @@ yourself.
 | Whether an exception may give agents more rights in a single repository than the handbook does: `allowed` (default) or `none` | `params.agent_exceptions` |
 | How far agents may go in Git: `propose`, `edit`, `local` (default), `branch` or `merge`; recommend `edit` to an organisation without Git experience, where people review and commit every change | `params.git_autonomy` |
 | Which repositories follow the handbook, each with its repository kinds (`code`, `docs`, `assets`, `data`, `infra`), its visibility (`private` or `public`) and the licence of its own files | `init-repository --kind --visibility --licence --copyright` |
-| Visibility of the handbook repository itself | `init --visibility` |
+| Visibility of the handbook repository itself. If it is private and another repository is public: publish the handbook, or let the public one state its rules in its own words? | `init --visibility`, see [references/handbook.md](references/handbook.md#a-public-repository-beside-a-private-handbook) |
 | Which agents work in the repositories, so their skills are found: `.agents/skills/` by default, `.claude/skills/` for Claude Code | `params.skills_dir`, see [references/handbook.md](references/handbook.md#skills-for-every-agent) |
 | Brand: who owns the artwork, which SVG sources exist, the licence of the brand files, a dark context, the fonts and whether their licence allows shipping them, sub-brands | [references/brand.md](references/brand.md) |
 | Design system: which products, outputs, modes such as dark or high contrast | [references/design-system.md](references/design-system.md) |
@@ -173,7 +175,7 @@ pull request ([references/handbook.md](references/handbook.md#update-bots-and-th
 
 - `check --json` of every tool reports `ok: true`; `build` passes and `build --check` is up to
   date.
-- `apply --check` passes in every repository that follows the handbook.
+- `apply --check` passes in every repository that vendors the handbook.
 - `audit --json` over the handbook repository and every repository reports `ok: true`; the operator
   knows every remaining warning and agreed with it.
 - `reuse lint` passes in every repository that follows REUSE.

@@ -1,4 +1,5 @@
 # The catalogue: packs, their rule families and the areas the build writes one file for.
+# A family's rules belong to its pack unless a rule names another one, such as DOC-4 (agents).
 # Rules themselves live in catalog/rules/<family>/<ID>.<lang>.md (rules.md of the spec). The
 # catalogue's version is the file VERSION of the release.
 
@@ -21,7 +22,7 @@ description = "Organisations that work with AI agents: what agents may do and ho
 families = ["PRE", "AGT"]
 
 [packs.software]
-description = "Repositories with code: review, tests, style, dependencies, commits."
+description = "Repositories with code: review, tests, style, dependencies, commits, neighbouring repositories."
 families = ["CODE", "GIT", "DEP"]
 
 [packs.release]

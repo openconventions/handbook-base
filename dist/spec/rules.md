@@ -125,8 +125,11 @@ with that setup need no amendment for it.
 
 ## IDs
 
-- A family is a short upper-case code (`DOC`, `SEC`, `GIT` …); every family belongs to exactly one
-  pack. The catalogue lists families and packs in [`catalog/catalog.toml`](../catalog/catalog.toml).
+- A family is a short upper-case code (`DOC`, `SEC`, `GIT` …); every family has one pack, to which
+  its rules belong unless a rule, also an own one, names another: `SEC-3` is about builds, so it
+  belongs to `software`. [`catalog/catalog.toml`](../catalog/catalog.toml) lists families and
+  packs. A rule of a pack for everyone (`core`, `governance`, `publishing`) names only rules of its
+  own pack and of `core`.
 - Catalogue IDs MUST NOT start with `X-`. Organisations use `X-` for their own rules
   (`X-ENV-1`) and own families (`X-HW-1`), so they never collide with a later catalogue version.
 - A rule keeps its ID while it stays about the same subject; refining, tightening, loosening or a
