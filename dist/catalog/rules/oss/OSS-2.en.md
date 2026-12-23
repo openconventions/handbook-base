@@ -14,7 +14,7 @@ short = "A public repository says how to contribute and where questions go; with
 Tell the people who find a public repository how to take part:
 
 - Where it takes contributions, a contributing guide, `CONTRIBUTING.md`, says how to set up the
-  repository, run the check gate (see CODE-1) and propose a change, and what a change needs to be
+  repository, run the check gate and propose a change, and what a change needs to be
   accepted. It also says whether changes written with AI are welcome and what is expected of them. A
   repository that takes no contributions says so in its README.
 - Where people beyond its maintainers take part, a code of conduct, `CODE_OF_CONDUCT.md`, says how

@@ -1,8 +1,8 @@
-# A check that the audit runs (rule CODE-8); pack reference. The successor of the verifiers of vendored
+# A check that the audit runs (rule CODE-8). The successor of the verifiers of vendored
 # releases that organisations wrote themselves: it reads vendir.yml to verify releases vendored in part.
 id = "external-releases"
 kind = "check"
-pack = "reference"
+pack = "software"
 description = "Checks that every vendored folder with a manifest.json, also one filled in part through includePaths of vendir.yml, matches it; a part without its manifest is a note."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CODE-8"]

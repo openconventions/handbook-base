@@ -299,6 +299,7 @@ a component (decision 0005 of the project).
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code`: UTF-8, LF, final newline and space indentation, and every setting `unset` for `external/**` and `vendir.lock.yml`, so editors leave vendored releases as they are; the repository changes the rest as it needs | scaffold, to `.editorconfig` | CC0-1.0 | – |
 | [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | CC0-1.0 | `AGT-3` |
 | [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but the [templates](#templates-of-env-files)), private key (`id_*`, and `.pem` or `.key` files that hold one) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked or waiting to be committed; a working tree Git cannot read makes the check fail to run | runs in every repository | CC0-1.0 | `SEC-1` |
+| [`external-releases`](../kit/external-releases/) | check, pack `software`: every folder in `external/` or filled by `vendir.yml` that holds a `manifest.json` matches it, a release vendored in part (`includePaths`, `excludePaths`) as that part, and a folder filled in part without its manifest is a note; the handbook release is left to the audit | runs in every repository | CC0-1.0 | `CODE-8` |
 
 The pack `reference`:
 
@@ -321,7 +322,6 @@ The pack `reference`:
 | [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions and `concurrency` and pins actions by full commit SHA, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; an unpinned action and a token without permissions are errors, the rest warnings | runs in every repository | CC0-1.0 | `CI-2` |
 | [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys (warnings), also with broader rules; a note lists the other rules of `claude-settings` that nothing covers, never the exemptions with `!`, and a warning those against decrypting where the repository has a `.sops.yaml` | runs in every repository | CC0-1.0 | `SEC-1` |
 | [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step (aspect `gate`), without path filter (`gate`), secrets or write rights (`safety`); a defect is an error; the gate command is `check_command`, the repository's own where it sets one; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |
-| [`external-releases`](../kit/external-releases/) | check: every folder in `external/` or filled by `vendir.yml` that holds a `manifest.json` matches it, a release vendored in part (`includePaths`, `excludePaths`) as that part, and a folder filled in part without its manifest is a note; the handbook release is left to the audit | runs in every repository | CC0-1.0 | `CODE-8` |
 
 The preset stays in the organisation's handbook release, which its handbook repository commits and
 tags; every repository's `renovate.json` extends it at that tag, for example

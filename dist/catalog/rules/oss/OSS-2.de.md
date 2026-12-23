@@ -10,7 +10,7 @@ short = "Ein öffentliches Repository sagt, wie man beiträgt und wohin Fragen g
 Sag denen, die ein öffentliches Repository finden, wie sie mitmachen können:
 
 - Wo es Beiträge annimmt, sagt ein Leitfaden für Beiträge, `CONTRIBUTING.md`, wie man das Repository
-  einrichtet, das Prüftor ausführt (siehe CODE-1) und eine Änderung vorschlägt, und was eine
+  einrichtet, das Prüftor ausführt und eine Änderung vorschlägt, und was eine
   Änderung braucht, um angenommen zu werden. Er sagt auch, ob mit KI geschriebene Änderungen
   willkommen sind und was von ihnen erwartet wird. Ein Repository, das keine Beiträge annimmt, sagt
   das in seinem README.

@@ -18,7 +18,7 @@ Person nach einer Pause noch einmal.
 
 Ein KI-Agent darf entwerfen und prüfen, aber er gibt nichts frei und zählt nicht als zweite Person.
 Hat ein Mensch genau diese Fassung freigegeben, darf ein KI-Agent den Schritt auf dessen Anweisung
-ausführen (AGT-4).
+ausführen.
 
 ## Why
 

@@ -1,6 +1,6 @@
 +++
 id = "REPO-5"
-pack = "core"
+pack = "software"
 level = "SHOULD"
 applies_to = { kind = ["all"], visibility = ["all"] }
 revision = 1

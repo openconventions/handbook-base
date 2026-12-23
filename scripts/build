@@ -69,7 +69,7 @@ groups = {
 for component in sorted((out / "kit").glob("*/component.toml")):
     # A component without own files (only release targets) has no licence; its component.toml is
     # configuration like the others.
-    licence = tomllib.loads(component.read_text(encoding="utf-8")).get("licence", "Apache-2.0")
+    licence = tomllib.loads(component.read_text(encoding="utf-8")).get("licence", "CC0-1.0")
     groups.setdefault(licence, []).append(f"kit/{component.parent.name}/**")
 annotations = [oc_tools.reuse_annotation(paths, licence, "2026 Open Conventions contributors")
                for licence, paths in groups.items()]

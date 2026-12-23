@@ -12,7 +12,7 @@ ohne den Namen der Organisation als Präfix. Einzige Ausnahme sind Namen, die ei
 
 Der lokale Ordner heißt wie das Repository, und die Klone der Organisation folgen einer
 Ordnerstruktur, die alle teilen, die daran arbeiten, sodass ein Nachbar-Repository für jeden
-Menschen und jedes Werkzeug unter demselben relativen Pfad liegt (DOC-9). Halte neben den Klonen nur
+Menschen und jedes Werkzeug unter demselben relativen Pfad liegt. Halte neben den Klonen nur
 den Ordner für privates Material (SEC-4) und die Arbeitskopien paralleler Aufgaben: keine Klone
 fremder Projekte, keine Exporte oder Kopien anderer Projekte.
 

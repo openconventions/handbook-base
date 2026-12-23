@@ -45,9 +45,12 @@ not checked), then verify it:
 python3 external/handbook-base/tools/oc_release.py verify external/handbook-base
 ```
 
-The same works for every release: the organisation's handbook in `external/handbook/`, the brand
-in `external/brand/`. To update, delete the folder and copy the new release; where a `vendir.yml`
-names the release, set its `ref` to the new tag too. Then run `check` and `build` again.
+The same works for every release: the organisation's handbook in `external/handbook/`, the brand in
+`external/brand/`. To update, delete the folder before copying the new release, or `cp` puts it
+inside the old one; where a `vendir.yml` names the release, set its `ref` to the new tag too. Then
+run `check`. A changed handbook gets a new `VERSION` and a section in `CHANGELOG.md` before
+`build`, and its new `dist/` goes to every repository in the same way, followed by `apply` and
+`audit`.
 
 ## Fill in the skeleton
 
@@ -98,9 +101,25 @@ Only with the operator's answers, running `check . --json` after each change:
 Kit components of the kind `skill` are linked into `params.skills_dir`, by default
 `.agents/skills/`. Agents that read another folder, such as Claude Code with `.claude/skills/`,
 find them when the repository links that folder to it, which `apply` does with the pack `reference`
-(`ln -s ../.agents/skills .claude/skills` does it by hand), or when the organisation sets
-`skills_dir = ".claude/skills/"` for all repositories. Commit the link; on Windows it needs symbolic
-links (below).
+(by hand: `mkdir -p .claude && ln -s ../.agents/skills .claude/skills`), or when the organisation
+sets `skills_dir = ".claude/skills/"` for all repositories. Commit the link; on Windows it needs
+symbolic links (below).
+
+Claude Code also reads `CLAUDE.md` rather than `AGENTS.md`. Without the pack `reference`, write one
+line into it in every repository: `@AGENTS.md`.
+
+### A check gate without the reference kit
+
+Rule `CODE-1` asks for one command that runs every check. Without the pack `reference`, write
+`scripts/check` yourself, make it executable and add the repository's own tests:
+
+```sh
+#!/bin/sh
+set -e
+cd "$(dirname "$0")/.."
+python3 external/handbook/tools/handbook.py apply . --check
+python3 external/handbook/tools/handbook.py audit external/handbook/ .
+```
 
 ### The reference kit
 
@@ -149,11 +168,13 @@ links together. Tag the release `v<VERSION>` when the operator says so.
 
 ## Every other repository
 
-From the handbook repository, for each repository the operator named:
+From the handbook repository, for each repository the operator named (`git init` a new one first);
+a public one beside a private handbook goes [another
+way](#a-public-repository-beside-a-private-handbook):
 
 ```sh
 python3 external/handbook-base/tools/handbook.py init-repository ../website \
-  --kind code,docs --visibility public --source dist \
+  --kind code,docs --visibility private --source dist \
   --licence Apache-2.0 --copyright "2026 Example Co"
 (cd ../website && vendir sync --lazy=false)
 python3 external/handbook-base/tools/handbook.py apply ../website
@@ -191,6 +212,29 @@ python3 external/handbook-base/tools/handbook.py apply ../website
 - The release ships `tools/handbook.py`, so the repository checks itself without the handbook
   repository: `python3 external/handbook/tools/handbook.py apply . --check` and
   `python3 external/handbook/tools/handbook.py audit external/handbook/ .`.
+
+### A public repository beside a private handbook
+
+Everyone could read the copy of the handbook with its deviations, so a public repository vendors no
+private handbook (`CODE-8`). Ask the operator: publish the handbook, or let the repository say what
+counts there in its own words? For the second way:
+
+1. Run `init-repository` as above with `--visibility public` and without `--source`.
+2. Write the rules that count there into its `AGENTS.md`, without a word about the private handbook.
+   Take out what `init-repository` wrote about it: the first paragraph, the two commands of
+   `handbook.py` and the sentence about deviations.
+3. With the pack `agents`, record why in its `repository.toml`; without it, skip this step, and the
+   audit keeps a warning about the missing release:
+
+   ```toml
+   [[explanation]]
+   rule = "AGT-3"
+   reason = "The repository is public and says in AGENTS.md itself what counts here."
+   checks = ["agents-entry"]
+   ```
+
+4. Skip `vendir sync` and `apply`, copy the licence texts it needs into `LICENSES/`, and audit it
+   from the handbook repository like the others.
 
 ### Symbolic links on Windows
 

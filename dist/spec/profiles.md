@@ -263,8 +263,9 @@ The build:
 - writes the area files for agents without "Why", and the agents' core, which names the area files by
   their path in the repository, below `handbook_dir`, because repositories link or copy the core to
   another place;
-- marks every rule that the organisation explains in `exceptions.toml`: the full text says for
-  which scope and why, a one-line entry in the core says "explained for" its scope;
+- marks every rule that the organisation explains or excepts in `exceptions.toml`: the full text
+  says for which scope and why, a one-line entry in the core says "explained for" or "exception
+  for" its scope;
 - appends the texts of the adopted packs and every [amendment](#amendments) to their rules;
 - uses the profile's language for rules and labels (`locales/<lang>.toml`, the organisation's
   before the catalogue's), falls back to the language's primary subtag and then to English for

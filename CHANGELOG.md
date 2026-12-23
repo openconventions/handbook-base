@@ -6,6 +6,53 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+What two trial adoptions, an invented garden club by hand and an invented studio with an agent, and
+two reviews before the publication found.
+
+### Migration
+
+- **Packs.** DOC-4 belongs to the pack `agents` now, and SEC-3, DOC-9 and REPO-5 to `software`. A
+  handbook with these packs keeps them all; one without loses rules that did not concern it. An own
+  amendment or deviation of a rule that goes has to go too.
+- **Check of vendored releases.** `external-releases` came with the pack `reference` and now comes
+  with `software`. A changed file in `external/` is then a finding of the audit.
+- **Placeholders.** The audit warns about a licence text that `init` left as a placeholder.
+
+### Added
+
+- The page of a rule and the agents' core show an exception and when it counts, as they show an
+  explanation. Before, a member read a ban that the organisation had lifted for a repository.
+- The overview of the built handbook explains `MUST`, `SHOULD` and `MAY`.
+- `init-repository` warns when a public repository would get a private handbook, and the skill says
+  what to do instead.
+- The quick start shows an own rule, the way without vendir to the end and a whole update; the skill
+  shows a check gate and Claude Code without the pack `reference`.
+
+### Changed
+
+- An own rule of a family from the catalogue, such as `X-SEC-1`, may belong to any adopted pack.
+- The packs for everyone name only rules that are in the handbook, never one of a pack left out.
+- The skill `dependency-maintenance` takes only pull requests of the organisation's own update
+  service, never one from a fork that is named like them.
+- The whole kit is under CC0-1.0, as its documentation says; the built release named Apache-2.0 for
+  two components.
+
+### Fixed
+
+- The quick start copied handbook-base from a path that did not exist, and the skill called
+  `ds.py init` with a wrong option.
+- A name such as "Chess Club e. V." no longer ends a sentence with two full stops.
+- The finding of an explained check names the rule instead of "None".
+
+### Security
+
+- `apply` copies no licence text through a symbolic link of a vendored release, `init-repository`
+  neither, `build` reads none that points out of the handbook, and `init-repository` writes nothing
+  through a linked folder.
+- A pattern of many `*` in a `REUSE.toml` and a nested `if` in a workflow no longer stall the audit.
+
 ## [0.8.0] - 2026-12-23
 
 A last check before the publication: does every sentence hold, and can the project stand behind it?

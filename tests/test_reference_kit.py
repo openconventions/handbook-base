@@ -43,7 +43,7 @@ class ReferenceKitTest(unittest.TestCase):
     def test_the_reference_pack_is_opt_in(self):
         code, out, _ = run("check", test_handbook.PROFILE)
         self.assertEqual(code, 0, out)
-        self.assertIn("and 6 kit components", out)  # the fixture does not adopt it
+        self.assertIn("and 7 kit components", out)  # the fixture does not adopt it
         self.assertTrue(set(REFERENCE) <= set(self.kit()))
 
     def test_a_release_component_ships_only_in_the_release(self):

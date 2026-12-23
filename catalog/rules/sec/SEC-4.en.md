@@ -23,7 +23,7 @@ even altered.
 
 Read them only when the task needs it. An agent reads there only what its task or the repository's
 `AGENTS.md` explicitly allows; blocks in an agent's settings usually do not cover a folder outside
-the repository. A stricter rule for agents, such as AGT-4 for real data of users, comes first.
+the repository. A stricter rule for agents, such as one for real data of users, comes first.
 
 A folder outside the repository is the safer place. If `{{private_dir}}` lies inside it, ignore that
 folder in Git and keep it out of builds, archives and build stores.
