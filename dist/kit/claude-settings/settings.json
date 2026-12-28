@@ -91,14 +91,17 @@
       "Bash(* sops decrypt *)",
       "Bash(* sops exec-env *)",
       "Bash(* sops exec-file *)",
-      "Bash(* sops -* -d *)",
-      "Bash(* sops -* --decrypt *)",
-      "Bash(* sops -* decrypt *)",
-      "Bash(* sops -* exec-env *)",
-      "Bash(* sops -* exec-file *)",
+      "Bash(* sops -i -d *)",
+      "Bash(* sops --* -d *)",
+      "Bash(* sops --* --decrypt *)",
+      "Bash(* sops --* decrypt *)",
+      "Bash(* sops --* exec-env *)",
+      "Bash(* sops --* exec-file *)",
       "Bash(* age -d *)",
       "Bash(* age --decrypt *)",
-      "Bash(* age -* -d *)",
+      "Bash(* age -i * -d *)",
+      "Bash(* age -o * -d *)",
+      "Bash(* age --* -d *)",
       "Bash(* age -* --decrypt *)"
     ]
   }

@@ -54,6 +54,14 @@ def read_file(path, limit=1 << 20):
     return data
 
 
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
+
+
 class CouldNotRun(Exception):
     """The check could not look at the repository; the message says why, the hint how to fix it."""
 
@@ -164,20 +172,45 @@ def misses(settings):
     return set(UPDATED) - set(named)
 
 
-def for_main(settings):
-    """Whether the filter of a pull_request trigger, which names the target, takes the main branch."""
+# Patterns that name no main branch: release/**, hotfix-1.2, v*, 1.x, v[0-9]+.*
+OTHER_BRANCHES = re.compile(r"(?:releases?|hotfix(?:es)?|support|maintenance|backports?)[/-].*"
+                            r"|v?(?:\d|\[0-9\]|\*+\.|(?<=v)\*)[\d.*xX+\[\]-]*")
+
+
+def remote_main(repo):
+    """[the main branch of the remote origin], as far as this clone knows it."""
+    try:
+        text = read_file(repo / ".git/refs/remotes/origin/HEAD").decode("utf-8")
+    except (OSError, ValueError):
+        return []
+    return [text.strip().removeprefix("ref: refs/remotes/origin/")]
+
+
+def for_main(settings, known):
+    """Whether the filter of a pull_request trigger, which names the target, may take the main branch, whose
+    name the check does not know for sure: any name counts that is not clearly another branch."""
+    names = [*MAIN_BRANCHES, *known]
     if "branches" in settings:
-        return any(matches(settings["branches"], branch) for branch in MAIN_BRANCHES)
-    return not any(matches(settings.get("branches-ignore"), branch) for branch in MAIN_BRANCHES[:2])
+        names += [pattern.replace("*", "x").replace("?", "x") for pattern in as_list(settings["branches"])
+                  if isinstance(pattern, str) and not pattern.startswith("!") and not OTHER_BRANCHES.fullmatch(pattern)]
+        return any(matches(settings["branches"], name) for name in names)
+    return not all(matches(settings.get("branches-ignore"), name) for name in names)
 
 
-def service_triggers(on):
-    """The triggers under which the workflow runs for the update service's branches: its pull requests,
+def gates_main(triggers_):
+    """Whether triggers of service_triggers surely run for updates: not where main or master is ignored."""
+    return any(event != "pull_request" or not any(matches(settings.get("branches-ignore"), name)
+                                                  for name in MAIN_BRANCHES[:2])
+               for event, settings in triggers_.items())
+
+
+def service_triggers(on, known=()):
+    """The triggers under which the workflow may run for the update service's branches: its pull requests,
     or pushes to its branches. pull_request_target is none: problems reports it."""
     found = {}
     for event, settings in triggers(on).items():
         if event == "pull_request":
-            if for_main(settings) and len(misses(settings)) < len(UPDATED):
+            if for_main(settings, known) and len(misses(settings)) < len(UPDATED):
                 found[event] = settings
         elif event == "push":
             if "branches" in settings:
@@ -237,7 +270,7 @@ def predecessors(jobs, name):
     return found
 
 
-def problems(workflow, gate, command):
+def problems(workflow, gate, command, known=()):
     """The findings' messages, hints and aspects for one workflow that runs for the update service's
     branches, or None for a workflow that does not: gate for whether the whole gate runs, safety for
     secrets and write rights. pull_request_target is reported in any workflow."""
@@ -246,7 +279,7 @@ def problems(workflow, gate, command):
         found.append(("runs on pull_request_target, with the rights of the repository and without testing the "
                       "update: it checks out the main branch, or foreign code with those rights",
                       "Use pull_request instead.", "safety"))
-    relevant = service_triggers(on)
+    relevant = service_triggers(on, known)
     if not relevant:
         return found or None
     if "pull_request" in relevant and misses(relevant["pull_request"]):
@@ -299,8 +332,8 @@ RENOVATE_FILES = tuple(f"{name}{suffix}" for name in ("renovate.json", ".github/
 def configured(repo):
     """Whether the repository has a configuration of Renovate in one of the places that it reads."""
     try:
-        package = json.loads(read_file(repo / "package.json"))
-    except (OSError, ValueError, RecursionError):
+        package = parse(json.loads, read_file(repo / "package.json"))
+    except (OSError, ValueError):
         package = {}
     return any((repo / name).is_file() for name in RENOVATE_FILES) or (isinstance(package, dict) and "renovate" in package)
 
@@ -315,7 +348,7 @@ def findings(repo, options):
     command = str(options.get("check_command", "scripts/check"))
     gate = gate_line(command)
     found, gate_found = [], False  # whether a workflow for the service's branches is there, good or not
-    folder = repo / ".github" / "workflows"
+    folder, known = repo / ".github" / "workflows", remote_main(repo)
     for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() else []:
         where = path.relative_to(repo).as_posix()
         try:
@@ -334,10 +367,10 @@ def findings(repo, options):
             continue
         if not isinstance(workflow, dict):
             continue
-        result = problems(workflow, gate, command)
+        result = problems(workflow, gate, command, known)
         if result is None:
             continue
-        gate_found = gate_found or bool(service_triggers(workflow.get("on", workflow.get(True))))
+        gate_found = gate_found or gates_main(service_triggers(workflow.get("on", workflow.get(True)), known))
         for message, hint, aspect in result:  # a defect: an error, which the audit counts by the rule's level
             found.append({"level": "error", "where": where, "rule": RULE, "aspect": aspect, "message": message,
                           "hint": hint})

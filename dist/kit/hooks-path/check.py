@@ -43,6 +43,14 @@ def read_file(path, limit=1 << 20):
     return data
 
 
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
+
+
 class CouldNotRun(Exception):
     """The check could not look at the repository; the message says why, the hint how to fix it."""
 

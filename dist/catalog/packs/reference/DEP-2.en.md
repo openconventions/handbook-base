@@ -9,7 +9,8 @@ rule = "DEP-2"
   and is merged by hand: images outside Docker Hub, tags without a version such as `latest`,
   commits, and an action whose tag now points elsewhere. An action pinned with its full version,
   such as `# v4.2.1`, gets dated updates; one with
-  `# v4` gets only such moved tags and majors.
+  `# v4` gets only such moved tags and majors. A tag on Docker Hub that is pushed again more often
+  than the waiting time lasts gets no update of its digest, because each push starts the time anew.
 - A repository that steers live systems switches automatic merging off for everything, with a
   package rule for `"*"` that sets `"automerge": false`. The kit's `renovate.json` has it for the
   kind `infra`; a repository of another kind that steers one adds it. Where only one update needs

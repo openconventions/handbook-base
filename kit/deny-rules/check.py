@@ -46,6 +46,14 @@ def read_file(path, limit=1 << 20):
     return data
 
 
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
+
+
 class CouldNotRun(Exception):
     """The check could not look at the repository; the message says why, the hint how to fix it."""
 
@@ -133,7 +141,7 @@ def covers(broad, narrow):
 def findings(repo, options):
     """Warnings: the deny rules help to follow SEC-1, but missing ones leak nothing by themselves."""
     try:
-        settings = json.loads(read_file(repo / ".claude/settings.json"))
+        settings = parse(json.loads, read_file(repo / ".claude/settings.json"))
     except OSError:
         return [{"level": "warning", "where": ".claude/settings.json", "message": "is missing",
                  "hint": "Run handbook.py apply, which copies the settings of the component claude-settings."}]

@@ -32,7 +32,8 @@ What a review of the whole repository found.
 - **Claude Code.** `apply` changes no `.claude/settings.json` that exists. The audit names the rules
   it lacks; add them by hand.
 - **Vendored releases.** `external-releases` warns about a Git source at a release tag without a
-  `manifest.json`. If the source makes no such releases, name `manifest.json` in its `excludePaths`.
+  `manifest.json`, and about a folder that `vendir.yml` names and that is missing. If the source makes
+  no such releases, name `manifest.json` in its `excludePaths`.
 
 ### Added
 
@@ -51,8 +52,8 @@ What a review of the whole repository found.
   part of the gate. Repositories that have a `scripts/check` keep theirs.
 - The settings for Claude Code deny the private keys in `~/.ssh/`, those of SOPS in
   `~/Library/Application Support/`, more key files, and decrypting with options before the command.
-  Rules such as `Read(**/*.pem)` reach only the folder where Claude Code starts. Public keys and the
-  SSH configuration stay readable.
+  Rules such as `Read(**/*.pem)` reach only the folder where Claude Code starts. The SSH
+  configuration and public keys such as `id_ed25519.pub` stay readable.
 - `renovate-pin` and `update-gate` find the configuration of Renovate in every place that Renovate
   reads, such as `.github/renovate.json`.
 - `update` names the source, and the commit before it runs the tool of the new release; the
@@ -67,7 +68,8 @@ What a review of the whole repository found.
   `external-releases`.
 - `kit.json` listed the default of an option that follows a parameter without following it.
 - The hook `commit-msg` refused `Reapply "…"`, which Git writes when a revert is reverted.
-- A vendored `manifest.json` that is not UTF-8 ended the whole audit.
+- A vendored `manifest.json` that is not UTF-8 ended the whole audit, and so did any file that is
+  nested too deeply.
 - `build --check` passed a lost executable bit and a file that is a link.
 - The specification said that an amendment can widen the scope of a rule.
 

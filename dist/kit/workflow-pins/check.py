@@ -5,9 +5,12 @@ reusable workflow from another repository is pinned by its full commit SHA and e
 its digest, also in the repository's own actions below `.github/actions/`, every job that runs steps sets
 `timeout-minutes` (a job that calls another workflow with `uses:` has no steps of its own), and every
 `actions/checkout` step sets `persist-credentials: false`.
-It reads the block style of YAML that workflows use, line by line. What it does not see: `uses` in flow
-style (`{uses: …}`), a workflow that sets permissions or concurrency only in some of its jobs, single write
-rights that a workflow gives every job, own actions in another folder, and the image of a `container:`.
+It reads the block style of YAML that workflows use, line by line, without the text of block scalars such as
+`run: |`. What it does not see: `uses` or `permissions` in flow style (`{uses: …}`) or behind an alias (`*x`),
+a trigger behind an alias, a workflow that sets permissions or concurrency only in some of its jobs, single
+write rights that a workflow gives every job, own actions in another folder, and the image of a `container:`.
+A quoted or plain text that goes on over several lines can look like a key to it. A linked folder of
+workflows or actions is a warning and is not read.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -46,6 +49,14 @@ def read_file(path, limit=1 << 20):
     if len(data) > limit:
         raise OSError(f"{path} is larger than {limit} bytes")
     return data
+
+
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
 
 
 class CouldNotRun(Exception):
@@ -87,13 +98,16 @@ def main(argv, tool, findings):
 
 
 ID = "workflow-pins"
-USES = re.compile(r"^[ \t]*(?:-[ \t]*)?uses[ \t]*:[ \t]+['\"]?([^'\"\s#]+)", re.M)
-PERMISSIONS = re.compile(r"^\s*permissions\s*:", re.M)
-WRITE_ALL = re.compile(r"^[ \t]*permissions[ \t]*:[ \t]*['\"]?write-all\b", re.M)
+# A key, plain or in quotes, with its value on the same line or alone on the next one, behind an anchor or not.
+VALUE = r"""(?:[ \t]*(?:\#[^\n]*)?\n[ \t]+|[ \t]+)(?:&\S+[ \t]+)?['"]?"""
+USES = re.compile(r"""^[ \t]*(?:-[ \t]+)*(?:uses|'uses'|"uses")[ \t]*:""" + VALUE + r"""([^'"\s#&]+)""", re.M)
+PERMISSIONS = re.compile(r"""^[ \t]*(['"]?)permissions\1[ \t]*:""", re.M)
+WRITE_ALL = re.compile(PERMISSIONS.pattern + VALUE + r"write-all\b", re.M)
+SCALAR = re.compile(r"""^([ \t]*(?:-[ \t]+)*)([^\s#][^#]*:[ \t]+)?(?:&\S+[ \t]+)?[|>][-+0-9]*[ \t]*(?:\#.*)?$""")
 PINNED = re.compile(r"@[0-9a-f]{40}$")
 IMAGE = re.compile(r"^docker://.+@sha256:[0-9a-f]{64}$")
 ON = re.compile(r"^(?:on|'on'|\"on\")[ \t]*:")
-FOREIGN = re.compile(r"(?<![\w-])pull_request_target(?![\w-])")
+FOREIGN = "pull_request_target"
 CONCURRENCY = re.compile(r"^\s*concurrency\s*:", re.M)
 KEY = re.compile(r"^(\s*)([A-Za-z0-9_.-]+)\s*:")
 ITEM = re.compile(r"^(\s*)-\s")
@@ -126,13 +140,29 @@ def jobs(lines):
     return [(number, name, block) for number, name, block in found]
 
 
-def checkout_steps(lines):
-    """(line number, lines of the step) of every step that uses actions/checkout."""
-    found = []
-    for i, line in enumerate(lines):
-        match = USES.match(line)
-        if not match or not match[1].startswith("actions/checkout@"):
+def without_scalars(text):
+    """The text of a workflow with the lines of its block scalars (`run: |`) left empty: they are no YAML."""
+    lines, column = [], None
+    for line in text.removeprefix("\ufeff").split("\n"):
+        if column is not None and (not line.strip() or indent(line) > column):
+            lines.append("")
             continue
+        scalar = SCALAR.match(line.rstrip("\r"))
+        column = None
+        if scalar:  # its text is indented deeper than the key, or than the dash of an item without one
+            column = len(scalar[1]) if scalar[2] else indent(line)
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def checkout_steps(text):
+    """(line number, lines of the step) of every step that uses actions/checkout."""
+    found, lines = [], text.split("\n")
+    for match in USES.finditer(text):
+        if not match[1].startswith("actions/checkout@"):
+            continue
+        i = text.count("\n", 0, match.start())
+        line = lines[i]
         top = i
         while top >= 0 and not (ITEM.match(lines[top]) and indent(lines[top]) <= indent(line)):
             top -= 1
@@ -145,16 +175,41 @@ def checkout_steps(lines):
     return found
 
 
+def flow_names(text):
+    """The items of a flow list, or the keys of a flow mapping, in the first level of text such as
+    `[push, pull_request]` or `{ push: { branches: [main] } }`; a plain word is the only name."""
+    names, depth, value = [], 0, False
+    for token in re.findall(r"""'[^']*'|"[^"]*"|[\[\]{},:]|[^\s\[\]{},:'"]+""", text):
+        if token in "[{":
+            depth += 1
+        elif token in "]}":
+            depth -= 1
+        elif token in ",:" and depth <= 1:
+            value = token == ":"
+        elif depth <= 1 and not value and token not in ",:":
+            names.append(token.strip("'\""))
+    return names
+
+
 def runs_on_target(lines):
     """The number of the line of the trigger pull_request_target in the block `on:`, or None."""
-    inside = False
-    for number, line in enumerate(lines, 1):
+    start = next((i for i, line in enumerate(lines) if ON.match(line)), None)
+    if start is None:
+        return None
+    head = re.sub(r"^\s*&\S+", "", ON.sub("", re.sub(r"(^|\s)#.*", "", lines[start])))  # without an anchor
+    block = [(start + 1, head)]
+    for number, line in enumerate(lines[start + 1:], start + 2):
         code = re.sub(r"(^|\s)#.*", "", line)
-        if ON.match(code):
-            inside = True
-        elif code.strip() and indent(code) == 0 and not code.startswith(("-", "]", "}")):
-            inside = False
-        if inside and FOREIGN.search(code):
+        if code.strip() and indent(code) == 0 and not code.startswith(("-", "]", "}")):
+            break
+        block.append((number, code))
+    inner = [(number, code) for number, code in block[1:] if code.strip()]
+    if head.strip() or inner and inner[0][1].strip()[0] in "[{":
+        # a word, or a list or mapping in flow style, which may go on over the next lines
+        return start + 1 if FOREIGN in flow_names("\n".join(code for _, code in block)) else None
+    for number, code in inner:
+        name = re.match(r"""(?:-[ \t]+)?(['"]?)([\w-]+)\1[ \t]*(?::|$)""", code.strip())
+        if indent(code) == indent(inner[0][1]) and name and name[2] == FOREIGN:
             return number
     return None
 
@@ -174,12 +229,12 @@ def unpinned(where, text):
     return found
 
 
-def unsafe_checkouts(where, lines):
+def unsafe_checkouts(where, text):
     return [{"level": "warning", "where": f"{where}:{number}", "message": "checks out with "
              "persist-credentials left on, so the token stays in .git/config for later steps",
              "hint": "Add `with: persist-credentials: false` to the checkout step, and give a "
                      "later step that needs the token its own."}
-            for number, step in checkout_steps(lines) if not NO_CREDENTIALS.search("\n".join(step))]
+            for number, step in checkout_steps(text) if not NO_CREDENTIALS.search("\n".join(step))]
 
 
 def findings(repo, options):
@@ -191,20 +246,32 @@ def findings(repo, options):
         """(path in the repository, text) of a workflow or action; a warning and no text when it has none."""
         where = path.relative_to(repo).as_posix()
         try:
-            return where, read_file(path).decode("utf-8", "replace")
+            return where, without_scalars(read_file(path).decode("utf-8", "replace"))
         except OSError:
             found.append({"level": "warning", "where": where, "message": "cannot be read as a file of at most 1 MiB",
                           "hint": f"Make {where} an ordinary file."})
             return where, None
 
+    def linked(folder):
+        """Whether a folder is, or lies behind, a symbolic link, with a warning: it may lead anywhere."""
+        link = next((path for path in (repo / ".github", folder) if path.is_symlink()), None)
+        if link and folder.is_dir():
+            found.append({"level": "warning", "where": folder.relative_to(repo).as_posix(), "message": "is, or lies "
+                          "behind, a symbolic link, so its files were not checked", "hint": "Make it a real folder."})
+        return link is not None
+
     actions = repo / ".github/actions"
-    for path in sorted([*actions.rglob("action.yml"), *actions.rglob("action.yaml")]) if actions.is_dir() else []:
+    for path in sorted(actions.rglob("*")) if actions.is_dir() and not linked(actions) else []:  # follows no link
+        if path.is_symlink() and path.is_dir():
+            linked(path)
+        if path.name not in ("action.yml", "action.yaml"):
+            continue
         where, text = read(path)
         if text is None:
             continue
-        found += unpinned(where, text) + unsafe_checkouts(where, text.split("\n"))
+        found += unpinned(where, text) + unsafe_checkouts(where, text)
     folder = repo / ".github/workflows"
-    for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() else []:
+    for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() and not linked(folder) else []:
         where, text = read(path)
         if text is None:
             continue
@@ -234,7 +301,7 @@ def findings(repo, options):
             if "steps" in keys and "timeout-minutes" not in keys:
                 found.append({"level": "warning", "where": f"{where}:{number}", "message": f"job {name} sets no "
                               "timeout-minutes", "hint": f"Add `timeout-minutes:` to the job {name}, such as 20."})
-        found += unsafe_checkouts(where, lines)
+        found += unsafe_checkouts(where, text)
     return found
 
 

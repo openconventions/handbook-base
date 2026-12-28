@@ -34,6 +34,8 @@ Tools come from the Nix dev shell (`nix develop` or direnv).
   `external/common/` with that folder; release common and pin the new tag before committing.
 - `skills/adopt-open-conventions/` – the adoption skill for agents, shipped in `dist/`; keep it in
   step with the tools and the specification of every base.
+- `scripts/release` – makes the release of the version in `VERSION` after the gate; `--dry-run`
+  tries it, and only `--publish` pushes the tag and publishes.
 
 ## Shared parts
 

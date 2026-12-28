@@ -96,6 +96,31 @@ class SecretFilesTest(Case):
         self.assertEqual(self.found("no-secret-files"), [("error", "a.pem")])
         path.unlink()
 
+    def test_content_that_the_clone_lacks_does_not_pass(self):
+        self.write("a.pem", private_key())
+        self.write("b.txt", "text\n")
+        self.git("add", "-A")
+        sha = subprocess.run(["git", "-C", self.repo, "hash-object", "b.txt"], capture_output=True, text=True).stdout.strip()
+        (self.repo / ".git/objects" / sha[:2] / sha[2:]).unlink()
+        [lost, key] = self.check("no-secret-files")
+        self.assertEqual((lost["level"], key["where"]), ("error", "a.pem"))
+        self.assertIn("1 tracked file(s) could not be checked, because this clone lacks their content, such as b.txt",
+                      lost["message"])
+
+    def test_upper_case_and_long_files(self):
+        for name in (".ENV", "A.PFX", "B.P12", "C.PEM"):
+            self.write(name, private_key())
+        self.write(".ENV.EXAMPLE", "TOKEN=\n")
+        self.assertEqual(self.found("no-secret-files"), [("error", name) for name in (".ENV", "A.PFX", "B.P12", "C.PEM")])
+        for name in ("Tests/a", "pkg/testing/b", "spec/c", "SPECS/d"):
+            self.write(name, private_key())
+        self.assertEqual([level for level, _ in self.found("no-secret-files")].count("note"), 4)
+        for number in range(8):  # one took minutes when the pattern was tried from every line
+            self.write(f"long/{number}", "-----BEGIN PRIVATE KEY-----" + "\n" * 65000)
+        done = subprocess.run([sys.executable, "-I", "-B", ROOT / "kit/no-secret-files/check.py", self.repo],
+                              capture_output=True, timeout=20)
+        self.assertEqual(done.returncode, 1)
+
     def test_no_false_alarm(self):
         self.write("docs/keys.md", "# Keys\n\nA key starts like this:\n\n" + private_key())
         self.write("docs/header.txt", private_key(body="..."))
@@ -145,6 +170,9 @@ class DenyRulesTest(unittest.TestCase):
         for command in ("sops -d x.yaml", "sops --input-type json -d x", "sops --config c.yaml decrypt x.yaml",
                         "sops --verbose exec-env x.yaml env", "sudo sops --verbose --decrypt x", "age -i key.txt -d x.age"):
             self.assertTrue(denied(f"Bash({command})"), command)
+        for command in ('psql -c "select age - 1 from x" -d example', 'curl -H "Cache-Control: max age -1" -d x example.com',
+                        "echo sops - then -d x"):
+            self.assertFalse(denied(f"Bash({command})"), command)
         for command in ("sops encrypt x.yaml", "sops --config c.yaml updatekeys x.yaml", "age -r age1x -o x.age x",
                         "git commit -m 'docs: use sops to decrypt files'"):
             self.assertFalse(denied(f"Bash({command})"), command)
@@ -197,10 +225,78 @@ class WorkflowTest(Case):
         self.assertEqual(self.gate("on: { pull_request: { types: [labeled] } }\n"), missing)
         self.assertEqual(self.gate('on: { pull_request: { branches: ["release/**"] } }\n'), missing)
         self.assertEqual(self.gate("on: { pull_request: { branches-ignore: [main] } }\n"), missing)
+        for other in ("release/1.2", "v*", "1.x", "v[0-9]+.*", "hotfix/**"):
+            self.assertEqual(self.gate(f'on: {{ pull_request: {{ branches: ["{other}"] }} }}\n'), missing, other)
         self.assertEqual(self.gate("on: { pull_request: { types: [opened] } }\n"), [("error", "gate")])
         for trigger in ("types: [opened, synchronize, reopened]", "branches: [main]", 'branches: ["**"]',
                         "branches: [develop]", 'branches-ignore: ["release/**"]'):
             self.assertEqual(self.gate(f"on: {{ pull_request: {{ {trigger} }} }}\n"), [], trigger)
+
+    def test_a_main_branch_with_another_name_is_checked(self):
+        good = self.GOOD
+        self.GOOD = good.replace("contents: read", "contents: write").replace("scripts/check", "echo ${{ secrets.TOKEN }}")
+        defects = [("error", "safety"), ("error", "safety"), ("error", "gate")]
+        for trigger in ("branches: [production]", 'branches: ["prod*"]', 'branches: ["release/**", stable]',
+                        "branches-ignore: [main]", "branches-ignore: [main, master]"):
+            found = self.gate(f"on: {{ pull_request: {{ {trigger} }} }}\n")
+            self.assertEqual([item for item in found if item[0] == "error"], defects, trigger)
+        release = 'on: { pull_request: { branches: ["release/**"] } }\n'
+        self.assertEqual(self.gate(release), [("warning", "gate")])
+        self.write(".git/refs/remotes/origin/HEAD", "ref: refs/remotes/origin/release/current\n")
+        self.assertEqual(self.gate(release), defects)
+        self.GOOD = good
+        self.assertEqual(self.gate("on: { pull_request: { branches: [production] } }\n"), [])
+
+    def test_text_is_no_trigger_and_no_key(self):
+        text = ("on:\n  push:\n  workflow_dispatch:\n    inputs:\n      why:\n        description: >\n"
+                "          pull_request_target: no\n        default: pull_request_target\n")
+        block = "- run: |\n          permissions: write-all\n          uses: example-co/setup@v4\n\n          x"
+        good = self.GOOD.replace("on:\n  pull_request:\n", text).replace("- run: scripts/check", block)
+        self.assertEqual(self.pins(good), [])
+        self.assertEqual(self.pins(good.replace(text, 'on: { push: { branches: [pull_request_target] }, '
+                                                      'workflow_dispatch: { inputs: { a: { default: "pull_request_target" } } } }\n')), [])
+        self.assertEqual(self.pins(good + "      - uses: example-co/setup@v5\n"),
+                         [("error", "uses example-co/setup@v5")])  # after the text of the block
+
+    def test_other_ways_to_write_a_key(self):
+        for trigger in ("on: [\n  push,\n  pull_request_target\n]\n", "on: &t\n  pull_request_target:\n",
+                        "on: &t pull_request_target\n", "on:\n  'pull_request_target':\n"):
+            self.assertEqual(self.pins(self.GOOD.replace("on:\n  pull_request:\n", trigger)),
+                             [("error", "runs on pull_request_target")], trigger)
+        self.write(".github/workflows/check.yml", "\ufeff" + self.GOOD.replace("pull_request:", "pull_request_target:"))
+        self.assertEqual(self.found("workflow-pins"), [("error", ".github/workflows/check.yml:2")])
+        for rights in ("permissions:\n  write-all", "permissions: &p write-all", '"permissions": "write-all"'):
+            self.assertEqual(self.pins(self.GOOD.replace("permissions:\n  contents: read", rights)),
+                             [("error", "gives its token every right (write-all)")], rights)
+        for step in ('- "uses": example-co/setup@v4', "- uses:\n          example-co/setup@v4", "- uses: &s example-co/setup@v4"):
+            self.assertEqual(self.pins(self.GOOD.replace("- run: scripts/check", step)),
+                             [("error", "uses example-co/setup@v4")], step)
+        self.assertEqual(self.pins(self.GOOD.replace("- run: scripts/check", "- uses:\n          actions/checkout@" + "a" * 40)),
+                         [("warning", "checks out with persist-credentials left on")])
+
+    @unittest.skipUnless(os.name == "posix", "symbolic links")
+    def test_a_linked_folder_of_actions_is_not_read(self):
+        outside = Path(self.tmp.name) / "outside/setup"
+        outside.mkdir(parents=True)
+        (outside / "action.yml").write_text("runs:\n  steps:\n    - uses: example-co/setup@v4\n")
+        self.pins(self.GOOD)
+        actions = self.repo / ".github/actions"
+        actions.symlink_to(outside.parent)
+        self.assertEqual(self.found("workflow-pins"), [("warning", ".github/actions")])
+        actions.unlink()
+        actions.mkdir()
+        (actions / "setup").symlink_to(outside)
+        self.assertEqual(self.found("workflow-pins"), [("warning", ".github/actions/setup")])
+
+    def test_data_nested_too_deeply(self):
+        deep = "[" * 100000
+        self.write("external/handbook/manifest.json", '{"name": "example-co/handbook", "version": "1.0.0"}')
+        self.write("renovate.json", deep)
+        self.write("repository.toml", f"x = {deep}")
+        self.write("package.json", deep)
+        self.write(".claude/settings.json", deep)
+        for component in ("renovate-pin", "deny-rules", "update-gate"):
+            self.assertEqual([level for level, _ in self.found(component)], ["warning"], component)
 
     def test_every_place_of_the_renovate_configuration(self):
         for name in (".github/renovate.json", "renovate.json5", ".renovaterc"):
@@ -248,11 +344,15 @@ class LostManifestTest(Case):
         self.assertEqual(self.found("external-releases"), [])  # any folder
         self.assertEqual(self.lost(), [("warning", "external/brand/")])
         self.assertEqual(self.lost("main"), [])  # no release tag
-        self.assertEqual(self.lost(more=self.PART.format("dist/**/*", "dist")), [("error", "external/brand/")])
+        self.assertEqual(self.lost(more=self.PART.format("dist/**/*", "dist")), [("warning", "external/brand/")])
         self.assertEqual(self.lost(more=self.PART.format("dist/logo/**", "dist")), [("note", "external/brand/")])
         self.assertEqual(self.lost(more=self.PART.format("src/**/*", "src")), [("note", "external/brand/")])
         # A source that makes no such releases, said in vendir.yml.
         self.assertEqual(self.lost(more="        excludePaths:\n          - manifest.json\n"), [("note", "external/brand/")])
+
+    def test_a_folder_of_vendir_yml_that_is_missing(self):
+        self.assertEqual(self.lost("main"), [("warning", "external/brand/")])
+        self.assertIn("is named in vendir.yml, but missing", self.check("external-releases")[0]["message"])
 
     def test_sha256sums_tell_that_a_manifest_was_there(self):
         dist = self.release("external/brand", {"logo/a.svg": "<svg/>\n"})
@@ -407,6 +507,20 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(any("no readable manifest.json" in f["message"] for f in json.loads(out)["findings"]))
 
+    def test_files_nested_too_deeply_do_not_stop_the_audit(self):
+        code, _, err = run("build", self.org.profile, "--out", self.repo / "external/handbook")
+        self.assertEqual(code, 0, err)
+        for depth in (150, 3000, 100000):  # parsed, but too deep for a later step; and too deep to parse
+            deep = "[" * depth + "]" * depth
+            (self.repo / "external/handbook/manifest.json").write_text(f'{{"files": {{}}, "x": {deep}}}')
+            (self.repo / "REUSE.toml").write_text(f"x = {deep}\n")
+            (self.repo / "vendir.yml").write_text(f"directories: {deep}\n")
+            for declaration in ('name = "website"\nkind = ["code"]\nvisibility = "public"\n', f"x = {deep}\n"):
+                (self.repo / "repository.toml").write_text(declaration)
+                code, out, _ = run("audit", self.org.profile, self.repo, "--today", "2026-02-15", "--json")
+                self.assertEqual(code, 1, (depth, declaration[:20], out[-900:]))
+                self.assertTrue(json.loads(out)["findings"])
+
     @unittest.skipUnless(hasattr(os, "mkfifo"), "needs named pipes")
     def test_the_audit_reads_no_pipe(self):
         pipe = self.org.root / "pipe"
@@ -414,11 +528,19 @@ class ToolTest(unittest.TestCase):
         code, _, err = run("build", self.org.profile, "--out", self.repo / "external/handbook")
         self.assertEqual(code, 0, err)
         (self.repo / "LICENSES").mkdir(exist_ok=True)
+        manifest = self.repo / "external/handbook/manifest.json"
+        manifest.unlink()
+        manifest.symlink_to(pipe)
+        (self.repo / "vendir.yml").write_text(
+            "directories:\n  - path: external\n    contents:\n      - path: handbook\n        git:\n"
+            "          url: https://git.example.com/example-co/handbook.git\n          ref: v1.0.0\n")
+        command = [sys.executable, "-B", ROOT / "tools/handbook.py", "audit", self.org.profile, self.repo, "--today",
+                   "2026-02-15", "--json"]
+        done = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        self.assertIn("findings", json.loads(done.stdout))
         for name in ("vendir.yml", "REUSE.toml", "LICENSES/X.txt"):
             (self.repo / name).unlink(missing_ok=True)
             (self.repo / name).symlink_to(pipe)
-        command = [sys.executable, "-B", ROOT / "tools/handbook.py", "audit", self.org.profile, self.repo, "--today",
-                   "2026-02-15", "--json"]
         done = subprocess.run(command, capture_output=True, text=True, timeout=60)
         self.assertIn("findings", json.loads(done.stdout))
         (self.repo / "repository.toml").unlink()

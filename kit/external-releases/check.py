@@ -7,10 +7,10 @@ vendir.yml fills with includePaths or excludePaths as the subset they select (re
 every other one in full. A problem is an error, which the audit counts as a warning while CODE-8 is a
 SHOULD rule. A folder that is a symbolic link, or lies behind one, is an error and is not read.
 
-A folder without a manifest.json cannot be verified. It is an error where it had one: its SHA256SUMS lists
-it, or vendir.yml takes it from the dist/ of a release tag. It is a warning where vendir.yml takes a whole
-Git source at a release tag, and a note where it takes a part that has no manifest. Whoever vendors a source
-that makes no such releases says so by leaving the manifest out in excludePaths.
+A folder without a manifest.json cannot be verified. It is an error where its SHA256SUMS lists one, so it was
+there. It is a warning where vendir.yml takes a whole Git source, or the dist/ of one, at a release tag, and
+a note where it takes a part that has no manifest. Whoever vendors a source that makes no such releases says
+so by leaving the manifest out in excludePaths. A folder of vendir.yml that is not there at all is a warning.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -50,6 +50,14 @@ def read_file(path, limit=1 << 20):
     if len(data) > limit:
         raise OSError(f"{path} is larger than {limit} bytes")
     return data
+
+
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
 
 
 class CouldNotRun(Exception):
@@ -146,7 +154,7 @@ def without_manifest(path, content):
                 and not any(oc_release.glob_match(p, source) for p in content["exclude"]))
     released = content["source"] == "git" and re.fullmatch(r"v\d+\.\d+\.\d+(-.+)?", str(content["ref"])) is not None
     if released and selected and root.rsplit("/", 1)[-1] == "dist":
-        return "error"
+        return "warning"
     if content["include"] or content["exclude"]:
         return "note"
     return "warning" if released else None
@@ -189,6 +197,13 @@ def findings(repo, options):
         found.append({"level": "note", "where": "vendir.yml", "rule": RULE,
                       "message": "uses YAML beyond the plain block form this check reads, so every release is "
                                  "verified in full"})
+    for folder in sorted({posixpath.normpath(content["folder"]) for content in vendir_contents(repo) or []}):
+        if folder != "." and not folder.startswith(("../", "/")) and folder != ".." and not (
+                folder == posixpath.normpath(str(options.get("handbook_dir", "external/handbook/")))
+                or behind_link(repo, folder) or (repo / folder).exists()):
+            found.append({"level": "warning", "where": f"{folder}/", "rule": RULE,
+                          "message": "is named in vendir.yml, but missing",
+                          "hint": "Run vendir sync --lazy=false and commit the folder, or remove its entry."})
     releases, unverifiable = release_folders(repo, options.get("handbook_dir", "external/handbook/"))
     for folder, level in unverifiable.items():
         found.append({"level": level, "where": f"{folder}/", "rule": RULE,

@@ -11,7 +11,7 @@ from pathlib import Path
 import oc_release
 
 from .base import PLACEHOLDERS, REPOSITORY_FILE, STANDARD, Findings
-from .files import applies, chosen_targets, read_file
+from .files import applies, chosen_targets, parse, read_file
 from .labels import advice, say
 from .model import InRepository
 from .profile import ReleaseHandbook
@@ -180,7 +180,7 @@ def audit_licences(f, repo, name, base):
             if path.stem not in used:
                 say(f, "warning", f"{name}/LICENSES/{path.name}", "licence_unused", file=f"{name}/LICENSES/{path.name}")
     try:
-        reuse = tomllib.loads(read_file(repo / "REUSE.toml").decode("utf-8"))
+        reuse = parse(tomllib.loads, read_file(repo / "REUSE.toml").decode("utf-8"))
     except (OSError, ValueError):
         return
     probe = f"{posixpath.normpath(base)}/{oc_release.MANIFEST}"
@@ -307,18 +307,18 @@ def audit_repository(hb, repo, name, declaration, exceptions, explanations, chec
         return result
     if private_handbook(hb) and declaration and declaration["visibility"] == "public":
         say(f, "warning", f"{name}/{base}", "private_handbook", folder=f"{name}/{base}", repository=name)
-    problems = oc_release.verify(repo / base)
+    try:
+        data = parse(json.loads, read_file(manifest))
+        problems = oc_release.verify(repo / base)
+    except (OSError, ValueError) as error:  # verify would name the same, or stop at data nested too deeply
+        data, problems = None, [f"no readable {oc_release.MANIFEST}: {error}"]
     for problem in problems:
         say(f, "error", f"{name}/{base}", "release_problem", problem=problem, folder=f"{name}/{base}")
     audit_kit(hb, repo, name, declaration, base, result)
     audit_licences(f, repo, name, base)
     for folder in local_vendir_sources(repo):
         say(f, "note", f"{name}/vendir.yml", "local_source", base=folder.rstrip("/") + "/", repository=name)
-    try:
-        data = json.loads(read_file(manifest))
-    except (OSError, ValueError):  # no JSON or no UTF-8, which verify reported
-        return result
-    if not hb.validate("manifest.schema.json", data, f"{name}/{base}{oc_release.MANIFEST}"):
+    if data is None or not hb.validate("manifest.schema.json", data, f"{name}/{base}{oc_release.MANIFEST}"):
         return result
     result["handbook"] = {"name": data.get("name"), "version": data.get("version"), "verified": not problems}
     if data.get("name") != hb.release["name"]:
@@ -340,6 +340,10 @@ def audit_vendir_refs(hb, repo, name, base):
     changed only the tag, without vendir sync, leaves an older release that matches its own manifest."""
     for release in vendored_releases(repo, base) if vendir_contents(repo) else []:
         folder = release.relative_to(repo).as_posix()
+        try:
+            parse(json.loads, read_file(release / oc_release.MANIFEST))
+        except (OSError, ValueError):
+            continue  # missing, no manifest, or a link to a pipe or a device
         problem = None if release.is_symlink() else oc_release.vendir_ref_problem(repo / "vendir.yml", release)
         if problem:
             say(hb.findings, "error", f"{name}/{folder}/", "release_stale", problem=problem, folder=f"{name}/{folder}")

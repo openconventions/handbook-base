@@ -7,6 +7,7 @@ checks and CI read only the encrypted form, only the target holds the key, and a
 
 The kit's `.claude/settings.json` denies Claude Code's own tools `.env` files and keys, except
 templates such as `.env.example`, the private keys in `~/.ssh/` and those of SOPS, and decrypting
-with `sops` or `age`; public keys and the SSH configuration stay readable. It covers neither a shell
-nor other programs or agents. The kit's `.gitignore` keeps `.env` files out of Git. A repository that
-keeps a settings file of its own adds the kit's rules to it by hand.
+with `sops` or `age`; the SSH configuration and public keys stay readable, except in `~/.ssh/` one
+with a suffix in its name, such as `id_ed25519_work.pub`. It covers neither a shell nor other
+programs or agents. The kit's `.gitignore` keeps `.env` files out of Git. A repository that keeps a
+settings file of its own adds the kit's rules to it by hand.

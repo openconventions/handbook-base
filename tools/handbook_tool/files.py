@@ -30,16 +30,35 @@ def read_file(path, limit=1 << 24):
     return data
 
 
+DEEPEST = 100  # levels of nesting; no file of a repository that the tool reads needs a tenth of it
+
+
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested so deeply that it, or
+    a later step that walks it, would end the audit with a RecursionError."""
+    try:
+        found = loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
+    level = [found]
+    for _ in range(DEEPEST):
+        level = [child for item in level if isinstance(item, (dict, list))
+                 for child in (item.values() if isinstance(item, dict) else item)]
+        if not level:
+            return found
+    raise ValueError("is nested too deeply")
+
+
 def read_toml(path, findings, where):
     try:
-        return plain(tomllib.loads(read_file(path).decode("utf-8")))
+        return plain(parse(tomllib.loads, read_file(path).decode("utf-8")))
     except OSError as error:
         hint = (f"Create {where}; for a new handbook, handbook.py init writes a skeleton."
                 if where == "handbook.toml" else f"Make {where} a readable file.")
         findings.error(where, f"cannot be read: {error.strerror}", hint)
     except UnicodeDecodeError:
         findings.error(where, "is not UTF-8 text", f"Save {where} as UTF-8.")
-    except tomllib.TOMLDecodeError as error:
+    except ValueError as error:
         findings.error(where, f"does not parse: {error}", f"Fix the TOML syntax of {where} where the "
                        "message points.")
     return None

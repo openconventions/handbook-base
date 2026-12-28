@@ -17,7 +17,7 @@ from pathlib import Path
 import oc_release
 
 from .base import CHECK_ENVIRONMENT, REPOSITORY_FILE
-from .files import inside, read_file, read_toml, reserved_target, safe_path, validate
+from .files import inside, parse, read_file, read_toml, reserved_target, safe_path, validate
 from .labels import say
 from .text import plain
 
@@ -314,7 +314,7 @@ def vendir_git_sources(repo):
         if any(part.is_symlink() for part in [repo / folder, *(repo / folder).parents] if inside(part, repo)):
             continue
         try:
-            name = json.loads(read_file(manifest))["name"]
+            name = parse(json.loads, read_file(manifest))["name"]
         except (OSError, ValueError, KeyError, TypeError):
             continue
         if isinstance(name, str):
@@ -364,8 +364,8 @@ def raw_declaration(repo):
     parameters and its explanations, as far as they have the right form, or None. A looser parameter
     thus counts even beside an unknown key."""
     try:
-        data = tomllib.loads(read_file(repo / REPOSITORY_FILE).decode("utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        data = parse(tomllib.loads, read_file(repo / REPOSITORY_FILE).decode("utf-8"))
+    except (OSError, ValueError):
         return None
     raw = {}
     if isinstance(data.get("name"), str) and REPOSITORY_NAME.match(data["name"]):

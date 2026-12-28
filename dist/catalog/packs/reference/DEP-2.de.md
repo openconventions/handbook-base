@@ -10,7 +10,8 @@ rule = "DEP-2"
   date“, und wird von Hand gemergt: Images außerhalb von Docker Hub, Tags ohne Version wie
   `latest`, Commits und eine Action, deren Tag jetzt woanders hinzeigt. Eine Action, die mit ihrer
   vollen Version gepinnt ist, etwa `# v4.2.1`, bekommt datierte Updates, eine mit `# v4` nur solche
-  verschobenen Tags und Majors.
+  verschobenen Tags und Majors. Ein Tag auf Docker Hub, der öfter neu gepusht wird, als die
+  Wartezeit dauert, bekommt kein Update seines Digests, weil jeder Push die Zeit neu beginnen lässt.
 - Ein Repository, das Live-Systeme steuert, schaltet das automatische Mergen für alles ab, mit einer
   Paketregel für `"*"`, die `"automerge": false` setzt. Die `renovate.json` des Kits enthält sie für
   die Art `infra`; ein Repository anderer Art, das eines steuert, ergänzt sie. Braucht nur ein

@@ -52,6 +52,14 @@ def read_file(path, limit=1 << 20):
     return data
 
 
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
+
+
 class CouldNotRun(Exception):
     """The check could not look at the repository; the message says why, the hint how to fix it."""
 
@@ -92,7 +100,7 @@ def main(argv, tool, findings):
 
 ID = "no-secret-files"
 # Files that hold a secret by their name. A test compares these names and KEY_NAME with the deny rules of the
-# component claude-settings.
+# component claude-settings. Upper and lower case count as the same.
 PATTERNS = (".env", ".env.*", "*.p12", "*.pfx", "*.jks", "*.keystore", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519")
 # Templates with placeholders (rule SEC-1); the same list as the exemptions of claude-settings and gitignore.
 ALLOWED = (".env.example", ".env.*.example", ".env.sample", ".env.template")
@@ -100,12 +108,12 @@ ALLOWED = (".env.example", ".env.*.example", ".env.sample", ".env.template")
 KEY_NAME = re.compile(r"id_[^.]+|ssh_host_[^.]+_key|.+\.(pem|key|p8|ppk|agekey)")
 KEY_MARKS = (b"PRIVATE KEY-----", b"PRIVATE KEY BLOCK-----", b"PuTTY-User-Key-File-", b"AGE-SECRET-KEY-")
 # Files of any name that are nothing but a private key.
-ARMOURED = re.compile(rb"(?:\xef\xbb\xbf)?\s*-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----\s*\n(.*?)-----END ", re.S)
+ARMOURED = re.compile(rb"(?:\xef\xbb\xbf)?\s*-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[ \t\r]*\n(.*?)-----END ", re.S)
 ENCODED = re.compile(rb"^[A-Za-z0-9+/=]{16,}\r?$", re.M)
 PUTTY = re.compile(rb"PuTTY-User-Key-File-\d.*^Private-Lines:", re.S | re.M)
 AGE = re.compile(rb"(?:(?:#[^\n]*|[ \t\r]*)\n)*AGE-SECRET-KEY-(?:PQ-)?1[0-9A-Z]{50,}\s*(?:#|AGE-|\Z)")
-TEST_FOLDERS = {"test", "tests", "testdata", "__tests__", "fixtures", "__fixtures__"}
-KEY_LIMIT, ANY_LIMIT = 1 << 20, 1 << 16
+TEST_FOLDERS = {"test", "tests", "testing", "testdata", "__tests__", "spec", "specs", "fixtures", "__fixtures__"}
+KEY_LIMIT, ANY_LIMIT, BATCH = 1 << 20, 1 << 16, 1 << 25  # bytes
 
 
 def git(repo, *args, data=b""):
@@ -157,15 +165,19 @@ def candidates(repo):
     return dict(sorted(found.items()))
 
 
+def named_as_key(name):
+    return KEY_NAME.fullmatch(name.rsplit("/", 1)[-1].lower()) is not None
+
+
 def limit(name):
     """How many bytes a file may have to be read: one with the name of a key more than any other."""
-    return KEY_LIMIT if KEY_NAME.fullmatch(name.rsplit("/", 1)[-1]) else ANY_LIMIT
+    return KEY_LIMIT if named_as_key(name) else ANY_LIMIT
 
 
 def holds_private_key(name, data):
     """Whether a file of this name holds a private key: with the name of a key anywhere, else as its only
     content."""
-    if KEY_NAME.fullmatch(name.rsplit("/", 1)[-1]):
+    if named_as_key(name):
         return any(mark in data for mark in KEY_MARKS)
     armoured = ARMOURED.match(data)
     # A placeholder such as "..." or "xxxx" is no key: 64 characters are the shortest real one.
@@ -174,7 +186,8 @@ def holds_private_key(name, data):
 
 
 def in_index(repo, files):
-    """The names among files whose content in the index is a private key."""
+    """(the names among files whose content in the index is a private key, those whose content this clone
+    lacks, as a partial clone may)."""
     names = {}
     for name, sha in files.items():
         if sha:
@@ -190,16 +203,22 @@ def in_index(repo, files):
     sizes = [line.split() for line in objects("--batch-check=%(objectname) %(objectsize)", names).decode().splitlines()]
     wanted = [(sha, int(size)) for sha, size in (line for line in sizes if len(line) == 2) if size.isdigit()
               and sha in names and int(size) <= max(map(limit, names[sha]))]
-    found = set()
-    for start in range(0, len(wanted), 1000):  # at a time, so a large repository does not fill the memory
-        part = wanted[start:start + 1000]
+    missing = sorted(name for line in sizes if line[1:] == ["missing"] for name in names.get(line[0], []))
+    found, parts, room = set(), [], 0
+    for sha, size in wanted:  # in parts, so a large repository does not fill the memory
+        if not parts or size > room or len(parts[-1]) == 1000:
+            parts.append([])
+            room = BATCH
+        parts[-1].append((sha, size))
+        room -= size
+    for part in parts:
         data, at = objects("--batch", [sha for sha, _ in part]), 0
         for sha, size in part:  # "<object> blob <size>\n<content>\n" each
             at = data.find(b"\n", at) + 1
             found.update(name for name in names[sha] if size <= limit(name)
                          and holds_private_key(name, data[at:at + size]))
             at += size + 1
-    return found
+    return found, missing
 
 
 def in_working_tree(repo, name):
@@ -222,16 +241,20 @@ def findings(repo, options):
     files = candidates(repo)
     if files is None:
         return [{"level": "note", "where": ".", "message": "is no Git working tree; nothing to check"}]
-    found, committed = [], in_index(repo, files)
+    found, (committed, missing) = [], in_index(repo, files)
+    if missing:  # as for a check that could not run: a MUST rule does not pass unseen
+        found.append({"level": "error", "where": ".", "message": f"{len(missing)} tracked file(s) could not be checked, "
+                      f"because this clone lacks their content, such as {missing[0]}",
+                      "hint": "Fetch it (git fetch --refetch --no-filter), or audit a full clone."})
     for name, sha in files.items():
-        *folders, base = name.split("/")
+        *folders, base = name.lower().split("/")
         if any(fnmatch.fnmatchcase(base, p) for p in ALLOWED):
             continue
         by_name = any(fnmatch.fnmatchcase(base, p) for p in PATTERNS)
         if not by_name and name not in committed and not (
                 in_working_tree(repo, name) and not (sha and filtered(repo, name))):
             continue
-        if not by_name and not KEY_NAME.fullmatch(base) and TEST_FOLDERS & set(folders):
+        if not by_name and not named_as_key(name) and TEST_FOLDERS & set(folders):
             found.append({"level": "note", "where": name, "message": "is a private key below a test folder",
                           "hint": "Let the test make its key, or revoke this one if anything but the test uses it."})
             continue

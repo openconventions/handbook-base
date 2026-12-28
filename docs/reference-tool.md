@@ -314,13 +314,13 @@ Of the catalogue's checks, `no-secret-files` runs Git with `core.fsmonitor` turn
 repository's configuration starts no program. It reads tracked files from the index, so also a key
 that was deleted only on disk, and all files from the working tree, but for a tracked file that a
 filter such as git-crypt changes on its way into the index. It reads files up to 64 KiB, and those
-with the name of a key up to 1 MiB. `hooks-path` only asks Git for `core.hooksPath`,
-`deny-rules` compares patterns and says a rule is missing when in doubt, `workflow-pins` reads
-workflow files and the actions below `.github/actions/` line by line (what it does not see is in the
-head of its `check.py`), `update-gate` takes `main`, `master`, `trunk` and `develop` for the main
-branch when a trigger filters by it, `renovate-pin` reads the first configuration in Renovate's
-order, only as plain JSON, and `external-releases` verifies with `oc_release.py` of the release it
-ships in, reads no folder that is or lies behind a symbolic link, and verifies a release in full
-when `vendir.yml` uses YAML beyond the plain block form.
+with the name of a key up to 1 MiB. `hooks-path` only asks Git for `core.hooksPath`, `deny-rules`
+compares patterns and says a rule is missing when in doubt, `workflow-pins` reads workflow files and
+the actions below `.github/actions/` line by line (what it does not see is in the head of its
+`check.py`), `update-gate` does not know the main branch for sure, so it checks every workflow whose
+filter names anything but clearly another branch, such as `release/**` or `v*`, `renovate-pin` reads
+the first configuration in Renovate's order, only as plain JSON, and `external-releases` verifies
+with `oc_release.py` of the release it ships in, reads no folder that is or lies behind a symbolic
+link, and verifies a release in full when `vendir.yml` uses YAML beyond the plain block form.
 
 [common-tooling]: ../external/common/spec/tooling.md

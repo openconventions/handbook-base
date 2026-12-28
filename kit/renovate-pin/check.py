@@ -47,6 +47,14 @@ def read_file(path, limit=1 << 20):
     return data
 
 
+def parse(loads, data):
+    """loads(data), json.loads or tomllib.loads, with a ValueError also for data nested too deeply."""
+    try:
+        return loads(data)
+    except RecursionError:
+        raise ValueError("is nested too deeply") from None
+
+
 class CouldNotRun(Exception):
     """The check could not look at the repository; the message says why, the hint how to fix it."""
 
@@ -95,7 +103,7 @@ LIVE = "infra"  # the kind of repositories that steer live systems
 
 def declaration(repo):
     try:
-        return tomllib.loads(read_file(repo / "repository.toml").decode("utf-8"))
+        return parse(tomllib.loads, read_file(repo / "repository.toml").decode("utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -106,8 +114,8 @@ def configuration(repo):
     name = next((name for name in FILES if (repo / name).is_file()), None)
     try:
         if name:
-            return name, json.loads(read_file(repo / name))
-        package = json.loads(read_file(repo / "package.json"))
+            return name, parse(json.loads, read_file(repo / name))
+        package = parse(json.loads, read_file(repo / "package.json"))
         if isinstance(package, dict) and "renovate" in package:
             return "package.json", package["renovate"]
     except (OSError, ValueError):
@@ -142,7 +150,7 @@ def findings(repo, options):
     base, place = str(options.get("handbook_dir", "external/handbook/")), str(options.get("release_dir", "dist/"))
     handbook, declared = repo / base, declaration(repo)
     try:
-        manifest = json.loads(read_file(handbook / "manifest.json", 1 << 24))
+        manifest = parse(json.loads, read_file(handbook / "manifest.json", 1 << 24))
         name, version = str(manifest["name"]), str(manifest["version"])
     except (OSError, ValueError, KeyError, TypeError):
         warn(base, "holds no handbook release with a manifest", "Vendor the handbook release.")
@@ -182,7 +190,7 @@ def findings(repo, options):
             warn(file, f"extends {entry}, which the handbook's repository does not hold there: its release lies in "
                  f"{place}", f"Correct the path, such as {expected}.")
         try:
-            configs.append(json.loads(read_file(handbook / inner)))
+            configs.append(parse(json.loads, read_file(handbook / inner)))
         except (OSError, ValueError):
             pass  # reported above
     kinds = declared.get("kind")
