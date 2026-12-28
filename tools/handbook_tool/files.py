@@ -1,13 +1,14 @@
 """The files of profiles, catalogues and releases: TOML, front matter, rule and amendment files and the
 schemas, and the safe paths and new files the tool writes."""
 
+import errno
 import json
 import os
 import posixpath
 import re
+import stat
 import string
 import tomllib
-from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
@@ -16,9 +17,22 @@ from .base import HEADING, SECTIONS, common_part, spec_doc
 from .text import fenced, plain
 
 
+def read_file(path, limit=1 << 24):
+    """The bytes of a regular file of at most limit bytes, else OSError. For files of an audited repository,
+    where a link to a pipe, a device or an endless file would block the audit or fill the memory."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0) | getattr(os, "O_BINARY", 0))
+    with open(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(errno.EINVAL, "not a regular file", str(path))
+        data = handle.read(limit + 1)
+    if len(data) > limit:
+        raise OSError(errno.EFBIG, f"larger than {limit} bytes", str(path))
+    return data
+
+
 def read_toml(path, findings, where):
     try:
-        return plain(tomllib.loads(Path(path).read_text(encoding="utf-8")))
+        return plain(tomllib.loads(read_file(path).decode("utf-8")))
     except OSError as error:
         hint = (f"Create {where}; for a new handbook, handbook.py init writes a skeleton."
                 if where == "handbook.toml" else f"Make {where} a readable file.")
@@ -175,3 +189,14 @@ def applies(applies_to, declaration):
     return ("all" in kinds or bool(set(kinds) & set(declaration["kind"]))) and (
         "all" in visibility or declaration["visibility"] in visibility
     )
+
+
+def chosen_targets(targets, declaration):
+    """The targets of a component that count for a repository: those of its visibility (private without a
+    declaration) and kinds. A target for certain kinds takes the place of one for the same path without."""
+    visibility = declaration["visibility"] if declaration else "private"
+    kinds = set(declaration["kind"]) if declaration else set()
+    mine = [target for target in targets if target.get("visibility", visibility) == visibility
+            and ("kind" not in target or kinds & set(target["kind"]))]
+    special = {target["path"] for target in mine if "kind" in target}
+    return [target for target in mine if "kind" in target or target["path"] not in special]

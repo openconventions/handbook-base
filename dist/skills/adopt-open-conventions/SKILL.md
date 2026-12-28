@@ -141,12 +141,12 @@ with a newer brand-base.
 
 In a handbook repository, `python3 <handbook-base>/dist/tools/handbook.py update .` starts the
 update of handbook-base. Use the tool of a checkout of the new release, not the vendored one: that
-of 0.5.0 advises deleting stricter duties. It vendors the release, runs `check` and `build`, and
-names changes, sentences of amendments a rule now seems to say, and what the agents' core no
-longer shows. It commits nothing. Show the operator what it names. Delete a sentence only where a
-rule asks for the same: for a `MUST` rule compare duty by duty
-([texts](references/migrate.md#4-texts)). Then go on with step 3 and build again, vendor the
-handbook's own release and run `apply`. For the other bases, and without `update`:
+of 0.5.0 advises deleting stricter duties. It vendors the release, runs `check` and `build` with the
+tool of that release, so look at the `url` in `vendir.yml` first, and names changes, sentences of
+amendments a rule now seems to say, and what the agents' core no longer shows. It commits nothing.
+Show the operator what it names. Delete a sentence only where a rule asks for the same: for a `MUST`
+rule compare duty by duty ([texts](references/migrate.md#4-texts)). Then go on with step 3 and build
+again, vendor the handbook's own release and run `apply`. For the other bases, and without `update`:
 
 1. Change the `ref` (or the source folder) in `vendir.yml` and run `vendir sync --lazy=false`; the
    audit reports a pull request that changes only the `ref`. Dependabot does not update vendir

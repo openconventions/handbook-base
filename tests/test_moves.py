@@ -127,7 +127,7 @@ class ParametersTest(unittest.TestCase):
         dist, _ = self.build()
         preset = json.loads((dist / "kit/renovate-preset/default.json").read_text())
         self.assertEqual(preset["rebaseWhen"], "auto")
-        self.assertIn("packagist", preset["packageRules"][0]["matchDatasources"])
+        self.assertEqual(preset["packageRules"][0]["matchPackageNames"], ["*"])  # every source, also packagist
         runtimes = [rule for rule in preset["packageRules"] if rule.get("enabled") is False
                     and "matchPackageNames" in rule]
         self.assertEqual(runtimes[0]["matchPackageNames"], [])  # matches nothing (Renovate)

@@ -6,6 +6,7 @@ Secrets that belong into a repository, such as those of a host, are encrypted wi
 checks and CI read only the encrypted form, only the target holds the key, and agents never decrypt.
 
 The kit's `.claude/settings.json` denies Claude Code's own tools `.env` files and keys, except
-templates such as `.env.example`, and decrypting with `sops` or `age`; it covers neither a shell nor
-other programs or agents. The kit's `.gitignore` keeps `.env` files out of Git. A repository that
+templates such as `.env.example`, the private keys in `~/.ssh/` and those of SOPS, and decrypting
+with `sops` or `age`; public keys and the SSH configuration stay readable. It covers neither a shell
+nor other programs or agents. The kit's `.gitignore` keeps `.env` files out of Git. A repository that
 keeps a settings file of its own adds the kit's rules to it by hand.

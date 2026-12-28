@@ -119,7 +119,8 @@ release, and a line that says the repository's deviations are in `repository.tom
 
 `check` validates what [profiles](../spec/profiles.md#tools) lists; `build` runs
 the same checks first, stops on an error and writes to `dist/` next to `handbook.toml` unless
-`--out` names another folder. `build --check` rebuilds and compares with `dist/`.
+`--out` names another folder. `build --check` rebuilds and compares with `dist/`, also the
+executable bits, and accepts no link there.
 
 An error means that something breaks: a file the tool cannot read, a format or field it relies on,
 a reference that leads nowhere, a vendored release that does not verify, a licence text that is
@@ -182,9 +183,10 @@ one old ID per line, optionally followed by the IDs that now carry it (`OPS-1 ->
 default the latest release tag of the Git source in `vendir.yml` (`git ls-remote`, without
 pre-releases). It works only in the working tree and never commits, tags or pushes:
 
-1. It raises the `ref` of handbook-base in `vendir.yml`, changing nothing else in the file, and runs
-   `vendir sync --directory <folder>` for this release alone, so another source that cannot be read
-   here does not matter. Without vendir it says how to update by hand.
+1. It names the source and the release. It raises the `ref` of handbook-base in `vendir.yml`,
+   changing nothing else in the file, and runs `vendir sync --directory <folder>` for this release
+   alone, so another source that cannot be read here does not matter. Without vendir it says how to
+   update by hand. Then it names the commit that `vendir.lock.yml` records.
 2. It prints what changed: the sections of the changelog of handbook-base between the two releases,
    the new and retired rules, the rules with another revision and which of them the organisation
    amends, amendments of retired rules, and the sentences of amendments whose words the rule or a
@@ -195,6 +197,11 @@ pre-releases). It works only in the working tree and never commits, tags or push
 3. It runs `check` and `build` with the tool of the new release, and stops at the first one with an
    error (exit code 1). Then it compares the new `dist/` with the one before and names the own rules
    and the amendments of `MUST` rules that the agents' core no longer shows.
+
+So `update` runs code of the source that `vendir.yml` names, before anyone has read the change. It
+does not check the signature of the tag. In a repository that is not your own, read the `url` in
+`vendir.yml` first. To read the code before it runs, raise the `ref` and run `vendir sync` by hand,
+review the diff, then run `check` and `build`.
 
 When it cannot go on, because vendir is missing or the source cannot be read (exit code 2), or when
 it is interrupted (Ctrl-C) or asked to terminate, it puts `vendir.yml`, `vendir.lock.yml` and the
@@ -255,6 +262,9 @@ passed.
   difference as an error, with the hint to run `vendir sync --lazy=false`: an update service that
   cannot read one source changes only the tag, and the old release still matches its own manifest.
   It compares no other ref, and nothing when it cannot read `vendir.yml`.
+- **Files that are no files.** The audit and the checks read a file of a repository only when it is
+  a regular one of at most 16 MiB, for a check 1 MiB. A link to a pipe or a device counts like a
+  file that cannot be read, so it stops nothing.
 - **Git sources of vendored releases.** For every content of `vendir.yml` with a `git` source whose
   folder holds a release, the audit compares the owner in the URL (the first part of its path,
   ignoring case, for `https://`, `ssh://` and `git@host:path`) with that of the release's manifest
@@ -301,9 +311,15 @@ The audit runs the [checks](../spec/kit.md#checks) of its own handbook release a
   but the standard library ends only the check itself, not processes it started.
 
 Of the catalogue's checks, `no-secret-files` runs Git with `core.fsmonitor` turned off, so the
-repository's configuration starts no program, `hooks-path` only asks Git for `core.hooksPath`,
+repository's configuration starts no program. It reads tracked files from the index, so also a key
+that was deleted only on disk, and all files from the working tree, but for a tracked file that a
+filter such as git-crypt changes on its way into the index. It reads files up to 64 KiB, and those
+with the name of a key up to 1 MiB. `hooks-path` only asks Git for `core.hooksPath`,
 `deny-rules` compares patterns and says a rule is missing when in doubt, `workflow-pins` reads
-workflow files line by line, and `external-releases` verifies with `oc_release.py` of the release it
+workflow files and the actions below `.github/actions/` line by line (what it does not see is in the
+head of its `check.py`), `update-gate` takes `main`, `master`, `trunk` and `develop` for the main
+branch when a trigger filters by it, `renovate-pin` reads the first configuration in Renovate's
+order, only as plain JSON, and `external-releases` verifies with `oc_release.py` of the release it
 ships in, reads no folder that is or lies behind a symbolic link, and verifies a release in full
 when `vendir.yml` uses YAML beyond the plain block form.
 

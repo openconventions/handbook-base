@@ -1,14 +1,11 @@
 """What the independent review of 0.7.0 found: silent losses, false hints and crashes on files that are not UTF-8."""
 
-import json
-import os
 import re
 import subprocess
 import sys
 import unittest
 
 from test_handbook import Org, run, run_json
-import test_handbook
 from handbook_tool import update as UPDATE  # noqa: E402 - test_handbook puts tools/ on the path
 
 

@@ -49,4 +49,5 @@ already there.
 | `README.md`, `AGENTS.md` | purpose, getting started, commands, hard limits |
 | `flake.nix`, `scripts/check` | tools and checks of the repository |
 | `vendir.yml` | further releases, such as the brand |
-| `CLAUDE.md`, `.claude/settings.json`, `renovate.json`, `.github/workflows/check.yml` | usually nothing |
+| `renovate.json` | nothing, unless the repository steers live systems without being of the kind `infra`: then the package rule that switches automatic merging off (DEP-2) |
+| `CLAUDE.md`, `.claude/settings.json`, `.github/workflows/check.yml` | usually nothing |

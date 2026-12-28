@@ -4,12 +4,18 @@ rule = "DEP-2"
 
 - Das Renovate-Preset des Kits folgt der Tabelle: `schedule:{{update_schedule}}` (wöchentlich heißt
   montags vor 4 Uhr in der Zeitzone des Presets),
-  `"minimumReleaseAge": "{{min_release_days}} days"`, Routine-Updates gebündelt und von selbst
-  gemergt.
+  `"minimumReleaseAge": "{{min_release_days}} days"` für jede Quelle, Routine-Updates gebündelt und
+  von selbst gemergt.
+- Was Renovate nicht datieren kann, kommt in einem eigenen Pull-Request, „updates without a release
+  date“, und wird von Hand gemergt: Images außerhalb von Docker Hub, Tags ohne Version wie
+  `latest`, Commits und eine Action, deren Tag jetzt woanders hinzeigt. Eine Action, die mit ihrer
+  vollen Version gepinnt ist, etwa `# v4.2.1`, bekommt datierte Updates, eine mit `# v4` nur solche
+  verschobenen Tags und Majors.
 - Ein Repository, das Live-Systeme steuert, schaltet das automatische Mergen für alles ab, mit einer
-  Paketregel für `"*"`, die `"automerge": false` setzt. Braucht nur ein Update Handarbeit, etwa ein
-  `vendorHash` oder `cargoHash` in `flake.nix`, tut es das nur für dieses eine und behält den
-  CI-Lauf.
+  Paketregel für `"*"`, die `"automerge": false` setzt. Die `renovate.json` des Kits enthält sie für
+  die Art `infra`; ein Repository anderer Art, das eines steuert, ergänzt sie. Braucht nur ein
+  Update Handarbeit, etwa ein `vendorHash` oder `cargoHash` in `flake.nix`, tut es das nur für
+  dieses eine und behält den CI-Lauf.
 - Majors der Laufzeiten in `manual_runtimes`, etwa Node.js, schlägt das Preset nie vor, auch nicht
   nach einem Häkchen im Dependency Dashboard: Die Version in Dockerfiles, `engines` und
   `@types/node` wechselt von Hand zusammen mit der in der Flake (CODE-9).

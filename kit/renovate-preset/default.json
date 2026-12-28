@@ -48,14 +48,44 @@
   "osvVulnerabilityAlerts": true,
   "packageRules": [
     {
-      "description": "New third-party releases wait before they are proposed (DEP-2).",
-      "matchDatasources": ["npm", "crate", "pypi", "go", "packagist"],
+      "description": "New third-party releases wait before they are proposed (DEP-2); one without a release date is proposed at once, and a later rule keeps it from merging itself.",
+      "matchPackageNames": ["*"],
       "minimumReleaseAge": "{{min_release_days}} days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "internalChecksFilter": "strict"
+    },
+    {
+      "description": "Pinning what is in use to its digest brings nothing new, so it does not wait (DEP-2).",
+      "matchUpdateTypes": ["pinDigest"],
+      "minimumReleaseAge": null
     },
     {
       "description": "Routine third-party updates: one grouped pull request, merged after every check is green (DEP-2).",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "dependencies (non-major)",
+      "groupSlug": "non-major",
+      "automerge": true
+    },
+    {
+      "description": "A version without a release date, such as an image outside Docker Hub, may be minutes old: merged by hand (DEP-2).",
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchJsonata": ["$not($exists(releaseTimestamp))"],
+      "groupName": "updates without a release date",
+      "groupSlug": "no-release-date",
+      "automerge": false
+    },
+    {
+      "description": "Where a tag now points elsewhere, only its old release date is known, such as for an action pinned by its commit: merged by hand (DEP-2).",
+      "matchUpdateTypes": ["digest"],
+      "groupName": "updates without a release date",
+      "groupSlug": "no-release-date",
+      "automerge": false
+    },
+    {
+      "description": "Docker Hub dates every push of a tag, so where Renovate knows that date, a new digest has waited too and is a routine update (DEP-2).",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest"],
+      "matchJsonata": ["$exists(currentVersionTimestamp)"],
       "groupName": "dependencies (non-major)",
       "groupSlug": "non-major",
       "automerge": true

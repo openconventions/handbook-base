@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """The check of the kit component workflow-pins (rule CI-2): every GitHub Actions workflow sets its token's
-permissions and `concurrency`, every action or reusable workflow from another repository is pinned by its
-full commit SHA, every job that runs steps sets `timeout-minutes` (a job that calls another workflow with
-`uses:` has no steps of its own), and every `actions/checkout` step sets `persist-credentials: false`.
-It reads the block style of YAML that workflows use, line by line; `uses` in flow style (`{uses: …}`) is
-not seen, and a workflow that sets permissions or concurrency only in its jobs counts as setting them.
+permissions, never `write-all`, and `concurrency`, none runs on `pull_request_target`, every action or
+reusable workflow from another repository is pinned by its full commit SHA and every `docker://` image by
+its digest, also in the repository's own actions below `.github/actions/`, every job that runs steps sets
+`timeout-minutes` (a job that calls another workflow with `uses:` has no steps of its own), and every
+`actions/checkout` step sets `persist-credentials: false`.
+It reads the block style of YAML that workflows use, line by line. What it does not see: `uses` in flow
+style (`{uses: …}`), a workflow that sets permissions or concurrency only in some of its jobs, single write
+rights that a workflow gives every job, own actions in another folder, and the image of a `container:`.
 
     python3 check.py <repository> [--options <JSON object>]
 
@@ -13,7 +16,9 @@ spec/tooling.md of common says. Python standard library only; reads the reposito
 """
 
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -28,6 +33,19 @@ def version():
         return str(json.loads(manifest.read_text(encoding="utf-8"))["version"])
     except (OSError, ValueError, KeyError, TypeError):
         return "0.0.0"
+
+
+def read_file(path, limit=1 << 20):
+    """The bytes of a regular file of at most limit bytes, else OSError: a link to a pipe, a device or an
+    endless file in a repository would block the check or fill the memory."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0) | getattr(os, "O_BINARY", 0))
+    with open(fd, "rb") as file:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"{path} is not a regular file")
+        data = file.read(limit + 1)
+    if len(data) > limit:
+        raise OSError(f"{path} is larger than {limit} bytes")
+    return data
 
 
 class CouldNotRun(Exception):
@@ -69,9 +87,13 @@ def main(argv, tool, findings):
 
 
 ID = "workflow-pins"
-USES = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)", re.M)
+USES = re.compile(r"^[ \t]*(?:-[ \t]*)?uses[ \t]*:[ \t]+['\"]?([^'\"\s#]+)", re.M)
 PERMISSIONS = re.compile(r"^\s*permissions\s*:", re.M)
+WRITE_ALL = re.compile(r"^[ \t]*permissions[ \t]*:[ \t]*['\"]?write-all\b", re.M)
 PINNED = re.compile(r"@[0-9a-f]{40}$")
+IMAGE = re.compile(r"^docker://.+@sha256:[0-9a-f]{64}$")
+ON = re.compile(r"^(?:on|'on'|\"on\")[ \t]*:")
+FOREIGN = re.compile(r"(?<![\w-])pull_request_target(?![\w-])")
 CONCURRENCY = re.compile(r"^\s*concurrency\s*:", re.M)
 KEY = re.compile(r"^(\s*)([A-Za-z0-9_.-]+)\s*:")
 ITEM = re.compile(r"^(\s*)-\s")
@@ -123,42 +145,96 @@ def checkout_steps(lines):
     return found
 
 
-def findings(repo, options):
-    """Errors for an unpinned action and a token without permissions; warnings for the rest."""
+def runs_on_target(lines):
+    """The number of the line of the trigger pull_request_target in the block `on:`, or None."""
+    inside = False
+    for number, line in enumerate(lines, 1):
+        code = re.sub(r"(^|\s)#.*", "", line)
+        if ON.match(code):
+            inside = True
+        elif code.strip() and indent(code) == 0 and not code.startswith(("-", "]", "}")):
+            inside = False
+        if inside and FOREIGN.search(code):
+            return number
+    return None
+
+
+def unpinned(where, text):
+    """An error for every `uses` that names a tag or a branch, which can be moved."""
     found = []
+    for match in USES.finditer(text):
+        target, line = match[1], text.count("\n", 0, match.start()) + 1
+        if target.startswith("./") or PINNED.search(target) or IMAGE.match(target):
+            continue
+        image = target.startswith("docker://")
+        found.append({"level": "error", "where": f"{where}:{line}", "message": f"uses {target}, which is not "
+                      f"pinned by {'its digest' if image else 'a full commit SHA'}", "hint": "Pin it as "
+                      + ("docker://image:tag@sha256:<digest>" if image else "owner/repo@<40-character SHA> # vX.Y.Z")
+                      + "; an update service keeps the pin current."})
+    return found
+
+
+def unsafe_checkouts(where, lines):
+    return [{"level": "warning", "where": f"{where}:{number}", "message": "checks out with "
+             "persist-credentials left on, so the token stays in .git/config for later steps",
+             "hint": "Add `with: persist-credentials: false` to the checkout step, and give a "
+                     "later step that needs the token its own."}
+            for number, step in checkout_steps(lines) if not NO_CREDENTIALS.search("\n".join(step))]
+
+
+def findings(repo, options):
+    """Errors for an unpinned action, a token without permissions or with all of them, and
+    pull_request_target; warnings for the rest."""
+    found = []
+
+    def read(path):
+        """(path in the repository, text) of a workflow or action; a warning and no text when it has none."""
+        where = path.relative_to(repo).as_posix()
+        try:
+            return where, read_file(path).decode("utf-8", "replace")
+        except OSError:
+            found.append({"level": "warning", "where": where, "message": "cannot be read as a file of at most 1 MiB",
+                          "hint": f"Make {where} an ordinary file."})
+            return where, None
+
+    actions = repo / ".github/actions"
+    for path in sorted([*actions.rglob("action.yml"), *actions.rglob("action.yaml")]) if actions.is_dir() else []:
+        where, text = read(path)
+        if text is None:
+            continue
+        found += unpinned(where, text) + unsafe_checkouts(where, text.split("\n"))
     folder = repo / ".github/workflows"
     for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() else []:
-        where = path.relative_to(repo).as_posix()
-        text = path.read_text(encoding="utf-8", errors="replace")
+        where, text = read(path)
+        if text is None:
+            continue
         if not PERMISSIONS.search(text):
             found.append({"level": "error", "where": where, "message": "sets no permissions for its token",
                           "hint": "Add `permissions: contents: read` at the top level and grant more only to the "
                                   "jobs that need it."})
-        for line, match in ((text.count("\n", 0, m.start()) + 1, m) for m in USES.finditer(text)):
-            target = match[1]
-            if target.startswith(("./", "docker://")) or PINNED.search(target):
-                continue
-            found.append({"level": "error", "where": f"{where}:{line}", "message": f"uses {target}, which is not "
-                          "pinned by a full commit SHA", "hint": "Pin it as owner/repo@<40-character SHA> # vX.Y.Z; "
-                          "an update service keeps the pin current."})
+        for match in WRITE_ALL.finditer(text):
+            found.append({"level": "error", "where": f"{where}:{text.count(chr(10), 0, match.start()) + 1}",
+                          "message": "gives its token every right (write-all)",
+                          "hint": "Name only the rights that the job needs, such as `contents: read`."})
+        lines = text.split("\n")
+        target = runs_on_target(lines)
+        if target:
+            found.append({"level": "error", "where": f"{where}:{target}", "message": "runs on pull_request_target, "
+                          "which gives a run for foreign code the rights and secrets of the repository",
+                          "hint": "Use pull_request instead."})
+        found += unpinned(where, text)
         if not CONCURRENCY.search(text):
             found.append({"level": "warning", "where": where, "message": "sets no concurrency, so an older run "
                           "for the same branch is not cancelled by a newer one",
                           "hint": "Add `concurrency: { group: ${{ github.workflow }}-${{ github.ref }}, "
                                   "cancel-in-progress: true }`, with cancel-in-progress false for a release."})
-        lines = text.split("\n")
         for number, name, block in jobs(lines):
             own = [line for line in block if indent(line) == min((indent(b) for b in block if b.strip()), default=0)]
             keys = {KEY.match(line)[2] for line in own if KEY.match(line)}
             if "steps" in keys and "timeout-minutes" not in keys:
                 found.append({"level": "warning", "where": f"{where}:{number}", "message": f"job {name} sets no "
                               "timeout-minutes", "hint": f"Add `timeout-minutes:` to the job {name}, such as 20."})
-        for number, step in checkout_steps(lines):
-            if not NO_CREDENTIALS.search("\n".join(step)):
-                found.append({"level": "warning", "where": f"{where}:{number}", "message": "checks out with "
-                              "persist-credentials left on, so the token stays in .git/config for later steps",
-                              "hint": "Add `with: persist-credentials: false` to the checkout step, and give a "
-                                      "later step that needs the token its own."})
+        found += unsafe_checkouts(where, lines)
     return found
 
 

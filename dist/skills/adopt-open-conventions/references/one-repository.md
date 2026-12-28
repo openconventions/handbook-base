@@ -30,6 +30,8 @@ Then, before the first build:
 1. Set `handbook_dir = "dist/handbook/"` in `[params]` of `handbook.toml` (only there: the built
    release names its folder, so `apply` finds it), and set the repository kinds in
    `repository.toml` to what the repository holds, such as `["code", "docs", "assets"]`.
+   With the pack `reference`, Renovate then fetches the preset from `dist/handbook/` too. A release
+   in another folder of its repository needs that folder as `release_dir` in `[params]`.
 2. Delete the commented `handbook` entry at the end of `vendir.yml`: the release is used where it
    is built. Add brand-base and design-system-base to the same `vendir.yml` as in
    [brand](brand.md#a-separate-brand-repository) (only the base entries, not a second

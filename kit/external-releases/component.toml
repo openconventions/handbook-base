@@ -3,7 +3,7 @@
 id = "external-releases"
 kind = "check"
 pack = "software"
-description = "Checks that every vendored folder with a manifest.json, also one filled in part through includePaths of vendir.yml, matches it; a part without its manifest is a note."
+description = "Checks that every vendored folder with a manifest.json, also one filled in part through includePaths of vendir.yml, matches it, and that no vendored release lost its manifest."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["CODE-8"]
 licence = "CC0-1.0"

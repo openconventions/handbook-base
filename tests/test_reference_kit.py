@@ -86,6 +86,12 @@ class ReferenceKitTest(unittest.TestCase):
         run("apply", self.repo)
         result = subprocess.run(["bash", self.repo / "scripts/check"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("SEC-2", result.stdout + result.stderr)  # an error of the audit stops the gate first
+        self.assertNotIn("the real gate is not set up yet", result.stderr)
+        declaration = self.repo / "repository.toml"
+        declaration.write_text(re.sub(r'\[\[explanation\]\]\nrule = "SEC-2"\nreason = .*\n', "", declaration.read_text()))
+        result = subprocess.run(["bash", self.repo / "scripts/check"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("the real gate is not set up yet", result.stderr)
         (self.release / "rules.json").write_text("{}")
         result = subprocess.run(["bash", self.repo / "scripts/check"], capture_output=True, text=True)

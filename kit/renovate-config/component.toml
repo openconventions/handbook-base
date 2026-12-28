@@ -2,16 +2,32 @@
 # once. Renovate's manager renovate-config raises the tag of a github> preset together with the
 # vendored handbook; an organisation on another platform replaces this component. In a public
 # repository it switches release notes off: Renovate would copy those of private repositories into
-# pull requests that everyone reads.
+# pull requests that everyone reads. In a repository of the kind infra, which steers live systems, it
+# switches automatic merging off (DEP-2, WORK-3).
 id = "renovate-config"
 kind = "config"
 pack = "reference"
-description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release, without release notes in pull requests of a public repository."
+description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release, without release notes in pull requests of a public repository and without automatic merging in one of the kind infra."
 applies_to = { kind = ["all"], visibility = ["all"] }
-implements = ["DEP-1"]
+implements = ["DEP-1", "DEP-2"]
 licence = "CC0-1.0"
 delivery = "scaffold"
-templated = ["renovate.json", "public.json"]
+templated = ["renovate.json", "public.json", "infra.json", "infra-public.json"]
+
+[options.release_dir]
+description = "Folder of the handbook's own repository that holds the built release, ending in /, where the update service fetches the preset."
+default = "dist/"
+
+# The layout with one repository, which uses the release where it is built.
+[[options.release_dir.default_when]]
+param = "handbook_dir"
+value = "dist/handbook/"
+default = "dist/handbook/"
+
+[[options.release_dir.default_when]]
+param = "handbook_dir"
+value = "dist/handbook"
+default = "dist/handbook/"
 
 [[targets]]
 source = "renovate.json"
@@ -22,3 +38,15 @@ visibility = "private"
 source = "public.json"
 path = "renovate.json"
 visibility = "public"
+
+[[targets]]
+source = "infra.json"
+path = "renovate.json"
+visibility = "private"
+kind = ["infra"]
+
+[[targets]]
+source = "infra-public.json"
+path = "renovate.json"
+visibility = "public"
+kind = ["infra"]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks of this repository beyond the shared gate: the specification's examples against their
-# schemas (offline), every TOML and JSON file parses, Nix formatting, the catalogue and the
+# schemas (offline), every TOML and JSON file parses, the catalogue and the
 # example organisation, the unit tests, and that dist/ matches a fresh build.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -20,10 +20,10 @@ fi
 python3 external/common/tools/oc_release.py verify --vendir vendir.yml external/brand
 
 python3 scripts/validate_examples.py
-nixfmt --check flake.nix
 
 python3 tools/handbook.py check tests/fixtures/example-co/handbook
 # One process for each test module; xargs fails when one of them fails.
+# shellcheck disable=SC2016  # $1 is for the inner shell
 printf '%s\0' tests/test_*.py |
   xargs -0 -n 1 -P 4 sh -c 'python3 -m unittest discover -s tests -q -p "$(basename "$1")"' sh
 

@@ -45,11 +45,19 @@ has no pull request yet; tick its box only when the task asks for it.
 
 ## 3. Take over
 
-Squash. For an unchanged branch, `gh pr merge <number> --squash` is enough. A fix of your own goes
-into the message, or it is lost with the branch:
+Squash, and name the commit that you checked, so that GitHub refuses the merge when the branch has moved
+since. For an unchanged branch, that is enough:
 
 ```sh
-gh pr merge <number> --squash --subject "fix(deps): update <package> to <version> and <fix>" \
+gh pr view <number> --json headRefOid --jq .headRefOid   # before the check
+gh pr merge <number> --squash --match-head-commit <sha>
+```
+
+A fix of your own goes into the message, or it is lost with the branch:
+
+```sh
+gh pr merge <number> --squash --match-head-commit <sha> \
+  --subject "fix(deps): update <package> to <version> and <fix>" \
   --body "<what the fix changes and why>"
 ```
 
