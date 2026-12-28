@@ -6,6 +6,12 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- ENV-2 has a text of the pack `reference`: the layout of a repository `infra` with NixOS hosts and
+  Compose projects, and the names of its containers and data folders. An organisation that does it
+  another way says so in its amendment.
+
 ## [0.10.0] - 2026-12-28
 
 What a review of the whole repository found.

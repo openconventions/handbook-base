@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "720a50c53efada2386e4aa33d24e8712cbd4a9cd5926031ab30d6c84ae808a45",
-      "bytes": 42013
+      "sha256": "a8d87bd1cfa0919e86126bea37aa581cb040c94d17c4902cceb62142cf28a37e",
+      "bytes": 42264
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -156,6 +156,14 @@
     "catalog/packs/reference/DOC-3.en.md": {
       "sha256": "549d3a358180b3349e9f43749a03902a7545e73c8822806dcc6baa3d58379528",
       "bytes": 102
+    },
+    "catalog/packs/reference/ENV-2.de.md": {
+      "sha256": "7d7947d16523d8e5d4d3a09b62d4ff1936ff567c3fc13089df01b95ff3814318",
+      "bytes": 1590
+    },
+    "catalog/packs/reference/ENV-2.en.md": {
+      "sha256": "974182ba2aa97b0e7584510e80b8a770349c1f030a4b975c127b9e3f61ee8180",
+      "bytes": 1466
     },
     "catalog/packs/reference/GIT-1.de.md": {
       "sha256": "944a76b6947737b6edeebd8077fcdfd32a8348d77d74887cc4971392c28add22",
