@@ -6,6 +6,82 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+What a review of the whole repository found.
+
+### Migration
+
+- **Workflows.** `workflow-pins` now reports as errors what it passed before: the trigger
+  `pull_request_target`, `permissions: write-all`, a `docker://` image without its digest, and
+  unpinned actions in `.github/actions/`. `update-gate` no longer takes a `pull_request` trigger for
+  the gate that updates do not start, such as one for `release/**` or for labels.
+- **Private keys.** `no-secret-files` finds keys under more names, also those that only the index
+  still holds. Treat each one as leaked. A key made up for a test is only a note when it lies below
+  a test folder and its name does not say that it is a key.
+- **Updates without a release date.** The Renovate preset merges only what it can date. Images
+  outside Docker Hub, tags such as `latest`, commits and moved tags of actions come in a pull request
+  of their own and wait for someone. Write the full version behind the commit of an action, such as
+  `# v4.2.1`, so that its updates have a date. Renovate that you run yourself should be 44.20 or
+  later; an older one does not let a new digest wait.
+- **Repositories of the kind `infra`.** `apply` changes no `renovate.json` that exists. Add
+  `{"matchPackageNames": ["*"], "automerge": false}` to its `packageRules`; `renovate-pin` warns
+  until then. Deselecting the check, or explaining DEP-2 with `checks = ["renovate-pin"]`, ends the
+  warning.
+- **Handbook in one repository.** Where the release lies in `dist/handbook/`, correct the path in
+  `renovate.json` to `//dist/handbook/kit/renovate-preset/default`. Until now Renovate found no preset
+  there and proposed nothing. `renovate-pin` names the right line.
+- **Claude Code.** `apply` changes no `.claude/settings.json` that exists. The audit names the rules
+  it lacks; add them by hand.
+- **Vendored releases.** `external-releases` warns about a Git source at a release tag without a
+  `manifest.json`, and about a folder that `vendir.yml` names and that is missing. If the source makes
+  no such releases, name `manifest.json` in its `excludePaths`.
+
+### Added
+
+- A target of a kit component may say `kind = ["infra"]` and then takes the place of the target for
+  every kind.
+- The option `release_dir`: the folder of the built handbook release in its repository, where the
+  update service fetches the preset.
+- `renovate-config` switches automatic merging off for the kind `infra`, whose repositories steer live
+  systems, and `renovate-pin` warns when it is on there.
+
+### Changed
+
+- The Renovate preset waits `min_release_days` for the releases of every source, not only of five
+  package registries. Security fixes still do not wait.
+- The scaffold `scripts/check` also runs `apply --check` and the audit, so the checks of the kit are
+  part of the gate. Repositories that have a `scripts/check` keep theirs.
+- The settings for Claude Code deny the private keys in `~/.ssh/`, those of SOPS in
+  `~/Library/Application Support/`, more key files, and decrypting with options before the command.
+  Rules such as `Read(**/*.pem)` reach only the folder where Claude Code starts. The SSH
+  configuration and public keys such as `id_ed25519.pub` stay readable.
+- `renovate-pin` and `update-gate` find the configuration of Renovate in every place that Renovate
+  reads, such as `.github/renovate.json`.
+- `update` names the source, and the commit before it runs the tool of the new release; the
+  documentation says that it does.
+- The skill `dependency-maintenance` merges only the commit that was checked.
+
+### Fixed
+
+- `renovate.json` named a preset that does not exist where the handbook is built into
+  `dist/handbook/`.
+- A vendored release that lost its `manifest.json` passed the scaffold `scripts/check` and
+  `external-releases`.
+- `kit.json` listed the default of an option that follows a parameter without following it.
+- The hook `commit-msg` refused `Reapply "…"`, which Git writes when a revert is reverted.
+- A vendored `manifest.json` that is not UTF-8 ended the whole audit, and so did any file that is
+  nested too deeply.
+- `build --check` passed a lost executable bit and a file that is a link.
+- The specification said that an amendment can widen the scope of a rule.
+
+### Security
+
+- `update-gate` took a workflow on `pull_request_target` for the gate. It tests the main branch, not
+  the update, so every update would have merged itself.
+- A link to a pipe or a device in an audited repository no longer stops the audit.
+- `update` passes the address of the source to Git so that it can never be read as an option.
+
 ## [0.9.0] - 2026-12-23
 
 What two trial adoptions, an invented garden club by hand and an invented studio with an agent, and

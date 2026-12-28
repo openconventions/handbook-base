@@ -124,14 +124,14 @@ class RepositoryParametersTest(Case):
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nagent_exceptions = "none"')
         self.pin()
         message = "gives agents more rights than the handbook's '{}', which AGT-4 allows in no repository"
-        for line, handbook in (('git_autonomy = "merge"', "branch"), ('agent_exceptions = "allowed"', "none")):
+        for line, level in (('git_autonomy = "merge"', "branch"), ('agent_exceptions = "allowed"', "none")):
             with self.subTest(line):
                 path = self.org.repos / "deploy-bot/repository.toml"
                 before = path.read_text()
                 self.declare("deploy-bot", line)
                 _, _, findings, _ = self.audit("deploy-bot")
                 path.write_text(before)
-                self.assertTrue([f for f in findings if f[0] == "error" and message.format(handbook) in f[2]], findings)
+                self.assertTrue([f for f in findings if f[0] == "error" and message.format(level) in f[2]], findings)
 
     def test_production_stays_closed_also_with_an_exception(self):
         self.org.edit("handbook.toml", r"^\[params\]$", '[params]\nagent_deploys = "outside-production"')

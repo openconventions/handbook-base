@@ -141,8 +141,9 @@ python3 external/handbook-base/tools/handbook.py audit . . ../website --markdown
 
 1. Read what the [changelog](../CHANGELOG.md) says under Migration.
 2. With vendir, `python3 external/handbook-base/tools/handbook.py update .` gets the latest release,
-   checks, builds and names what changed. [Without vendir](#without-vendir), replace
-   `external/handbook-base/`, write the new tag as `ref` into `vendir.yml` and run `check`.
+   checks, builds and names what changed; it runs the tool of that release. [Without
+   vendir](#without-vendir), replace `external/handbook-base/`, write the new tag as `ref` into
+   `vendir.yml` and run `check`.
 3. Raise the number in `VERSION`, the middle one when rules changed, and write a section for it in
    `CHANGELOG.md`. Then `build`.
 4. Bring your new release to your repositories, the handbook repository first: `vendir sync` or the

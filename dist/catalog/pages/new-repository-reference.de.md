@@ -48,4 +48,5 @@ Renovate greift das Repository ohne Onboarding-PR auf, weil `renovate.json` scho
 | `README.md`, `AGENTS.md` | Zweck, Einstieg, Befehle, harte Grenzen |
 | `flake.nix`, `scripts/check` | Werkzeuge und Prüfungen des Repositorys |
 | `vendir.yml` | weitere Releases, etwa die Marke |
-| `CLAUDE.md`, `.claude/settings.json`, `renovate.json`, `.github/workflows/check.yml` | meist nichts |
+| `renovate.json` | nichts, außer das Repository steuert Live-Systeme, ohne von der Art `infra` zu sein: dann die Paketregel, die das automatische Mergen abschaltet (DEP-2) |
+| `CLAUDE.md`, `.claude/settings.json`, `.github/workflows/check.yml` | meist nichts |

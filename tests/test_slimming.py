@@ -11,7 +11,6 @@ import subprocess
 import sys
 import tomllib
 import unittest
-from pathlib import Path
 from unittest import mock
 
 from test_handbook import ROOT, Org, oc_release, run, run_json
@@ -309,6 +308,25 @@ class UpdateTest(Case):
         oc_release.write_manifest(folder, "openconventions/handbook-base", version,
                                            executable=["tools/handbook.py"])
         oc_release.write_sha256sums(folder)
+
+    def test_update_says_whose_code_runs(self):
+        lock = ("directories:\n- contents:\n  - git:\n      commitTitle: 'feat: x'\n      sha: 1111\n    path: other\n"
+                "  - git:\n      sha: 2222\n    path: handbook-base\n  path: external\n")
+        vendir = self.org.root / "bin/vendir"
+        vendir.write_text(vendir.read_text().replace('f"tags: [{ref}]\\n"', repr(lock)))
+        _, out, _ = run("update", self.org.profile, "1.1.0")
+        lines = out.split("\n")
+        self.assertEqual(lines[0], f"update: fetches v1.1.0 from {self.source}")
+        self.assertEqual(lines[1], "update: openconventions/handbook-base 1.0.0 -> 1.1.0, commit 2222; check and build "
+                         "now run the tool of this release")
+
+    def test_a_url_is_no_option_of_git(self):
+        path = self.org.path("vendir.yml")
+        path.write_text(path.read_text().replace(f"url: {self.source}", "url: --upload-pack=example"))
+        code, out, err = run("update", self.org.profile)
+        self.assertEqual(code, 2)
+        self.assertIn("--upload-pack=example", out + err)  # Git refuses it as the address, instead of
+        self.assertNotIn("No remote", out + err)  # taking it as an option and missing the address
 
     def test_update_takes_the_latest_release_and_says_what_changed(self):
         code, out, err = run("update", self.org.profile)

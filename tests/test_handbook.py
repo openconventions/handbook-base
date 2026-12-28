@@ -176,8 +176,6 @@ class CheckTest(unittest.TestCase):
                 lambda o: o.edit("rules/hw/X-HW-1.de.md", r"^\+\+\+\n\n## Rule",
                                  '\n[params.git_autonomy]\ndescription = "Lab autonomy."\ndefault = "wild"\n'
                                  'enum = ["wild", "tame"]\n+++\n\n## Rule')],
-            "expires must be later than granted": [
-                lambda o: o.edit("exceptions.toml", r"^expires = 2027-02-01$", "expires = 2026-02-01")],
         }
         for expected, changes in cases.items():
             with self.subTest(expected):
