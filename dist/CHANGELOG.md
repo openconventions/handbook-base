@@ -6,6 +6,8 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
 What a review of the whole repository found.
 
 ### Migration
