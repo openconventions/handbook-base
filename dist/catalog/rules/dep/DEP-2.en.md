@@ -30,8 +30,8 @@ default = "3"
 
 - A new release is proposed only once it has been public for `{{min_release_days}}` days, except for
   security fixes. Set the minimum age of a package manager to the same value.
-- A fix for a critical flaw in something reachable from the internet runs in production within three
-  days, every other security fix with the next routine updates.
+- The fix of a flaw that is critical or already exploited, in something reachable from the internet,
+  runs in production within three days, every other security fix with the next routine updates.
 - The service knows of security flaws only in what its databases cover, usually the packages of
   programming languages. For everything else that is exposed, such as the image of an application or
   the operating system, someone subscribes to the security notices of its publisher.

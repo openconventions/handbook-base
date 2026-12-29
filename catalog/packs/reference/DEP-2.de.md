@@ -17,11 +17,13 @@ rule = "DEP-2"
   wartet wie eines. Für ein bewegliches Tag ohne Digest, etwa `postgres:18`, schlägt es keine
   Korrektur vor: Der Host behält das einmal geholte Image samt jeder seither gefundenen Lücke, und
   nichts zeigt es an.
-- Eine Anwendung, die aus dem Internet erreichbar ist, bekommt darum ihre volle Version, etwa
-  `app:4.2.1`, wo der Hersteller eine anbietet. Wo ein bewegliches Tag bleibt, holt eine feste
-  Routine (`{{update_schedule}}`) die Images, vergleicht sie mit denen der laufenden Container und
-  ersetzt, was älter ist. Bei einer kritischen Korrektur stößt die Meldung des Herstellers das
-  Update an, nicht Renovate.
+- Drei Mittel helfen, einzeln oder zusammen; keines ist Pflicht. Die volle Version, etwa
+  `app:4.2.1`, bringt die Releases der Anwendung, aber keinen Neubau derselben Version auf
+  korrigierter Basis. Ein Digest hinter dem Tag, etwa `postgres:18@sha256:…`, bringt auch Neubauten,
+  außer das Tag wird öfter neu gepusht, als die Wartezeit dauert. Eine feste Routine
+  (`{{update_schedule}}`) holt die Images, vergleicht sie mit denen der laufenden Container und
+  ersetzt, was älter ist. Eine dringende Korrektur wartet auf keines davon: Die Meldung des
+  Herstellers stößt das Update an.
 - Ein Flake-Input, der einem Branch folgt, etwa nixpkgs, wechselt nur mit der Lockfile-Wartung. Sie
   läuft monatlich, mit der `renovate.json` des Kits für die Art `infra` wöchentlich.
 - Ein Repository, das Live-Systeme steuert, schaltet das automatische Mergen für alles ab, mit einer

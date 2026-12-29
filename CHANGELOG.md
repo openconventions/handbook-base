@@ -26,13 +26,18 @@ passed what it had not looked at.
   `permissions` of `.claude/settings.json`
   `"ask": ["Bash(ssh *)", "Bash(scp *)", "Bash(rsync *)"]`. No check asks for either.
 - **Security fixes (DEP-2).** Look for images with a moving tag and no digest, such as
-  `postgres:18`: no pull request ever comes for their fixes. Name the full version where the
-  application is reachable from the internet, or pull and compare in a fixed routine.
+  `postgres:18`: no pull request ever comes for their fixes. The full version brings the releases of
+  the application, a digest behind the tag (`postgres:18@sha256:…`) also rebuilds, and a fixed
+  routine that pulls and compares does without either. None of them is required.
 - **Backups (ENV-4).** Check that one copy is out of reach of the host, when a restore was last
   rehearsed, and that a missing backup raises an alert.
-- **Renovate that you run yourself** should be 44.61.3 or later, not 44.20 as the notes of 0.10.0
-  say: in an older one, the box that rebases a pull request also skips the waiting time for new
-  releases
+- **Repositories `infra` (ENV-2, pack `reference`).** Compare `docs/security.md`, the user IDs of
+  login accounts and the sockets without a login with the text. An account that shares its ID with a
+  container's user can get another one, or the container runs as another user; a repository that
+  does neither says why.
+- **Renovate that you run yourself** should be 44.61.3 or later (the command-line tool and the image
+  `renovate/renovate`), Mend Renovate CE and EE 15.5.0, not 44.20 as the notes of 0.10.0 say: in an
+  older one, the box that rebases a pull request also skips the waiting time for new releases
   ([GHSA-2frq-pm48-6j4h](https://github.com/renovatebot/renovate/security/advisories/GHSA-2frq-pm48-6j4h)).
 - Only an explanation or exception of DEP-2 or ENV-4 that records a `revision` asks for a review.
 
@@ -52,10 +57,10 @@ passed what it had not looked at.
 
 ### Changed
 
-- DEP-2 (revision 2): a fix for a critical flaw in something reachable from the internet runs in
-  production within three days, every other one with the next routine updates. Someone subscribes to
-  the security notices of what the update service has no database for, such as images. The text of
-  the pack `reference` says what Renovate does not see.
+- DEP-2 (revision 2): the fix of a flaw that is critical or already exploited, in something
+  reachable from the internet, runs in production within three days, every other one with the next
+  routine updates. Someone subscribes to the security notices of what the update service has no
+  database for, such as images. The text of the pack `reference` says what Renovate does not see.
 - ENV-4 (revision 4): one copy of a backup is out of reach of its host, restoring is rehearsed once
   a year, and a backup that does not happen raises an alert.
 - `hooks-path` notes when there is no Git repository to ask for `core.hooksPath`.

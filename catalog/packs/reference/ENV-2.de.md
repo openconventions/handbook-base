@@ -31,10 +31,11 @@ wer eines kennt, findet sich im nächsten zurecht:
 
 - Ein Host ist kompromittiert: vom Netz nehmen, aus dem Repository neu aufbauen, eine Sicherung von
   vor dem Einbruch einspielen und jedes Geheimnis ersetzen, das er lesen konnte.
-- Der Schlüssel eines Operators ist kompromittiert: aus den Empfängern entfernen, dann den
-  verschlüsselten Dateien einen neuen Datenschlüssel und jedem Geheimnis darin einen neuen Wert
-  geben. Einen Empfänger nur zu entfernen widerruft nichts, weil der alte Schlüssel die früheren
-  Commits weiter öffnet.
+- Der Schlüssel eines Operators ist kompromittiert: zuerst seinen Zugang zu den Hosts und zur
+  Git-Plattform schließen. Dann ihn aus den Empfängern entfernen und den verschlüsselten Dateien
+  einen neuen Datenschlüssel und jedem Geheimnis darin einen neuen Wert geben. Den Empfänger nur zu
+  entfernen widerruft nichts: Der alte Schlüssel öffnet die früheren Commits weiter, und der
+  Datenschlüssel darin die späteren.
 - Ein Operator geht: seine Konten auf den Hosts, bei Dienstleistern und auf der Git-Plattform am
   selben Tag schließen und seinen Schlüssel und die Geheimnisse, die er kannte, wie kompromittierte
   behandeln.

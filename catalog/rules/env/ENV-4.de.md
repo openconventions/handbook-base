@@ -28,8 +28,8 @@ Eine Sicherung zählt nur, wenn sie den Host übersteht und sich wiederherstelle
 
 Im Fehlerfall ist keine Zeit, einen Weg zurück erst zu suchen. Die nächtliche Sicherung kann fast
 einen Tag alt sein, und was Menschen seitdem eingetragen haben, ist ohne eine frische weg. Wer einen
-Host übernimmt, oder ein Fehler darauf, löscht auch die Sicherungen, die er erreicht, und eine, die
-nie jemand wiederhergestellt hat, ist womöglich keine.
+Host übernimmt, oder ein Fehler darauf, kann auch die Sicherungen löschen, die er erreicht, und
+eine, die nie jemand wiederhergestellt hat, ist womöglich keine.
 
 ## Example
 

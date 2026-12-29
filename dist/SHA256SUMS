@@ -1,4 +1,4 @@
-17fe263807c7b788ca053ed9b2479e54fd8db95192a2b4490eb85e498be3de5c  CHANGELOG.md
+9d45e7e2ad5e9a8bbcbc37ca697fd74bcd174a117aaadc4fd7e7289995ce0406  CHANGELOG.md
 074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff  LICENSES/Apache-2.0.txt
 d557539df68e771cc1eedcc91d13f70fca930e508d11eedcafa4b15db49e3744  LICENSES/CC-BY-4.0.txt
 a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  LICENSES/CC0-1.0.txt
@@ -30,14 +30,14 @@ f386cf0b06324fbf1f8807d97160ec9d91037dd7e4b31113b6b191420268475d  catalog/packs/
 dbaa2d1dea5c4e7e4418e43bd21ea60cd641a67ae2c4a94369c1c2eada0cce69  catalog/packs/reference/CODE-9.en.md
 e1706fdb2bab7441171ad4a8d5288b7a168e6ba049d962d21f65351f521a9d43  catalog/packs/reference/DEP-1.de.md
 8e94e96b26a5d4de6701442d089f69ff74d70f8b5cf22456792255f4ecdf9b76  catalog/packs/reference/DEP-1.en.md
-ce94b176ca07ab2345c6e3830b3444a4b53a9bc738a1938948c65d3ad7957fad  catalog/packs/reference/DEP-2.de.md
-3455c28a6a1788f7f687101d3d029dc1ac7a75a5ec3dbc96de067524e4554488  catalog/packs/reference/DEP-2.en.md
+7f0bf6f887a060c27de256bb622f298101a98c54ad2f41d15fcd34ec1e31e224  catalog/packs/reference/DEP-2.de.md
+bdc688a571c06942f2db56b4ed6d3eaf5b9d549fb53ddd102b5e543a08760b0e  catalog/packs/reference/DEP-2.en.md
 ef75126fc2dc05bbcd9c6ef2dbeff0e8098e1edcd8a68faa054b8f186eddfca4  catalog/packs/reference/DEP-3.de.md
 5dc2b57a0784f3ac426fbf359570a9a4d73f36bdcd0522bf548e39a240b5bcdb  catalog/packs/reference/DEP-3.en.md
 03b35a70bd3892bc1ffe1faae3d1094611220cbae3c3af5d28246176de0d2582  catalog/packs/reference/DOC-3.de.md
 549d3a358180b3349e9f43749a03902a7545e73c8822806dcc6baa3d58379528  catalog/packs/reference/DOC-3.en.md
-1166a84b6bd3b1a505e39bcd5a810f5949f9aa0e04a91ba3a64926a010bfa893  catalog/packs/reference/ENV-2.de.md
-aafe1a710a301304248ce0724e16b615d771fbd92622a7a3a00df25354ef35df  catalog/packs/reference/ENV-2.en.md
+2be94360eec988705be7090c01a17432fd6db5808e4ad132f7c7d07df79ae1e7  catalog/packs/reference/ENV-2.de.md
+b43c4bba2cb060d353df038e4d1854248082c7b01cfa3fe1628495c8419dbf23  catalog/packs/reference/ENV-2.en.md
 944a76b6947737b6edeebd8077fcdfd32a8348d77d74887cc4971392c28add22  catalog/packs/reference/GIT-1.de.md
 41e4bb216c8a89007698eacfb0a3086479fc20672dff28e9062a0cb571995dac  catalog/packs/reference/GIT-1.en.md
 e46ee8d0dc3e26344f981a935f7f83d39472bb007be92d33e276e4502ac0de80  catalog/packs/reference/GIT-2.de.md
@@ -118,8 +118,8 @@ d44d5f5db8d0f4320565d3e40c4758a613fcc78b4a96ed277593a7402d0442e7  catalog/rules/
 8544b2c43dc356704b73797353d4b4625eb583ddb642620429586de6ee2f7e42  catalog/rules/code/CODE-9.en.md
 410c623bb2afd55f59641cbd5376eb5b5dfdaf10181a457674a79d73ef966d07  catalog/rules/dep/DEP-1.de.md
 a6dbb6999c8c752c6d78c6498134f9e263bb5c3adf498f44b1d18bca07815d2e  catalog/rules/dep/DEP-1.en.md
-4979cbcad977e1081aaf7c6b5c4b975aa2cdf96f89fa2c235c4ecfd8155d8155  catalog/rules/dep/DEP-2.de.md
-616c7a699381c2784e4cc690e1dafdd3b92da72f20b68db2059036b531cbc569  catalog/rules/dep/DEP-2.en.md
+21fc53efbb2ec5b602a2c62e7daca2778063b4d319e17dde7a2fcf3837af5bd4  catalog/rules/dep/DEP-2.de.md
+e8bab6dba22d010007364b995ec03963a81f0e19bd923e10aa6e5b07a4e35edd  catalog/rules/dep/DEP-2.en.md
 59ada06326432af39f15e5059d76378907d489189be45ebe87b4c3063cb4d989  catalog/rules/dep/DEP-3.de.md
 70c0f7589489396893d2f1388e07b2946b0fcb2b0d0a01a0e4ac0788ee053c0d  catalog/rules/dep/DEP-3.en.md
 6405a067acfe10a43c7e422d89eb64386d7d86f90e2a2a9c4c4f6d3b9b1ed1d3  catalog/rules/dep/DEP-4.de.md
@@ -148,8 +148,8 @@ a8c7ff25a1cf232365f54dee2b6d48c8bd4dd0abc0daabea1a05b4786d7cfe73  catalog/rules/
 7329049aa243bdce9621705161e432d2a2494cc86743c3cfa5a60c8932d4ffba  catalog/rules/env/ENV-2.en.md
 78f8132e8a7c3f691e60432bb7d2048ab6d001bb00aa7db78fc2d5b9f831ed37  catalog/rules/env/ENV-3.de.md
 19c68745e5853d65d98716314f3ecf95903267ab18f4bb7d8c1f75b0098346e3  catalog/rules/env/ENV-3.en.md
-7c99c38db74b18d3a4784c2d9c92110196d69cd5e33cf68f06efa7f24da82b95  catalog/rules/env/ENV-4.de.md
-3dcb2bebc133445d6dcf7a87cbf05ff536adf6c70a9560cd6bb77a56c06a1481  catalog/rules/env/ENV-4.en.md
+d2d23b0a47b3c1a65d8f74b45321c97e7126a137d03713baeb51e621299b5266  catalog/rules/env/ENV-4.de.md
+7de6e5696aea8eca46457d259040ca22d67d1f35db38c30cae97719ce395672d  catalog/rules/env/ENV-4.en.md
 57115a9062e8bc2394e53a44011cadd40f3be4b293d6c717ce7f81f98a1dc204  catalog/rules/git/GIT-1.de.md
 089925b740d703678a9fc7c32ff44dc6809467887688bee4034968a7ae1a92d4  catalog/rules/git/GIT-1.en.md
 1feecbb1453284060c83a04be1dc676e0fcb1ecb52b81d4736374bcac029f3fd  catalog/rules/git/GIT-2.de.md
@@ -262,7 +262,7 @@ d3a023cda08212429176da0ce7c202913237465a62b253d1f8ba31507d03382e  kit/review-dev
 205d02fe15f56238851c7100582265ea088db68fae0b4d7161704ac484e326d2  kit/workflow-pins/component.toml
 c0ebe943009e3a8c06b78cfff331d589ff03c889296083493fec4d18290d00f9  locales/de.toml
 063e5e702d6fc9e0ac04e8dc5c2c3b2f7486787460d9e0006d483e9b7ca28a91  locales/en.toml
-a17022727f04c10ef1bd1ccf0d83e1b957188f2888486f49375996d29b8d5325  manifest.json
+f7f6acad208cf4291b328ad14382ea4501c871d60a3747094efecdd47f6635de  manifest.json
 3cff79b47fba8d24a3b2d8433b43dbd4d5420be5b55b35d470e333464a05e330  schemas/common/v1/findings.schema.json
 a3e49ff4e9e59c45f1df31a3202f91a9a15873ee8b0836ee5d8fc8945e45296f  schemas/common/v1/manifest.schema.json
 e6ccd4a0f59617fb4769f5e4e96af942471c30e153e4b3aa3b70849da761affd  schemas/v1/amendment.schema.json

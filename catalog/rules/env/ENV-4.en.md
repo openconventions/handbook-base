@@ -31,8 +31,8 @@ A backup counts only if it survives the host and can be restored:
 
 In an incident there is no time to look for a way back first. The nightly backup can be almost a day
 old, and whatever people entered since then is lost without a fresh one. Whoever takes over a host,
-or a mistake on it, also deletes the backups it can reach, and one that nobody has ever restored may
-turn out to be none.
+or a mistake on it, can also delete the backups it can reach, and one that nobody has ever restored
+may turn out to be none.
 
 ## Example
 

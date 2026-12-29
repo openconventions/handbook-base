@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "17fe263807c7b788ca053ed9b2479e54fd8db95192a2b4490eb85e498be3de5c",
-      "bytes": 45751
+      "sha256": "9d45e7e2ad5e9a8bbcbc37ca697fd74bcd174a117aaadc4fd7e7289995ce0406",
+      "bytes": 46294
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -134,12 +134,12 @@
       "bytes": 675
     },
     "catalog/packs/reference/DEP-2.de.md": {
-      "sha256": "ce94b176ca07ab2345c6e3830b3444a4b53a9bc738a1938948c65d3ad7957fad",
-      "bytes": 3108
+      "sha256": "7f0bf6f887a060c27de256bb622f298101a98c54ad2f41d15fcd34ec1e31e224",
+      "bytes": 3289
     },
     "catalog/packs/reference/DEP-2.en.md": {
-      "sha256": "3455c28a6a1788f7f687101d3d029dc1ac7a75a5ec3dbc96de067524e4554488",
-      "bytes": 2864
+      "sha256": "bdc688a571c06942f2db56b4ed6d3eaf5b9d549fb53ddd102b5e543a08760b0e",
+      "bytes": 3069
     },
     "catalog/packs/reference/DEP-3.de.md": {
       "sha256": "ef75126fc2dc05bbcd9c6ef2dbeff0e8098e1edcd8a68faa054b8f186eddfca4",
@@ -158,12 +158,12 @@
       "bytes": 102
     },
     "catalog/packs/reference/ENV-2.de.md": {
-      "sha256": "1166a84b6bd3b1a505e39bcd5a810f5949f9aa0e04a91ba3a64926a010bfa893",
-      "bytes": 2808
+      "sha256": "2be94360eec988705be7090c01a17432fd6db5808e4ad132f7c7d07df79ae1e7",
+      "bytes": 2923
     },
     "catalog/packs/reference/ENV-2.en.md": {
-      "sha256": "aafe1a710a301304248ce0724e16b615d771fbd92622a7a3a00df25354ef35df",
-      "bytes": 2511
+      "sha256": "b43c4bba2cb060d353df038e4d1854248082c7b01cfa3fe1628495c8419dbf23",
+      "bytes": 2609
     },
     "catalog/packs/reference/GIT-1.de.md": {
       "sha256": "944a76b6947737b6edeebd8077fcdfd32a8348d77d74887cc4971392c28add22",
@@ -486,12 +486,12 @@
       "bytes": 1282
     },
     "catalog/rules/dep/DEP-2.de.md": {
-      "sha256": "4979cbcad977e1081aaf7c6b5c4b975aa2cdf96f89fa2c235c4ecfd8155d8155",
-      "bytes": 3039
+      "sha256": "21fc53efbb2ec5b602a2c62e7daca2778063b4d319e17dde7a2fcf3837af5bd4",
+      "bytes": 3074
     },
     "catalog/rules/dep/DEP-2.en.md": {
-      "sha256": "616c7a699381c2784e4cc690e1dafdd3b92da72f20b68db2059036b531cbc569",
-      "bytes": 3238
+      "sha256": "e8bab6dba22d010007364b995ec03963a81f0e19bd923e10aa6e5b07a4e35edd",
+      "bytes": 3270
     },
     "catalog/rules/dep/DEP-3.de.md": {
       "sha256": "59ada06326432af39f15e5059d76378907d489189be45ebe87b4c3063cb4d989",
@@ -606,12 +606,12 @@
       "bytes": 1765
     },
     "catalog/rules/env/ENV-4.de.md": {
-      "sha256": "7c99c38db74b18d3a4784c2d9c92110196d69cd5e33cf68f06efa7f24da82b95",
-      "bytes": 1963
+      "sha256": "d2d23b0a47b3c1a65d8f74b45321c97e7126a137d03713baeb51e621299b5266",
+      "bytes": 1969
     },
     "catalog/rules/env/ENV-4.en.md": {
-      "sha256": "3dcb2bebc133445d6dcf7a87cbf05ff536adf6c70a9560cd6bb77a56c06a1481",
-      "bytes": 1867
+      "sha256": "7de6e5696aea8eca46457d259040ca22d67d1f35db38c30cae97719ce395672d",
+      "bytes": 1870
     },
     "catalog/rules/git/GIT-1.de.md": {
       "sha256": "57115a9062e8bc2394e53a44011cadd40f3be4b293d6c717ce7f81f98a1dc204",

@@ -30,9 +30,10 @@ knows one finds their way in the next:
 
 - A host is compromised: cut it off, rebuild it from the repository, restore a backup from before
   the break-in and replace every secret it could read.
-- An operator's key is compromised: remove it from the recipients, then give the encrypted files a
-  new data key and every secret in them a new value. Removing a recipient alone revokes nothing,
-  because the old key still opens the earlier commits.
+- An operator's key is compromised: first close its access to the hosts and the Git platform. Then
+  remove it from the recipients and give the encrypted files a new data key and every secret in them
+  a new value. Removing the recipient alone revokes nothing: the old key still opens the earlier
+  commits, and the data key in them the later ones.
 - An operator leaves: close their accounts on the hosts, at providers and on the Git platform the
   same day, and treat their key and the secrets they knew like compromised ones.
 

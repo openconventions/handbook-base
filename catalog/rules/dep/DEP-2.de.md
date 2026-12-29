@@ -18,9 +18,9 @@ short = "Routine-Updates nach `update_schedule = {{update_schedule}}` mergen sic
 - Ein neues Release wird erst vorgeschlagen, wenn es seit `{{min_release_days}}` Tagen öffentlich
   ist, außer bei Sicherheitskorrekturen. Stell das Mindestalter eines Paketmanagers auf denselben
   Wert.
-- Die Korrektur einer kritischen Lücke in etwas, das aus dem Internet erreichbar ist, läuft
-  innerhalb von drei Tagen in Produktion, jede andere Sicherheitskorrektur mit den nächsten
-  Routine-Updates.
+- Die Korrektur einer Lücke, die kritisch ist oder schon ausgenutzt wird, in etwas, das aus dem
+  Internet erreichbar ist, läuft innerhalb von drei Tagen in Produktion, jede andere
+  Sicherheitskorrektur mit den nächsten Routine-Updates.
 - Der Dienst kennt Sicherheitslücken nur in dem, was seine Datenbanken abdecken, meist die Pakete
   von Programmiersprachen. Für alles andere, was erreichbar ist, etwa das Image einer Anwendung oder
   das Betriebssystem, abonniert jemand die Sicherheitsmeldungen des Herstellers.
