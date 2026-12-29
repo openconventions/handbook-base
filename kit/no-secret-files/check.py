@@ -240,7 +240,8 @@ def findings(repo, options):
     """Errors, as rule SEC-1 is a MUST rule."""
     files = candidates(repo)
     if files is None:
-        return [{"level": "note", "where": ".", "message": "is no Git working tree; nothing to check"}]
+        return [{"level": "note", "where": ".", "message": "was not checked: it is no Git working tree",
+                 "hint": "Run the check on the repository itself, not on a copy without .git."}]
     found, (committed, missing) = [], in_index(repo, files)
     if missing:  # as for a check that could not run: a MUST rule does not pass unseen
         found.append({"level": "error", "where": ".", "message": f"{len(missing)} tracked file(s) could not be checked, "

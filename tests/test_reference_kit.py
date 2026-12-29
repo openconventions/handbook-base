@@ -411,7 +411,7 @@ class ChecksTest(unittest.TestCase):
         self.assertIn("dubious ownership", json.loads(done.stdout)["findings"][0]["message"])
 
     def test_no_secret_files_outside_git_is_a_note(self):
-        self.assertEqual([level for level, _, _ in self.check("no-secret-files")], ["note"])
+        self.assertEqual(self.check("no-secret-files"), [("note", ".", "was not checked: it is no Git working tree")])
 
     def test_renovate_pin(self):
         self.write("external/handbook/manifest.json", json.dumps({"name": "example-co/handbook", "version": "1.4.0"}))
@@ -445,10 +445,11 @@ class ChecksTest(unittest.TestCase):
             self.assertEqual(self.check("renovate-pin"), [])
 
     def test_hooks_path(self):
-        self.assertEqual(len(self.check("hooks-path")), 2)
+        self.assertEqual([level for level, _, _ in self.check("hooks-path")], ["note", "warning", "warning"])
         self.write("flake.nix", "shellHook = ''\n  git config core.hooksPath .githooks\n'';\n")
         self.write(".githooks/commit-msg", "#!/bin/sh\n")
-        self.assertEqual(self.check("hooks-path"), [])
+        [(level, _, message)] = self.check("hooks-path")  # a copy without .git
+        self.assertEqual((level, message), ("note", "is no Git working tree, so core.hooksPath was not checked"))
         git = ["git", "-C", self.repo]
         subprocess.run([*git, "init", "-q"], check=True)
         self.assertEqual(self.check("hooks-path"), [])  # unset, as in CI

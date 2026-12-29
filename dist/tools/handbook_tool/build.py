@@ -264,7 +264,7 @@ class Rendering:
                 entry["replaces"] = meta["replaces"]
             if "run" in meta:
                 entry["run"] = f"kit/{component.id}/{meta['run']}"
-            entry.update({key: meta[key] for key in ("requirements", "network", "level", "aspects") if key in meta})
+            entry.update({key: meta[key] for key in ("requirements", "network", "git", "level", "aspects") if key in meta})
             entries.append(entry)
         data = {
             "release": self.release,

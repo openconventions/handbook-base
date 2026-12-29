@@ -85,8 +85,9 @@ Only with the operator's answers, running `check . --json` after each change:
 - Own checks of kind `check`: list the Python packages a check needs in `requirements` and install
   them into the Python that runs the audit (a virtual environment or `python3.withPackages`, not
   `PYTHONPATH`); a check that needs the network says `network = true` and runs only with `audit
-  --network`; findings name their rule in `rule`, and an error about a `SHOULD` rule counts only
-  with `level = "error"` in the component (checks in kit).
+  --network`; one that needs a Git working tree says `git = true`; findings name their rule in
+  `rule`, and an error about a `SHOULD` rule counts only with `level = "error"` in the component
+  (checks in kit).
 - Deviations of the whole organisation in `exceptions.toml`: an exception for a `MUST` rule, and for
   a `SHOULD` rule only a lasting departure as an explanation (with `checks` for the checks whose
   findings about it belong to it); an exception for a `SHOULD` rule counts as well. Each has `rule`,
@@ -262,8 +263,9 @@ rule is unmet or a vendored release cannot be trusted (`spec/deviations.md`); `-
 advice into errors for a hard gate in CI, and `--all` says the repositories given are all of the
 organisation's. It also runs the checks of its own handbook release for each repository, never code
 of the repository. `--no-checks` runs none of them, and those that need the network run only with
-`--network`; the summary says how many did not run. A
-check that fails to run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook
+`--network`; the summary says how many did not run. One that needs Git does not run on a copy
+without `.git` ([gates that check a copy](../../../docs/reference-tool.md#gates-that-check-a-copy)).
+A check that fails to run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook
 repository (run it by hand: `python3 dist/kit/<id>/check.py ../website`), or, when its `requirements`
 are missing, in the Python that runs the audit.
 

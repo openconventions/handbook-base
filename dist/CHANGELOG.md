@@ -6,11 +6,29 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+### Migration
+
+- **Gates that audit a copy without `.git`.** `no-secret-files` never looked at anything there, and
+  the audit reported it as passed. It is now skipped, and `audit --strict` warns; the gate still
+  passes. Let it audit the repository itself
+  ([how](docs/reference-tool.md#gates-that-check-a-copy)).
+
 ### Added
 
+- A check of the kit may say `git = true`: the audit skips it for a folder that is no Git working
+  tree and says so.
 - ENV-2 has a text of the pack `reference`: the layout of a repository `infra` with NixOS hosts and
   Compose projects, and the names of its containers and data folders. An organisation that does it
   another way says so in its amendment.
+
+### Changed
+
+- `hooks-path` notes when there is no Git repository to ask for `core.hooksPath`.
+
+### Security
+
+- `no-secret-files` read as passed where it could not look at anything, so a gate on a copy without
+  `.git` seemed to check for committed keys and did not.
 
 ## [0.10.0] - 2026-12-28
 

@@ -51,6 +51,7 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | `executable` | no | Sources that are executable, such as hooks and scripts. |
 | `requirements` | no, only for a Python check | Python packages the check needs beyond the standard library, each a distribution name with an optional minimum version (`"pyyaml>=6"`), see [checks](#checks). |
 | `network` | no, only for a check | `true` if the check needs the network; the audit runs it only with `audit --network`. |
+| `git` | no, only for a check | `true` if the check needs a Git working tree; the audit skips it for a folder without one, such as a copy without `.git`. |
 | `level` | no, only for a check | `error` lets the check report errors also about `SHOULD` rules, `warning` never lets it report one; by default an error counts only about a `MUST` rule. |
 | `aspects` | no, only for a check | The aspects its findings carry in `aspect`, such as `gate` and `safety`, which an explanation can name one by one (see [checks](#checks)). |
 
@@ -156,6 +157,9 @@ default = ["Attendees", "Decisions", "Tasks"]
 - A check uses no network unless it says `network = true`; the audit runs such a check only with
   `audit --network` and skips it otherwise. It runs like every other check, with the same small
   environment.
+- A check that can say nothing without Git, such as one about what would be committed, says
+  `git = true`. For a folder that is no Git working tree, the audit skips it and says so, a warning
+  with `audit --strict`, instead of reporting it as passed.
 
 A check finds mistakes of people and agents who follow the handbook in good faith; it is no security
 boundary against someone who controls the repository and wants to deceive it, which review of
@@ -175,25 +179,25 @@ from the handbook, except those that describe the repository: the parameters a r
 as text, never as code.
 
 The audit runs a check when it applies to the repository and the repository does not deselect it,
-and skips it when no rule in `implements` applies to the repository, or when it needs the network
-and `audit --network` is not given; `audit --no-checks` skips every check. A check also runs where
-the repository deviates from the rules it checks. A finding about a rule (the rule it names, else
-every rule in `implements`) becomes a note and does not count where an exception covers the rule for
-the repository, where the rule does not apply to it, or where an explanation of the rule names the
-check in its `checks`; an explanation without `checks` leaves the findings of every check at their
-level, and the finding says that the rule is explained. A check that declares `aspects` marks its
-findings with one of them, and an explanation that names `<check>:<aspect>` silences only the
-findings of that aspect; a finding without an aspect, and a check that could not run, only for an
-explanation that names the whole check. So an explanation of CI-3 does not silence what
-`update-gate` finds about secrets or write rights unless it names `update-gate`: a repository that
-runs its gate in parts on purpose names `update-gate:gate`, and the findings of the aspect `safety`
-keep their level. It starts the
-check as [checks in tooling][common-tooling-checks] describe: with the repository as working
-directory, a small environment without the auditor's secrets, a search path of only absolute
-folders outside the repository, a Python check isolated from the repository's and the user's
-modules, and limits on the time it runs and the output the audit reads. A check therefore never
-runs commands by a relative path: its working directory is untrusted input. The environment and the
-limits of the reference tool are in [its documentation](../docs/reference-tool.md#checks).
+and skips it when no rule in `implements` applies to the repository, when it needs the network and
+`audit --network` is not given, or when it needs a Git working tree and gets none; `audit
+--no-checks` skips every check. A check also runs where the repository deviates from the rules it
+checks. A finding about a rule (the rule it names, else every rule in `implements`) becomes a note
+and does not count where an exception covers the rule for the repository, where the rule does not
+apply to it, or where an explanation of the rule names the check in its `checks`; an explanation
+without `checks` leaves the findings of every check at their level, and the finding says that the
+rule is explained. A check that declares `aspects` marks its findings with one of them, and an
+explanation that names `<check>:<aspect>` silences only the findings of that aspect; a finding
+without an aspect, and a check that could not run, only for an explanation that names the whole
+check. So an explanation of CI-3 does not silence what `update-gate` finds about secrets or write
+rights unless it names `update-gate`: a repository that runs its gate in parts on purpose names
+`update-gate:gate`, and the findings of the aspect `safety` keep their level. It starts the check as
+[checks in tooling][common-tooling-checks] describe: with the repository as working directory, a
+small environment without the auditor's secrets, a search path of only absolute folders outside the
+repository, a Python check isolated from the repository's and the user's modules, and limits on the
+time it runs and the output the audit reads. A check therefore never runs commands by a relative
+path: its working directory is untrusted input. The environment and the limits of the reference tool
+are in [its documentation](../docs/reference-tool.md#checks).
 
 Each finding of a check names the check and starts its `where` with the repository. A check that
 cannot be started, runs out of time, exits with 2, prints more than the audit reads or anything but
@@ -201,13 +205,14 @@ one valid findings object, names another `tool`, a `command` other than `check` 
 than the repository's absolute path, names a rule in `rule` that it does not implement, lacks its
 `requirements`, or whose exit code disagrees with `ok` becomes one finding at the repository, which
 counts like an error the check would have reported: an error where it checks a `MUST` rule or says
-`level = "error"`, a note where the repository explains every rule it
-checks, and otherwise a warning (an error with `audit --strict`); the audit goes on. So a check that
-guards a `MUST` rule cannot pass by flooding its output or running out of time. The conformance
-report lists every check of the handbook per repository as passed, failed, could not run or skipped,
-with the reason of a skip: deselected, does not apply, the rules it checks do not apply to the
-repository, it needs the network without `--network`, `--no-checks`, the release lies in an audited
-repository and the tool is not its own, or the release could not be built.
+`level = "error"`, a note where the repository explains every rule it checks, and otherwise a
+warning (an error with `audit --strict`); the audit goes on. So a check that guards a `MUST` rule
+cannot pass by flooding its output or running out of time. The conformance report lists every check
+of the handbook per repository as passed, failed, could not run or skipped, with the reason of a
+skip: deselected, does not apply, the rules it checks do not apply to the repository, it needs the
+network without `--network`, it needs a Git working tree and the folder is none, `--no-checks`, the
+release lies in an audited repository and the tool is not its own, or the release could not be
+built.
 
 ## Delivery
 
@@ -301,7 +306,7 @@ a component (decision 0005 of the project).
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC0-1.0 | `PRE-1` |
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code`: UTF-8, LF, final newline and space indentation, and every setting `unset` for `external/**` and `vendir.lock.yml`, so editors leave vendored releases as they are; the repository changes the rest as it needs | scaffold, to `.editorconfig` | CC0-1.0 | – |
 | [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | CC0-1.0 | `AGT-3` |
-| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but the [templates](#templates-of-env-files)), private key (`id_rsa`, `id_ed25519` and the like; `id_*`, `ssh_host_*_key`, `.pem`, `.key`, `.p8`, `.ppk` and `.agekey` files that hold one; and a file of any name that is nothing but one, below a test folder as a note) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked, also only in the index, or waiting to be committed; a working tree Git cannot read makes the check fail to run | runs in every repository | CC0-1.0 | `SEC-1` |
+| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but the [templates](#templates-of-env-files)), private key (`id_rsa`, `id_ed25519` and the like; `id_*`, `ssh_host_*_key`, `.pem`, `.key`, `.p8`, `.ppk` and `.agekey` files that hold one; and a file of any name that is nothing but one, below a test folder as a note) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked, also only in the index, or waiting to be committed; a working tree Git cannot read makes the check fail to run, and a folder that is none is skipped | runs in every repository | CC0-1.0 | `SEC-1` |
 | [`external-releases`](../kit/external-releases/) | check, pack `software`: every folder in `external/` or filled by `vendir.yml` that holds a `manifest.json` matches it, a release vendored in part (`includePaths`, `excludePaths`) as that part. A folder without a manifest is an error where its `SHA256SUMS` lists one, a warning where `vendir.yml` takes a whole Git source, or its `dist/`, at a release tag, and a note where it takes a part without the manifest, also through `excludePaths`; a folder that `vendir.yml` names and that is missing is a warning; the handbook release is left to the audit | runs in every repository | CC0-1.0 | `CODE-8` |
 
 The pack `reference`:
@@ -321,7 +326,7 @@ The pack `reference`:
 | [`claude-md`](../kit/claude-md/) | config: `CLAUDE.md` with `@AGENTS.md` | scaffold | CC0-1.0 | `AGT-1` |
 | [`claude-settings`](../kit/claude-settings/) | config: `.claude/settings.json` that denies Claude Code reading and editing `.env` files and keys, also the private keys of SSH and SOPS in the home folder, and decrypting with `sops` or `age` | scaffold | CC0-1.0 | `SEC-1` |
 | [`renovate-pin`](../kit/renovate-pin/) | check: the configuration of Renovate extends the preset at its place (`release_dir`) and at the version of the vendored handbook release, in a public repository sets `fetchChangeLogs`, and for the kind `infra` lets no update merge itself | runs in every repository | CC0-1.0 | `DEP-1`, `DEP-2` |
-| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, the `commit-msg` hook is there, and `core.hooksPath` names no missing folder | runs in every repository | CC0-1.0 | `GIT-1` |
+| [`hooks-path`](../kit/hooks-path/) | check: `flake.nix` points Git at `.githooks`, the `commit-msg` hook is there, and `core.hooksPath` names no missing folder; a note where there is no `.git` to ask | runs in every repository | CC0-1.0 | `GIT-1` |
 | [`workflow-pins`](../kit/workflow-pins/) | check: every workflow sets its token's permissions, not `write-all`, and `concurrency`, does not run on `pull_request_target`, and pins actions by full commit SHA and `docker://` images by digest, as do the actions in `.github/actions/`, every job with steps sets `timeout-minutes` (a job that calls another workflow is excepted), and every `actions/checkout` step sets `persist-credentials: false`; an unpinned action or image, a token without permissions or with all, and `pull_request_target` are errors, the rest warnings | runs in every repository | CC0-1.0 | `CI-2` |
 | [`deny-rules`](../kit/deny-rules/) | check: `.claude/settings.json` denies reading `.env` files and keys (warnings), also with broader rules; a note lists the other rules of `claude-settings` that nothing covers, never the exemptions with `!`, and a warning those against decrypting where the repository has a `.sops.yaml` | runs in every repository | CC0-1.0 | `SEC-1` |
 | [`update-gate`](../kit/update-gate/) | check: every workflow for the update service's branches runs the whole gate as one unconditional step (aspect `gate`), without path filter (`gate`), secrets, write rights or `pull_request_target` (`safety`); a defect is an error; the gate command is `check_command`, the repository's own where it sets one; needs PyYAML | runs in every repository | CC0-1.0 | `CI-3` |

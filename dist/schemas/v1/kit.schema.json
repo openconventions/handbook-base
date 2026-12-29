@@ -171,6 +171,9 @@
           "network": {
             "type": "boolean"
           },
+          "git": {
+            "type": "boolean"
+          },
           "aspects": {
             "$ref": "component.schema.json#/properties/aspects"
           },

@@ -7,3 +7,4 @@ applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1"]
 licence = "CC0-1.0"
 run = "check.py"
+git = true

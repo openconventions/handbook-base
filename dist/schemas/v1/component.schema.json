@@ -240,6 +240,10 @@
       "type": "boolean",
       "description": "Only for a check: true if it needs the network; the audit runs it only with audit --network and skips it otherwise."
     },
+    "git": {
+      "type": "boolean",
+      "description": "Only for a check: true if it needs a Git working tree; the audit skips it for a folder without one, such as a copy without .git, and says so."
+    },
     "aspects": {
       "type": "array",
       "uniqueItems": true,
@@ -303,6 +307,13 @@
             "not": {
               "required": [
                 "network"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "git"
               ]
             }
           },
