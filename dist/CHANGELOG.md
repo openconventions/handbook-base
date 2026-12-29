@@ -13,9 +13,17 @@ All notable changes to this repository are documented here. The format follows
   passes. Let it audit the repository itself
   ([how](docs/reference-tool.md#gates-that-check-a-copy)).
 - **Repositories of the kind `infra`.** `apply` changes no file that exists. Add
-  `"lockFileMaintenance": {"schedule": ["* 0-3 * * 1"]}` to `renovate.json` and
-  `"ask": ["Bash(ssh *)", "Bash(scp *)", "Bash(rsync *)"]` to the `permissions` of
-  `.claude/settings.json`. No check asks for either.
+  `"lockFileMaintenance": {"schedule": ["* 0-3 * * 1"]}` to `renovate.json`, and to the
+  `permissions` of `.claude/settings.json`
+  `"ask": ["Bash(ssh *)", "Bash(scp *)", "Bash(rsync *)"]`. No check asks for either.
+- **Security fixes (DEP-2).** Look for images with a moving tag and no digest, such as
+  `postgres:18`: no pull request ever comes for their fixes. Name the full version where the
+  application is reachable from the internet, or pull and compare in a fixed routine.
+- **Renovate that you run yourself** should be 44.61.3 or later, not 44.20 as the notes of 0.10.0
+  say: in an older one, the box that rebases a pull request also skips the waiting time for new
+  releases
+  ([GHSA-2frq-pm48-6j4h](https://github.com/renovatebot/renovate/security/advisories/GHSA-2frq-pm48-6j4h)).
+- Only an explanation or exception of DEP-2 that records a `revision` asks for a review.
 
 ### Added
 
@@ -30,6 +38,10 @@ All notable changes to this repository are documented here. The format follows
 
 ### Changed
 
+- DEP-2 (revision 2): a fix for a critical flaw in something reachable from the internet runs in
+  production within three days, every other one with the next routine updates. Someone subscribes to
+  the security notices of what the update service has no database for, such as images. The text of
+  the pack `reference` says what Renovate does not see.
 - `hooks-path` notes when there is no Git repository to ask for `core.hooksPath`.
 
 ### Security

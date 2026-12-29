@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "39eb2d742b89a68b59369b0169748a17eba16d6b6b4f38d64f9ddcfdceb3e0d9",
-      "bytes": 43557
+      "sha256": "93ec1685d2ca3386a24c890cbf4a577cafcb6810e34fb6ade244cf91de800b8a",
+      "bytes": 44579
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -134,12 +134,12 @@
       "bytes": 675
     },
     "catalog/packs/reference/DEP-2.de.md": {
-      "sha256": "1a3a5785c27bd708ce8f2bd63ab2fc78859e23fbf9d55ebe12649c95b8019282",
-      "bytes": 2088
+      "sha256": "ce94b176ca07ab2345c6e3830b3444a4b53a9bc738a1938948c65d3ad7957fad",
+      "bytes": 3108
     },
     "catalog/packs/reference/DEP-2.en.md": {
-      "sha256": "c89c0f1219848c75f2ed0607858d3fc0004d1e8666c245eb5d007a25b80370d2",
-      "bytes": 1948
+      "sha256": "3455c28a6a1788f7f687101d3d029dc1ac7a75a5ec3dbc96de067524e4554488",
+      "bytes": 2864
     },
     "catalog/packs/reference/DEP-3.de.md": {
       "sha256": "ef75126fc2dc05bbcd9c6ef2dbeff0e8098e1edcd8a68faa054b8f186eddfca4",
@@ -478,20 +478,20 @@
       "bytes": 1563
     },
     "catalog/rules/dep/DEP-1.de.md": {
-      "sha256": "e6b9cb67b482d9a791143f06cbf876e40d38401e7e1c1f2f427a25e2a9966287",
-      "bytes": 1268
+      "sha256": "410c623bb2afd55f59641cbd5376eb5b5dfdaf10181a457674a79d73ef966d07",
+      "bytes": 1306
     },
     "catalog/rules/dep/DEP-1.en.md": {
-      "sha256": "8c037ba7a482c54e3147c72453749fdd99b0bc9fa000828c47c95c0d10d5b77c",
-      "bytes": 1246
+      "sha256": "a6dbb6999c8c752c6d78c6498134f9e263bb5c3adf498f44b1d18bca07815d2e",
+      "bytes": 1282
     },
     "catalog/rules/dep/DEP-2.de.md": {
-      "sha256": "3b3721c1161ff78a9abc6df9a4acec50c72f4eada41f9e6a847e3704c506345c",
-      "bytes": 2315
+      "sha256": "4979cbcad977e1081aaf7c6b5c4b975aa2cdf96f89fa2c235c4ecfd8155d8155",
+      "bytes": 3039
     },
     "catalog/rules/dep/DEP-2.en.md": {
-      "sha256": "e1ea5725713d0b69fa4899a0f8248faa1b33807e461f8fd4fda9e7a1a944948e",
-      "bytes": 2612
+      "sha256": "616c7a699381c2784e4cc690e1dafdd3b92da72f20b68db2059036b531cbc569",
+      "bytes": 3238
     },
     "catalog/rules/dep/DEP-3.de.md": {
       "sha256": "59ada06326432af39f15e5059d76378907d489189be45ebe87b4c3063cb4d989",

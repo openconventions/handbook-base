@@ -1,6 +1,6 @@
 +++
 id = "DEP-2"
-revision = 1
+revision = 2
 title = "Routine-Updates mergen sich selbst, gewichtige von Hand"
 short = "Routine-Updates nach `update_schedule = {{update_schedule}}` mergen sich, wenn grün; Majors, eigene Releases von Hand."
 +++
@@ -13,11 +13,17 @@ short = "Routine-Updates nach `update_schedule = {{update_schedule}}` mergen sic
 | Major-Versionen fremder Abhängigkeiten | je ein PR, erst wenn jemand ihn anfordert | von Hand |
 | Sicherheitskorrekturen | sofort, je ein PR | wie ihre Art von Update |
 | Releases eigener geteilter Bausteine der Organisation (CODE-8) | sofort | von Hand |
-| Lockfile-Wartung, die indirekte Abhängigkeiten erneuert | seltener, etwa monatlich | von Hand |
+| Lockfile-Wartung, die indirekte Abhängigkeiten erneuert | seltener, etwa monatlich; wöchentlich, wo Sicherheitskorrekturen nur so ankommen | von Hand |
 
 - Ein neues Release wird erst vorgeschlagen, wenn es seit `{{min_release_days}}` Tagen öffentlich
   ist, außer bei Sicherheitskorrekturen. Stell das Mindestalter eines Paketmanagers auf denselben
   Wert.
+- Die Korrektur einer kritischen Lücke in etwas, das aus dem Internet erreichbar ist, läuft
+  innerhalb von drei Tagen in Produktion, jede andere Sicherheitskorrektur mit den nächsten
+  Routine-Updates.
+- Der Dienst kennt Sicherheitslücken nur in dem, was seine Datenbanken abdecken, meist die Pakete
+  von Programmiersprachen. Für alles andere, was erreichbar ist, etwa das Image einer Anwendung oder
+  das Betriebssystem, abonniert jemand die Sicherheitsmeldungen des Herstellers.
 - Was Handarbeit braucht, etwa einen neuen Hash im Build, wird von Hand gemergt, ebenso jedes Update
   in einem Repository, das Live-Systeme steuert.
 - Von Hand heißt geprüft wie jede Änderung, eine Major-Version nach einem Blick in ihre
@@ -32,7 +38,9 @@ short = "Routine-Updates nach `update_schedule = {{update_schedule}}` mergen sic
 Routine-Updates sind zahlreich und selten interessant; ist das ganze Prüftor grün, hat ein Mensch
 nichts hinzuzufügen. Ein fester Takt hält die Pakete klein genug, um einen Fehler einer Änderung
 zuzuordnen. Das Mindestalter senkt das Risiko, ein kompromittiertes Release zu übernehmen, weil
-solche oft in ihren ersten Tagen auffallen.
+solche oft in ihren ersten Tagen auffallen. Eine veröffentlichte kritische Lücke wird oft innerhalb
+von Tagen ausgenutzt, und eine Korrektur, die keine Datenbank meldet, sieht aus wie jedes andere
+Update oder wie keines.
 
 ## Example
 

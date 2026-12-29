@@ -12,6 +12,18 @@ rule = "DEP-2"
   vollen Version gepinnt ist, etwa `# v4.2.1`, bekommt datierte Updates, eine mit `# v4` nur solche
   verschobenen Tags und Majors. Ein Tag auf Docker Hub, der öfter neu gepusht wird, als die
   Wartezeit dauert, bekommt kein Update seines Digests, weil jeder Push die Zeit neu beginnen lässt.
+- Renovate öffnet Sicherheits-Pull-Requests für die Pakete von Programmiersprachen, nicht für
+  Container-Images und nicht für nixpkgs. Ein korrigiertes Image ist für es ein Routine-Update und
+  wartet wie eines. Für ein bewegliches Tag ohne Digest, etwa `postgres:18`, schlägt es keine
+  Korrektur vor: Der Host behält das einmal geholte Image samt jeder seither gefundenen Lücke, und
+  nichts zeigt es an.
+- Eine Anwendung, die aus dem Internet erreichbar ist, bekommt darum ihre volle Version, etwa
+  `app:4.2.1`, wo der Hersteller eine anbietet. Wo ein bewegliches Tag bleibt, holt eine feste
+  Routine (`{{update_schedule}}`) die Images, vergleicht sie mit denen der laufenden Container und
+  ersetzt, was älter ist. Bei einer kritischen Korrektur stößt die Meldung des Herstellers das
+  Update an, nicht Renovate.
+- Ein Flake-Input, der einem Branch folgt, etwa nixpkgs, wechselt nur mit der Lockfile-Wartung. Sie
+  läuft monatlich, mit der `renovate.json` des Kits für die Art `infra` wöchentlich.
 - Ein Repository, das Live-Systeme steuert, schaltet das automatische Mergen für alles ab, mit einer
   Paketregel für `"*"`, die `"automerge": false` setzt. Die `renovate.json` des Kits enthält sie für
   die Art `infra`; ein Repository anderer Art, das eines steuert, ergänzt sie. Braucht nur ein

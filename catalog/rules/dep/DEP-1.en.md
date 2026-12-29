@@ -21,9 +21,9 @@ from private repositories into its pull requests, such as their release notes.
 
 ## Why
 
-Small, regular updates are easier to review than rare, large jumps, and security fixes arrive
-without anyone having to watch for them. A pin the service does not see, such as an action in a
-workflow, quietly grows old.
+Small, regular updates are easier to review than rare, large jumps, and most security fixes arrive
+without anyone having to watch for them; DEP-2 names those that do not. A pin the service does not
+see, such as an action in a workflow, quietly grows old.
 
 ## Example
 
