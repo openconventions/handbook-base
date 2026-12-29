@@ -310,6 +310,28 @@ The audit runs the [checks](../spec/kit.md#checks) of its own handbook release a
   process group of its own, which the audit kills; on Windows it gets a process group of its own,
   but the standard library ends only the check itself, not processes it started.
 
+### Gates that check a copy
+
+Some gates check a copy of the working tree without `.git`, such as a snapshot for a build sandbox.
+What would be committed is unknown there, as in a copy in an ignored folder of the repository, such
+as `.cache/`, so `no-secret-files` does not run: the audit lists it as skipped, counts it in its
+summary and warns with `--strict`. Let such a gate audit the repository itself, whose path it notes
+before it changes into the copy; the tool may be the one in the copy:
+
+```sh
+python3 external/handbook/tools/handbook.py audit external/handbook/ "$repository" --strict
+```
+
+Or run that check alone in the repository, before the copy is made. It needs only Python and Git,
+and exits with 1 when it finds something. A `.git` in the copy that leads nowhere, such as the file
+of a linked worktree, is an error: leave it out of the copy.
+
+```sh
+python3 external/handbook/kit/no-secret-files/check.py .
+```
+
+### Checks of the catalogue
+
 Of the catalogue's checks, `no-secret-files` runs Git with `core.fsmonitor` turned off, so the
 repository's configuration starts no program. It reads tracked files from the index, so also a key
 that was deleted only on disk, and all files from the working tree, but for a tracked file that a

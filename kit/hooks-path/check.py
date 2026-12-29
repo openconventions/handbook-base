@@ -114,6 +114,9 @@ def findings(repo, options):
         found.append({"level": "warning", "where": ".git/config", "message": f"core.hooksPath names {path}, which "
                       "does not exist here, so Git runs no hook", "hint": "Run git config core.hooksPath .githooks, "
                       "and take the shellHook of the component nix-flake, which repairs such a value."})
+    if not (repo / ".git").exists():
+        found.append({"level": "note", "where": ".", "message": "is no Git working tree, so core.hooksPath was not "
+                      "checked"})
     try:
         flake = read_file(repo / "flake.nix").decode("utf-8", "replace")
     except OSError:

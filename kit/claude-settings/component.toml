@@ -3,10 +3,12 @@
 # starts, so the keys in the home folder have rules of their own. A rule with ! takes nothing back from a
 # rule with ~/, so those name the private keys and leave ~/.ssh/config, known_hosts and id_*.pub readable;
 # only a public key with a suffix, such as id_ed25519_work.pub, is denied with its private key.
+# infra.json is settings.json with rules that ask before ssh, scp and rsync, for repositories that steer
+# live systems; a test compares the two.
 id = "claude-settings"
 kind = "config"
 pack = "reference"
-description = "Claude Code settings that deny its tools reading .env files and keys, in the repository and those of SSH and SOPS in the home folder, and decrypting with sops or age; templates such as .env.example and the SSH configuration stay readable. Covers Claude Code only, not other programs."
+description = "Claude Code settings that deny its tools reading .env files and keys, in the repository and those of SSH and SOPS in the home folder, and decrypting with sops or age; templates such as .env.example and the SSH configuration stay readable. In a repository of the kind infra it also asks before ssh, scp and rsync. Covers Claude Code only, not other programs."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["SEC-1"]
 licence = "CC0-1.0"
@@ -15,3 +17,8 @@ delivery = "scaffold"
 [[targets]]
 source = "settings.json"
 path = ".claude/settings.json"
+
+[[targets]]
+source = "infra.json"
+path = ".claude/settings.json"
+kind = ["infra"]

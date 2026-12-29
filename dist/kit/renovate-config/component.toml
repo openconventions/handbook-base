@@ -3,11 +3,12 @@
 # vendored handbook; an organisation on another platform replaces this component. In a public
 # repository it switches release notes off: Renovate would copy those of private repositories into
 # pull requests that everyone reads. In a repository of the kind infra, which steers live systems, it
-# switches automatic merging off (DEP-2, WORK-3).
+# switches automatic merging off (DEP-2, WORK-3) and runs the lock file maintenance weekly, because
+# nixpkgs gets its security fixes only that way.
 id = "renovate-config"
 kind = "config"
 pack = "reference"
-description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release, without release notes in pull requests of a public repository and without automatic merging in one of the kind infra."
+description = "A renovate.json that extends the Renovate preset of the handbook release on GitHub at the tag of that release, without release notes in pull requests of a public repository and without automatic merging and with a weekly lock file maintenance in one of the kind infra."
 applies_to = { kind = ["all"], visibility = ["all"] }
 implements = ["DEP-1", "DEP-2"]
 licence = "CC0-1.0"

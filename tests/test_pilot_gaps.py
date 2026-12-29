@@ -14,7 +14,7 @@ from unittest import mock
 import test_handbook
 from test_handbook import FIXTURE, ROOT, Org, handbook, oc_release, run, run_json
 
-from handbook_tool.runner import IN_A_REPOSITORY
+from handbook_tool.runner import IN_A_REPOSITORY, NEEDS_GIT
 
 CHECK = '''import json, sys
 from pathlib import Path
@@ -51,6 +51,7 @@ class Case(unittest.TestCase):
         self.org.write(f"kit/{cid}/check.py", CHECK.format(cid=cid, body=body))
 
     def pin(self, repo="deploy-bot"):
+        subprocess.run(["git", "init", "-q", self.org.repos / repo], check=True)
         code, _, err = run("build", self.org.profile, "--out", self.org.repos / repo / "external/handbook")
         self.assertEqual(code, 0, err)
         code, out, _ = run("apply", self.org.repos / repo)
@@ -211,11 +212,61 @@ class CheckComponentTest(Case):
                 {"component": name, "status": "skipped", "reason": IN_A_REPOSITORY}
                 for name in ("agents-entry", "external-releases", "no-secret-files")])
         # The same release outside every audited repository is the auditor's own and runs.
+        subprocess.run(["git", "init", "-q", self.org.repos / "website"], check=True)
         outside = self.org.root / "own-release"
         shutil.copytree(release, outside)
         _, _, err = run("audit", outside, self.org.repos / "website", "--today", "2026-02-15", "--report", report)
         self.assertTrue(marker.exists())
         self.assertNotIn("did not run", err)
+
+    def test_a_copy_without_git_is_reported_as_not_checked(self):
+        """A gate may audit a copy without .git: what would be committed is unknown there, so the check
+        no-secret-files did not run and must not read as passed; under --strict that is a warning, no error.
+        A copy in an ignored folder of a repository is no other case: Git lists none of its files."""
+        self.pin()
+        repo, skipped = self.org.repos / "deploy-bot", {
+            "component": "no-secret-files", "status": "skipped", "reason": NEEDS_GIT}
+        (repo / "id_ed25519").write_text("-----BEGIN OPENSSH PRIVATE KEY-----\n")
+        warning = ("warning", "deploy-bot", "check no-secret-files did not run: this folder is no Git working tree")
+        shutil.rmtree(repo / ".git")
+        for ignored in (False, True):
+            if not ignored:
+                (self.org.root / ".git").mkdir()  # no repository, so Git passes it by
+            else:
+                subprocess.run(["git", "init", "-q", self.org.root], check=True)
+                (self.org.root / ".gitignore").write_text(f"{self.org.repos.name}/\n")
+            for strict in (False, True):
+                with self.subTest(ignored=ignored, strict=strict):
+                    _, data, findings, _ = self.audit("deploy-bot", strict=strict)
+                    self.assertIn(skipped, data["repositories"][0]["checks"])
+                    self.assertEqual(data["summary"]["checks_not_run"], 1)
+                    self.assertEqual(warning in findings, strict, findings)
+            done = subprocess.run([sys.executable, "-I", ROOT / "kit/no-secret-files/check.py", repo],
+                                  capture_output=True, text=True)
+            self.assertIn("was not checked", done.stdout)
+        (self.org.root / ".gitignore").write_text("")  # a folder of a repository that Git does list
+        code, _, findings, _ = self.audit("deploy-bot")
+        self.assertEqual(code, 1)
+        self.assertIn("deploy-bot/id_ed25519", [where for _, where, _ in findings])
+
+    def test_a_git_that_leads_nowhere_makes_the_check_fail_to_run(self):
+        self.pin()
+        git = self.org.repos / "deploy-bot/.git"
+
+        def head(text):
+            git.mkdir()
+            (git / "HEAD").write_text(text)
+
+        for state, make in {"dangling": lambda: git.write_text("gitdir: /nowhere/.git/worktrees/deploy-bot\n"),
+                            "empty": git.mkdir, "broken": lambda: head("garbage\n")}.items():
+            with self.subTest(state):
+                shutil.rmtree(git) if git.is_dir() else git.unlink()
+                make()
+                code, data, findings, _ = self.audit("deploy-bot")
+                self.assertEqual(code, 1, findings)
+                self.assertIn({"component": "no-secret-files", "status": "could not run"},
+                              data["repositories"][0]["checks"])
+                self.assertIn(("error", "deploy-bot", "check no-secret-files could not run (exit code 2)"), findings)
 
     def test_the_search_path_and_the_process_group(self):
         repo = (self.org.repos / "deploy-bot").resolve()

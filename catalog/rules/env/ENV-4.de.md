@@ -1,8 +1,8 @@
 +++
 id = "ENV-4"
-revision = 3
+revision = 4
 title = "Vor dem Ausrollen den Weg zurück kennen"
-short = "Vor dem Ausrollen den Weg zurück kennen und was ein Rollback nicht kann; wo Daten liegen, mit frischer Sicherung."
+short = "Vor dem Ausrollen Weg zurück und frische Sicherung; eine Kopie ist dem Host entzogen, Wiederherstellen ist geprobt."
 +++
 
 ## Rule
@@ -16,10 +16,20 @@ zurück; dafür gibt es die Sicherung. Beschreib Rollback, Wiederherstellung und
 und Logs aufbewahrt werden, je Dienst dort, wo die Hosts beschrieben sind (ENV-2), oder, betreibt
 ein Dienstleister sie, im Repository, das den Dienst ausliefert.
 
+Eine Sicherung zählt nur, wenn sie den Host übersteht und sich wiederherstellen lässt:
+
+- Eine Kopie liegt dort, wo der Host, von dem sie stammt, sie weder löschen noch überschreiben kann,
+  etwa in einem Speicher, der nur neue Daten annimmt.
+- Das Wiederherstellen wird mindestens einmal im Jahr geprobt, und das Datum wird festgehalten.
+- Jemand wird benachrichtigt, wenn eine Sicherung ausbleibt, nicht nur, wenn eine einen Fehler
+  meldet.
+
 ## Why
 
 Im Fehlerfall ist keine Zeit, einen Weg zurück erst zu suchen. Die nächtliche Sicherung kann fast
-einen Tag alt sein, und was Menschen seitdem eingetragen haben, ist ohne eine frische weg.
+einen Tag alt sein, und was Menschen seitdem eingetragen haben, ist ohne eine frische weg. Wer einen
+Host übernimmt, oder ein Fehler darauf, kann auch die Sicherungen löschen, die er erreicht, und
+eine, die nie jemand wiederhergestellt hat, ist womöglich keine.
 
 ## Example
 

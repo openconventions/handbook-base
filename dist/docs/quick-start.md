@@ -139,6 +139,9 @@ python3 external/handbook-base/tools/handbook.py audit . . ../website --markdown
 
 ## 🆙 Updating
 
+Once a month is enough; take a release that fixes a security flaw at once. You need not stop at every
+release: go straight to the newest one, after the migration notes of all releases between.
+
 1. Read what the [changelog](../CHANGELOG.md) says under Migration.
 2. With vendir, `python3 external/handbook-base/tools/handbook.py update .` gets the latest release,
    checks, builds and names what changed; it runs the tool of that release. [Without

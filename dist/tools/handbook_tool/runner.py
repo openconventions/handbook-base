@@ -17,10 +17,13 @@ from .base import CHECK_ENVIRONMENT, KIT_FILE, REPOSITORY_FILE, TOOL_ROOT, Findi
 from .files import applies, load_schemas, safe_path
 from .labels import advice, english, say
 from .profile import ReleaseHandbook
+from .repository import git
 
 CHECK_SECONDS = 60  # the time limit of one check
 CHECK_OUTPUT = 1 << 20  # at most 1 MiB of each output stream of a check
 IN_A_REPOSITORY = "the release lies in an audited repository and this tool is not its own"
+NEEDS_NETWORK = "needs the network; audit --network runs it"
+NEEDS_GIT = "needs a Git working tree, which this folder is not"
 
 
 def own_release(hb, tmp, repos):
@@ -56,8 +59,19 @@ def check_components(hb, release):
         except (OSError, ValueError, KeyError, TypeError):
             return []
     return [{"id": c.id, "applies_to": c.meta["applies_to"], "implements": c.meta.get("implements", []),
-             **({"network": True} if c.meta.get("network") else {})}
+             **{key: True for key in ("network", "git") if c.meta.get(key)}}
             for c in hb.kit_components() if c.meta["kind"] == "check"]
+
+
+def in_working_tree(repo):
+    """Whether a check that needs Git runs on the folder: it has a .git, also one that leads nowhere, for
+    which the check says that it could not run; or it lies in the repository of a .git above, but in no
+    ignored folder such as .cache/, where Git lists no file. Like Git, it passes by a folder .git above that
+    is no repository, such as an empty one."""
+    if os.path.lexists(repo / ".git"):
+        return True
+    above = next((d for d in repo.parents if (d / ".git").is_file() or (d / ".git/HEAD").exists()), None)
+    return above is not None and git(above, "-c", "core.fsmonitor=false", "check-ignore", str(repo)) is None
 
 
 def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=frozenset(), explained=frozenset()):
@@ -68,9 +82,9 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
     declares per repository, which take the repository's value from its declaration (repository_options).
     A check also runs where the repository deviates from the rules it checks: only its findings about
     those rules become notes. Every check of the handbook appears in the report, a skipped one with its
-    reason."""
+    reason; one that needs a Git working tree and gets a copy without .git is a warning under audit --strict,
+    since a gate may check such a copy only."""
     release, reason, network = checks
-    needs_network = "needs the network; audit --network runs it"
     deselected = set((declaration or {}).get("kit", {}).get("deselect", []))
     for component in check_components(hb, release if reason is None else None):
         implements = component.get("implements", [])
@@ -78,7 +92,8 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
                "does not apply to the repository" if not applies(component["applies_to"], declaration) else
                reason if reason is not None else
                "the rules it checks do not apply to the repository" if implements and set(implements) <= outside
-               else needs_network if component.get("network") and not network
+               else NEEDS_NETWORK if component.get("network") and not network
+               else NEEDS_GIT if component.get("git") and not in_working_tree(repo)
                else None)
         must = [rule for rule in implements if rule in hb.rules and hb.rules[rule].level == "MUST"
                 and rule not in outside]
@@ -87,8 +102,10 @@ def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=fr
                 rules=", ".join(must), repository=name)
         if why:
             result["checks"].append({"component": component["id"], "status": "skipped", "reason": why})
-            if why in (reason, needs_network):  # it applies here, but this audit did not look
+            if why in (reason, NEEDS_NETWORK, NEEDS_GIT):  # it applies here, but this audit did not look
                 hb.checks_not_run.add(component["id"])
+            if why == NEEDS_GIT and hb.strict:
+                say(hb.findings, "warning", name, "check_needs_git", check=component["id"])
         else:
             component = {**component, "options": repository_options(hb, component.get("options", {}), declaration)}
             result["checks"].append(run_check(hb, release, repo, name, component, silenced, explained))

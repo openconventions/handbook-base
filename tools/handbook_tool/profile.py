@@ -539,7 +539,7 @@ class Handbook(ProfileChecks, Rendering):
                     f.error(where, f"order of option {name} does not list exactly its allowed values",
                             f"List every value of options.{name}.enum once in options.{name}.order in {where}, "
                             "from the loosest to the strictest.")
-            check_only = [key for key in ("requirements", "network", "level", "aspects") if key in meta]
+            check_only = [key for key in ("requirements", "network", "git", "level", "aspects") if key in meta]
             if check_only and meta["kind"] != "check":
                 f.error(where, f"{', '.join(check_only)}: only a component of kind check has them",
                         f"Remove {', '.join(check_only)} from {where}.")

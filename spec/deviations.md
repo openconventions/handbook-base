@@ -193,7 +193,8 @@ the missing or differing release, the invalid `repository.toml`, the other `hand
 unknown or disallowed parameter, the looser value of one that only `SHOULD` rules use and the other
 value of one without `order`, the broken link, the kit target outside the repository, the check
 that could not run or misbehaved and the errors of a check that implements no rule; the other
-warnings stay warnings.
+warnings stay warnings. It also makes one note a warning: a check that needs a Git working tree was
+skipped, because the folder is none ([checks](kit.md#checks)).
 
 ### Threat model
 

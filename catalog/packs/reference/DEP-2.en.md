@@ -11,6 +11,18 @@ rule = "DEP-2"
   such as `# v4.2.1`, gets dated updates; one with
   `# v4` gets only such moved tags and majors. A tag on Docker Hub that is pushed again more often
   than the waiting time lasts gets no update of its digest, because each push starts the time anew.
+- Renovate opens security pull requests for the packages of programming languages, not for container
+  images and not for nixpkgs. A fixed image is a routine update for it and waits like one. For a
+  moving tag without a digest, such as `postgres:18`, it proposes no fix at all: the host keeps the
+  image it once pulled, with every flaw found since, and nothing shows it.
+- Three remedies help, alone or together; none is required. The full version, such as `app:4.2.1`,
+  brings the application's own releases, but not a rebuild of the same version on a repaired base. A
+  digest behind the tag, such as `postgres:18@sha256:…`, brings rebuilds too, unless the tag is
+  pushed again more often than the waiting time lasts. A fixed routine (`{{update_schedule}}`) pulls
+  the images, compares them with those the containers run and replaces what is older. An urgent fix
+  waits for none of them: the publisher's notice starts the update.
+- A flake input that follows a branch, such as nixpkgs, moves only with the lockfile maintenance. It
+  runs monthly, and weekly with the kit's `renovate.json` for the kind `infra`.
 - A repository that steers live systems switches automatic merging off for everything, with a
   package rule for `"*"` that sets `"automerge": false`. The kit's `renovate.json` has it for the
   kind `infra`; a repository of another kind that steers one adds it. Where only one update needs

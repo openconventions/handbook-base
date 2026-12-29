@@ -85,8 +85,9 @@ Only with the operator's answers, running `check . --json` after each change:
 - Own checks of kind `check`: list the Python packages a check needs in `requirements` and install
   them into the Python that runs the audit (a virtual environment or `python3.withPackages`, not
   `PYTHONPATH`); a check that needs the network says `network = true` and runs only with `audit
-  --network`; findings name their rule in `rule`, and an error about a `SHOULD` rule counts only
-  with `level = "error"` in the component (checks in kit).
+  --network`; one that needs a Git working tree says `git = true`; findings name their rule in
+  `rule`, and an error about a `SHOULD` rule counts only with `level = "error"` in the component
+  (checks in kit).
 - Deviations of the whole organisation in `exceptions.toml`: an exception for a `MUST` rule, and for
   a `SHOULD` rule only a lasting departure as an explanation (with `checks` for the checks whose
   findings about it belong to it); an exception for a `SHOULD` rule counts as well. Each has `rule`,
@@ -136,9 +137,9 @@ a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renov
 - The `renovate.json` it writes extends the preset of the handbook release on GitHub, `github>` plus
   `release` of `handbook.toml`, at the tag `v<VERSION>`; so the handbook repository commits its
   `dist/` and tags each release `v<VERSION>`. For the kind `infra`, it switches automatic merging
-  off; add that rule by hand in a repository of another kind that steers live systems. On another
-  platform, replace the component `renovate-config` with an own one, because Renovate raises the tag
-  only of a `github>` preset.
+  off and runs the lock file maintenance weekly; add both by hand in a repository of another kind
+  that steers live systems. On another platform, replace the component `renovate-config` with an own
+  one, because Renovate raises the tag only of a `github>` preset.
 - With `ci_runs = "releases-and-updates"`, the check workflow runs only for the update service's
   branches, version tags and on demand; `check_on` sets other triggers. Then consider
   `rebase_when = "conflicted"`, so a red branch of the service is not rebuilt on every change of
@@ -152,7 +153,8 @@ a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renov
   `scripts/check` with the repository's real gate. `apply` never changes a file that exists: an
   existing `flake.nix` takes the `shellHook` of the kit by hand, which repairs a hooks path whose
   folder is gone, an existing `renovate.json` of a public repository `"fetchChangeLogs": "off"`, and
-  one of the kind `infra` the package rule for `"*"` with `"automerge": false`.
+  one of the kind `infra` the package rule for `"*"` with `"automerge": false` and the weekly
+  `lockFileMaintenance`.
 
 ## The handbook repository follows its own release
 
@@ -262,8 +264,9 @@ rule is unmet or a vendored release cannot be trusted (`spec/deviations.md`); `-
 advice into errors for a hard gate in CI, and `--all` says the repositories given are all of the
 organisation's. It also runs the checks of its own handbook release for each repository, never code
 of the repository. `--no-checks` runs none of them, and those that need the network run only with
-`--network`; the summary says how many did not run. A
-check that fails to run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook
+`--network`; the summary says how many did not run. One that needs Git does not run on a copy
+without `.git` ([gates that check a copy](../../../docs/reference-tool.md#gates-that-check-a-copy)).
+A check that fails to run is an error at the repository, which you fix in `kit/x-<id>/` of the handbook
 repository (run it by hand: `python3 dist/kit/<id>/check.py ../website`), or, when its `requirements`
 are missing, in the Python that runs the audit.
 

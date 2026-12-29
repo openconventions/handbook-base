@@ -21,6 +21,24 @@ wer eines kennt, findet sich im nächsten zurecht:
   sie haben; so liegen bei einem Wechsel alte und neue Daten nebeneinander.
 - `docs/naming.md` führt die verwendeten Wörter, und das Prüftor vergleicht die Compose-Dateien
   damit.
+- Kein Login-Konto eines Menschen hat die numerische Benutzer-ID eines Benutzers in einem Container.
+  Es könnte ohne `sudo` dessen eingebundene Daten lesen und, bei gleicher Gruppen-ID, in
+  `/proc/<pid>/environ` dessen Geheimnisse.
+- Ein Socket oder Port, der Befehle ohne Anmeldung annimmt, etwa FastCGI oder eine Admin-API, ist
+  nur im eigenen Projekt erreichbar, nie über ein Netzwerk, das sich mehrere Projekte teilen.
+
+`docs/security.md` sagt in wenigen Schritten, was in drei Fällen zu tun ist:
+
+- Ein Host ist kompromittiert: vom Netz nehmen, aus dem Repository neu aufbauen, eine Sicherung von
+  vor dem Einbruch einspielen und jedes Geheimnis ersetzen, das er lesen konnte.
+- Der Schlüssel eines Operators ist kompromittiert: zuerst seinen Zugang zu den Hosts und zur
+  Git-Plattform schließen. Dann ihn aus den Empfängern entfernen und den verschlüsselten Dateien
+  einen neuen Datenschlüssel und jedem Geheimnis darin einen neuen Wert geben. Den Empfänger nur zu
+  entfernen widerruft nichts: Der alte Schlüssel öffnet die früheren Commits weiter, und der
+  Datenschlüssel darin die späteren.
+- Ein Operator geht: seine Konten auf den Hosts, bei Dienstleistern und auf der Git-Plattform am
+  selben Tag schließen und seinen Schlüssel und die Geheimnisse, die er kannte, wie kompromittierte
+  behandeln.
 
 Hosts dürfen sich in dem unterscheiden, was sie brauchen, etwa im Werkzeug für die Sicherungen oder
 im Netzwerk; Aufbau und Namen bleiben.

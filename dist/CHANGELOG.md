@@ -6,11 +6,69 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
+Security in daily operation: updates that nobody proposes, backups that count, and what to do when a
+host or a key is compromised. It follows 0.10.0 so soon because a check of the kit reported as
+passed what it had not looked at.
+
+### Migration
+
+- **Gates that audit a copy without `.git`.** `no-secret-files` never looked at anything there, nor
+  in a copy in an ignored folder, and the audit reported it as passed. It is now skipped, and
+  `audit --strict` warns; the gate still passes. Let it audit the repository itself
+  ([how](https://github.com/openconventions/handbook-base/blob/v0.11.0/docs/reference-tool.md#gates-that-check-a-copy)).
+- **A `.git` that leads to no repository**, such as an empty one or the file of a linked worktree in
+  a container, is now always an error of `no-secret-files`; before, some passed. Repair it, or leave
+  it out of the copy.
+- **Repositories of the kind `infra`.** `apply` changes no file that exists. Add
+  `"lockFileMaintenance": {"schedule": ["* 0-3 * * 1"]}` to `renovate.json`, and to the
+  `permissions` of `.claude/settings.json`
+  `"ask": ["Bash(ssh *)", "Bash(scp *)", "Bash(rsync *)"]`. No check asks for either.
+- **Security fixes (DEP-2).** Look for images with a moving tag and no digest, such as
+  `postgres:18`: no pull request ever comes for their fixes. The full version brings the releases of
+  the application, a digest behind the tag (`postgres:18@sha256:…`) also rebuilds, and a fixed
+  routine that pulls and compares does without either. None of them is required.
+- **Backups (ENV-4).** Check that one copy is out of reach of the host, when a restore was last
+  rehearsed, and that a missing backup raises an alert.
+- **Repositories `infra` (ENV-2, pack `reference`).** Compare `docs/security.md`, the user IDs of
+  login accounts and the sockets without a login with the text. An account that shares its ID with a
+  container's user can get another one, or the container runs as another user; a repository that
+  does neither says why.
+- **Renovate that you run yourself** should be 44.61.3 or later (the command-line tool and the image
+  `renovate/renovate`), Mend Renovate CE and EE 15.5.0, not 44.20 as the notes of 0.10.0 say: in an
+  older one, the box that rebases a pull request also skips the waiting time for new releases
+  ([GHSA-2frq-pm48-6j4h](https://github.com/renovatebot/renovate/security/advisories/GHSA-2frq-pm48-6j4h)).
+- Only an explanation or exception of DEP-2 or ENV-4 that records a `revision` asks for a review.
+
 ### Added
 
+- A check of the kit may say `git = true`: the audit skips it for a folder that is no Git working
+  tree, or that a repository above ignores, and says so.
+- `renovate-config` runs the lock file maintenance weekly instead of monthly for the kind `infra`,
+  because a flake input that follows a branch, such as nixpkgs, gets its security fixes only there.
+- `claude-settings` asks before `ssh`, `scp` and `rsync` in a repository of the kind `infra`.
 - ENV-2 has a text of the pack `reference`: the layout of a repository `infra` with NixOS hosts and
   Compose projects, and the names of its containers and data folders. An organisation that does it
   another way says so in its amendment.
+- ENV-2, pack `reference`: what `docs/security.md` of a repository `infra` covers (a compromised
+  host, a compromised key, an operator who leaves), user IDs of people and containers, and sockets
+  that take commands without a login.
+
+### Changed
+
+- DEP-2 (revision 2): the fix of a flaw that is critical or already exploited, in something
+  reachable from the internet, runs in production within three days, every other one with the next
+  routine updates. Someone subscribes to the security notices of what the update service has no
+  database for, such as images. The text of the pack `reference` says what Renovate does not see.
+- ENV-4 (revision 4): one copy of a backup is out of reach of its host, restoring is rehearsed once
+  a year, and a backup that does not happen raises an alert.
+- `hooks-path` notes when there is no Git repository to ask for `core.hooksPath`.
+
+### Security
+
+- `no-secret-files` read as passed where it could not look at anything, so a gate on a copy without
+  `.git` seemed to check for committed keys and did not.
 
 ## [0.10.0] - 2026-12-28
 

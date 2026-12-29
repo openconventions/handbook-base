@@ -18,9 +18,9 @@ Release-Notes.
 
 ## Why
 
-Kleine, regelmäßige Updates lassen sich leichter prüfen als seltene, große Sprünge, und
-Sicherheitskorrekturen kommen an, ohne dass jemand danach Ausschau halten muss. Ein Pin, den der
-Dienst nicht sieht, etwa eine Action in einem Workflow, veraltet unbemerkt.
+Kleine, regelmäßige Updates lassen sich leichter prüfen als seltene, große Sprünge, und die meisten
+Sicherheitskorrekturen kommen an, ohne dass jemand danach Ausschau halten muss; die übrigen nennt
+DEP-2. Ein Pin, den der Dienst nicht sieht, etwa eine Action in einem Workflow, veraltet unbemerkt.
 
 ## Example
 
