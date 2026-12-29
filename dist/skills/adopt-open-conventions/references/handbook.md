@@ -137,9 +137,9 @@ a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renov
 - The `renovate.json` it writes extends the preset of the handbook release on GitHub, `github>` plus
   `release` of `handbook.toml`, at the tag `v<VERSION>`; so the handbook repository commits its
   `dist/` and tags each release `v<VERSION>`. For the kind `infra`, it switches automatic merging
-  off; add that rule by hand in a repository of another kind that steers live systems. On another
-  platform, replace the component `renovate-config` with an own one, because Renovate raises the tag
-  only of a `github>` preset.
+  off and runs the lock file maintenance weekly; add both by hand in a repository of another kind
+  that steers live systems. On another platform, replace the component `renovate-config` with an own
+  one, because Renovate raises the tag only of a `github>` preset.
 - With `ci_runs = "releases-and-updates"`, the check workflow runs only for the update service's
   branches, version tags and on demand; `check_on` sets other triggers. Then consider
   `rebase_when = "conflicted"`, so a red branch of the service is not rebuilt on every change of
@@ -153,7 +153,8 @@ a component also its check (`hooks-path` with `nix-flake` or `git-hooks`, `renov
   `scripts/check` with the repository's real gate. `apply` never changes a file that exists: an
   existing `flake.nix` takes the `shellHook` of the kit by hand, which repairs a hooks path whose
   folder is gone, an existing `renovate.json` of a public repository `"fetchChangeLogs": "off"`, and
-  one of the kind `infra` the package rule for `"*"` with `"automerge": false`.
+  one of the kind `infra` the package rule for `"*"` with `"automerge": false` and the weekly
+  `lockFileMaintenance`.
 
 ## The handbook repository follows its own release
 

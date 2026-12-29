@@ -12,11 +12,18 @@ All notable changes to this repository are documented here. The format follows
   the audit reported it as passed. It is now skipped, and `audit --strict` warns; the gate still
   passes. Let it audit the repository itself
   ([how](docs/reference-tool.md#gates-that-check-a-copy)).
+- **Repositories of the kind `infra`.** `apply` changes no file that exists. Add
+  `"lockFileMaintenance": {"schedule": ["* 0-3 * * 1"]}` to `renovate.json` and
+  `"ask": ["Bash(ssh *)", "Bash(scp *)", "Bash(rsync *)"]` to the `permissions` of
+  `.claude/settings.json`. No check asks for either.
 
 ### Added
 
 - A check of the kit may say `git = true`: the audit skips it for a folder that is no Git working
   tree and says so.
+- `renovate-config` runs the lock file maintenance weekly instead of monthly for the kind `infra`,
+  because a flake input that follows a branch, such as nixpkgs, gets its security fixes only there.
+- `claude-settings` asks before `ssh`, `scp` and `rsync` in a repository of the kind `infra`.
 - ENV-2 has a text of the pack `reference`: the layout of a repository `infra` with NixOS hosts and
   Compose projects, and the names of its containers and data folders. An organisation that does it
   another way says so in its amendment.

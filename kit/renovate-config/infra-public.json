@@ -2,6 +2,10 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>{{release_name}}//{{release_dir}}kit/renovate-preset/default#v{{release_version}}"],
   "fetchChangeLogs": "off",
+  "lockFileMaintenance": {
+    "description": "An input of flake.lock that follows a branch, such as nixpkgs, gets its security fixes only here: weekly instead of monthly (DEP-2).",
+    "schedule": ["* 0-3 * * 1"]
+  },
   "packageRules": [
     {
       "description": "This repository steers live systems: every update is merged by hand after a review (DEP-2, WORK-3).",

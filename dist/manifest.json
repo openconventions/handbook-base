@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "c38ba261edbf71ce5085faaf60ad47776275da2beaa3c419723c733496fbed80",
-      "bytes": 42967
+      "sha256": "39eb2d742b89a68b59369b0169748a17eba16d6b6b4f38d64f9ddcfdceb3e0d9",
+      "bytes": 43557
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -230,12 +230,12 @@
       "bytes": 237
     },
     "catalog/packs/reference/SEC-1.de.md": {
-      "sha256": "d9b6da5dd06a029127df3bf97b1040777f7a6b082d308616f3708b1d5fc0c2f6",
-      "bytes": 863
+      "sha256": "5f7c1e8435fdf8f606421a5ee8f49b9f8531900c06a20723540189b2cf30d43e",
+      "bytes": 1000
     },
     "catalog/packs/reference/SEC-1.en.md": {
-      "sha256": "bf9a0f4c22bc27f87cd3201a429134ec5b74b37544117a4dd25386d073b4e354",
-      "bytes": 770
+      "sha256": "610c6e795c957785a783a26840d1101f682c016f63265d66fff20efe3f341418",
+      "bytes": 894
     },
     "catalog/packs/reference/SEC-2.de.md": {
       "sha256": "9c43aff6b0f8c9c1387c20750bd94390c33b4930b6a814003384736ed7008d02",
@@ -890,8 +890,12 @@
       "bytes": 473
     },
     "kit/claude-settings/component.toml": {
-      "sha256": "b1e22478db14cd4d3bce74405c1322e9f55b1dd927ad9ce6b13640f3c8d9aab7",
-      "bytes": 1060
+      "sha256": "365ab659b7ec3f7084737ae479ae62f8ab1b8a36648ed6bccffe22d225738711",
+      "bytes": 1363
+    },
+    "kit/claude-settings/infra.json": {
+      "sha256": "93ed418a57433b2ee484161e4b4955ac1a62124063f8f2570b1094da1f6c0cc8",
+      "bytes": 3280
     },
     "kit/claude-settings/settings.json": {
       "sha256": "9192e7f5a4b9816bf44b4406da5263fcdf90876c95595599b2fe93f7b35af99d",
@@ -990,16 +994,16 @@
       "bytes": 501
     },
     "kit/renovate-config/component.toml": {
-      "sha256": "714644f752633c562e0a3304d033da8a449fa64d03fdc69f6e2cf39ee630ad58",
-      "bytes": 1903
+      "sha256": "986ae0f4b5be165b02c0bc1fab559e2490aebcd6661d5c2b59edff9059b6940c",
+      "bytes": 2042
     },
     "kit/renovate-config/infra-public.json": {
-      "sha256": "3fc8b39650ffed18005d7cdccdd9cab5917a9a945f85b68c9716624a6a64a086",
-      "bytes": 424
+      "sha256": "1e3c98dab016fcf345640df9acf9bab0a7eeb77afbbb6b5af4711c4140e27feb",
+      "bytes": 643
     },
     "kit/renovate-config/infra.json": {
-      "sha256": "48451609ef487d825a06750acb9f5da0ca339a16731327ba5850954a4c3a71df",
-      "bytes": 396
+      "sha256": "4edd46168f3b21653a783782c7b6abed0a0c8c81388b379f8e511ef92a41ba6d",
+      "bytes": 615
     },
     "kit/renovate-config/public.json": {
       "sha256": "4a9734475484205b33908be1db3c07df2b9e6328d6f95c8152dfc5a0d0399cfe",
@@ -1106,8 +1110,8 @@
       "bytes": 5836
     },
     "skills/adopt-open-conventions/references/handbook.md": {
-      "sha256": "30d48ebfd80c3955f2b7aaf3c19e5fd92b3956c6bfee941e3f2359bfd4a4d08e",
-      "bytes": 17839
+      "sha256": "6edce672aa62a099a3bc78a527f9f690d0252e2a113d9cec6fe3905c03f07479",
+      "bytes": 17915
     },
     "skills/adopt-open-conventions/references/migrate.md": {
       "sha256": "2e5181128b218b307d8c20698330ae9d776aa6103c7c5e1af3467bae46e37580",
@@ -1146,8 +1150,8 @@
       "bytes": 13529
     },
     "spec/kit.md": {
-      "sha256": "d6d6e14b1f5f68254d9cf643682b04584d5963d3411361bd098937bcf2134899",
-      "bytes": 31019
+      "sha256": "7733eff0766f37da0c3d0130616bd56e68958081f0fd5e8cdbc0f71237167dc7",
+      "bytes": 31122
     },
     "spec/profiles.md": {
       "sha256": "e7124a30f0f5722ea26d8b5004f75de93d6a808d90c161c7e4cb13c088aa2008",

@@ -403,14 +403,19 @@ class RenovateTest(unittest.TestCase):
         kinds = 'kind = [{}]\nvisibility = "{}"\n'
         plain = json.loads((self.repository("app", kinds.format('"code"', "private")) / "renovate.json").read_text())
         self.assertNotIn("packageRules", plain)
+        self.assertNotIn("lockFileMaintenance", plain)
         for visibility in ("private", "public"):
             repo = self.repository(f"hosts-{visibility}", kinds.format('"infra", "code"', visibility))
             config = json.loads((repo / "renovate.json").read_text())
             [rule] = config["packageRules"]
             self.assertEqual((rule["matchPackageNames"], rule["automerge"]), (["*"], False))
+            self.assertEqual(config["lockFileMaintenance"]["schedule"], ["* 0-3 * * 1"])
             self.assertEqual("fetchChangeLogs" in config, visibility == "public")
             self.assertEqual(self.audit(repo), [])
         repo = self.org.repos / "hosts-private"
+        settings, hosts = (json.loads((self.org.repos / name / ".claude/settings.json").read_text())["permissions"]
+                           for name in ("app", "hosts-private"))
+        self.assertEqual(hosts, {**settings, "ask": ["Bash(ssh *)", "Bash(scp *)", "Bash(rsync *)"]})
         later = {"matchPackageNames": ["example"], "automerge": True}
         for wrong in (plain, {**plain, "automerge": False}, {**config, "packageRules": [rule, later]},
                       {**config, "packageRules": [{**rule, "matchManagers": ["npm"]}]}):

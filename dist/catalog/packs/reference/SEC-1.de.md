@@ -10,6 +10,7 @@ Die `.claude/settings.json` des Kits sperrt den eigenen Werkzeugen von Claude Co
 und Schlüssel, außer Vorlagen wie `.env.example`, die privaten Schlüssel in `~/.ssh/` und die von
 SOPS sowie das Entschlüsseln mit `sops` oder `age`; die SSH-Konfiguration und öffentliche Schlüssel
 bleiben lesbar, außer in `~/.ssh/` einem mit Zusatz im Namen, etwa `id_ed25519_work.pub`. Für eine
-Shell, andere Programme oder KI-Agenten gilt sie nicht. Die `.gitignore` des Kits hält
-`.env`-Dateien aus Git heraus. Ein Repository mit eigener Einstellungsdatei ergänzt die Regeln des
-Kits dort von Hand.
+Shell, andere Programme oder KI-Agenten gilt sie nicht. In einem Repository der Art `infra` fragt
+sie außerdem vor `ssh`, `scp` und `rsync` nach: eine Leitplanke gegen Versehen, keine Grenze. Die
+`.gitignore` des Kits hält `.env`-Dateien aus Git heraus. Ein Repository mit eigener
+Einstellungsdatei ergänzt die Regeln des Kits dort von Hand.
