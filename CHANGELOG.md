@@ -8,15 +8,19 @@ All notable changes to this repository are documented here. The format follows
 
 ## [0.11.0] - 2026-12-29
 
-Security in daily operation: updates that nobody proposes, backups that count, and what to do when
-a host or a key is compromised.
+Security in daily operation: updates that nobody proposes, backups that count, and what to do when a
+host or a key is compromised. It follows 0.10.0 so soon because a check of the kit reported as
+passed what it had not looked at.
 
 ### Migration
 
-- **Gates that audit a copy without `.git`.** `no-secret-files` never looked at anything there, and
-  the audit reported it as passed. It is now skipped, and `audit --strict` warns; the gate still
-  passes. Let it audit the repository itself
-  ([how](docs/reference-tool.md#gates-that-check-a-copy)).
+- **Gates that audit a copy without `.git`.** `no-secret-files` never looked at anything there, nor
+  in a copy in an ignored folder, and the audit reported it as passed. It is now skipped, and
+  `audit --strict` warns; the gate still passes. Let it audit the repository itself
+  ([how](https://github.com/openconventions/handbook-base/blob/v0.11.0/docs/reference-tool.md#gates-that-check-a-copy)).
+- **A `.git` that leads to no repository**, such as an empty one or the file of a linked worktree in
+  a container, is now always an error of `no-secret-files`; before, some passed. Repair it, or leave
+  it out of the copy.
 - **Repositories of the kind `infra`.** `apply` changes no file that exists. Add
   `"lockFileMaintenance": {"schedule": ["* 0-3 * * 1"]}` to `renovate.json`, and to the
   `permissions` of `.claude/settings.json`
@@ -35,7 +39,7 @@ a host or a key is compromised.
 ### Added
 
 - A check of the kit may say `git = true`: the audit skips it for a folder that is no Git working
-  tree and says so.
+  tree, or that a repository above ignores, and says so.
 - `renovate-config` runs the lock file maintenance weekly instead of monthly for the kind `infra`,
   because a flake input that follows a branch, such as nixpkgs, gets its security fixes only there.
 - `claude-settings` asks before `ssh`, `scp` and `rsync` in a repository of the kind `infra`.

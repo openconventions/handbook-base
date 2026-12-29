@@ -51,7 +51,7 @@ path = "{{skills_dir}}/review-deviations/SKILL.md"
 | `executable` | no | Sources that are executable, such as hooks and scripts. |
 | `requirements` | no, only for a Python check | Python packages the check needs beyond the standard library, each a distribution name with an optional minimum version (`"pyyaml>=6"`), see [checks](#checks). |
 | `network` | no, only for a check | `true` if the check needs the network; the audit runs it only with `audit --network`. |
-| `git` | no, only for a check | `true` if the check needs a Git working tree; the audit skips it for a folder without one, such as a copy without `.git`. |
+| `git` | no, only for a check | `true` if the check needs a Git working tree; the audit skips it for a folder without one, such as a copy without `.git` or one in an ignored folder of a repository. |
 | `level` | no, only for a check | `error` lets the check report errors also about `SHOULD` rules, `warning` never lets it report one; by default an error counts only about a `MUST` rule. |
 | `aspects` | no, only for a check | The aspects its findings carry in `aspect`, such as `gate` and `safety`, which an explanation can name one by one (see [checks](#checks)). |
 
@@ -159,7 +159,9 @@ default = ["Attendees", "Decisions", "Tasks"]
   environment.
 - A check that can say nothing without Git, such as one about what would be committed, says
   `git = true`. For a folder that is no Git working tree, the audit skips it and says so, a warning
-  with `audit --strict`, instead of reporting it as passed.
+  with `audit --strict`, instead of reporting it as passed. A copy in an ignored folder of a
+  repository is none either, because Git lists none of its files. A `.git` of the folder that leads
+  nowhere is no reason to skip: the check runs and says that it could not.
 
 A check finds mistakes of people and agents who follow the handbook in good faith; it is no security
 boundary against someone who controls the repository and wants to deceive it, which review of
@@ -306,7 +308,7 @@ a component (decision 0005 of the project).
 | [`review-deviations`](../kit/review-deviations/) | skill in the [Agent Skills](https://agentskills.io/) format | reference, to `{{skills_dir}}/review-deviations/SKILL.md` | CC0-1.0 | `PRE-1` |
 | [`editorconfig`](../kit/editorconfig/) | config, pack `software`, kind `code`: UTF-8, LF, final newline and space indentation, and every setting `unset` for `external/**` and `vendir.lock.yml`, so editors leave vendored releases as they are; the repository changes the rest as it needs | scaffold, to `.editorconfig` | CC0-1.0 | – |
 | [`agents-entry`](../kit/agents-entry/) | check: `AGENTS.md` tells agents to read `.agents/handbook.md`, and that path resolves | runs in every repository | CC0-1.0 | `AGT-3` |
-| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but the [templates](#templates-of-env-files)), private key (`id_rsa`, `id_ed25519` and the like; `id_*`, `ssh_host_*_key`, `.pem`, `.key`, `.p8`, `.ppk` and `.agekey` files that hold one; and a file of any name that is nothing but one, below a test folder as a note) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked, also only in the index, or waiting to be committed; a working tree Git cannot read makes the check fail to run, and a folder that is none is skipped | runs in every repository | CC0-1.0 | `SEC-1` |
+| [`no-secret-files`](../kit/no-secret-files/) | check: no `.env` file (but the [templates](#templates-of-env-files)), private key (`id_rsa`, `id_ed25519` and the like; `id_*`, `ssh_host_*_key`, `.pem`, `.key`, `.p8`, `.ppk` and `.agekey` files that hold one; and a file of any name that is nothing but one, below a test folder as a note) or key store (`.p12`, `.pfx`, `.jks`, `.keystore`) is tracked, also only in the index, or waiting to be committed; a working tree Git cannot read, also a `.git` that leads nowhere, makes the check fail to run, and a folder that is none is skipped | runs in every repository | CC0-1.0 | `SEC-1` |
 | [`external-releases`](../kit/external-releases/) | check, pack `software`: every folder in `external/` or filled by `vendir.yml` that holds a `manifest.json` matches it, a release vendored in part (`includePaths`, `excludePaths`) as that part. A folder without a manifest is an error where its `SHA256SUMS` lists one, a warning where `vendir.yml` takes a whole Git source, or its `dist/`, at a release tag, and a note where it takes a part without the manifest, also through `excludePaths`; a folder that `vendir.yml` names and that is missing is a warning; the handbook release is left to the audit | runs in every repository | CC0-1.0 | `CODE-8` |
 
 The pack `reference`:

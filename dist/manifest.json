@@ -6,8 +6,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "77c14a8a2fbcb24f17de5e520dc52b210544409acba2dd31b1d910c40e82c53e",
-      "bytes": 45293
+      "sha256": "17fe263807c7b788ca053ed9b2479e54fd8db95192a2b4490eb85e498be3de5c",
+      "bytes": 45751
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -850,8 +850,8 @@
       "bytes": 6451
     },
     "docs/reference-tool.md": {
-      "sha256": "6f53de6b504b5e09197160fe7f1746155552ffe20c10f86b4808fa198adec4b9",
-      "bytes": 23874
+      "sha256": "34e241ca29aca53dc22ae25c3ef1271530e8458c63966fff7ed438011a79ba51",
+      "bytes": 24065
     },
     "docs/translations.md": {
       "sha256": "effdf3f93786e5cf8b194b82de6ab804ba60d2f0e3bfdd6536eefb43c93aa260",
@@ -986,8 +986,8 @@
       "bytes": 2226
     },
     "kit/no-secret-files/check.py": {
-      "sha256": "d4ee3f8d9db0ce9c27a854bcaeb4675bfc7a0950380e7eb1b5cd8d1ff1475213",
-      "bytes": 14614
+      "sha256": "3d90f8747a2e048740bab1a565ce7cbec8b359652ae0d9fb50de44195f0e910f",
+      "bytes": 15207
     },
     "kit/no-secret-files/component.toml": {
       "sha256": "a3008716f1302973ad63568d7bf8983f8a04782d30f1b3115e225566be8182da",
@@ -1150,8 +1150,8 @@
       "bytes": 13529
     },
     "spec/kit.md": {
-      "sha256": "7733eff0766f37da0c3d0130616bd56e68958081f0fd5e8cdbc0f71237167dc7",
-      "bytes": 31122
+      "sha256": "c6b6159aac022b71d1f7bed9e20db78a100e151be7c4d6aa84ee211d24627c6e",
+      "bytes": 31409
     },
     "spec/profiles.md": {
       "sha256": "e7124a30f0f5722ea26d8b5004f75de93d6a808d90c161c7e4cb13c088aa2008",
@@ -1222,8 +1222,8 @@
       "bytes": 21269
     },
     "tools/handbook_tool/runner.py": {
-      "sha256": "b8516e00695727a6c69992dc7aa3b7f92eed7cd85bce05fbf17ee60e594b602b",
-      "bytes": 17524
+      "sha256": "8507ee0dab9d60812af7093cf24a82803cf0b3ea9da09d914ff812a7eafb76ca",
+      "bytes": 17498
     },
     "tools/handbook_tool/text.py": {
       "sha256": "477351b2d3e4a2f936065b48d85535c2a2ab23fb3852d8ad8ba5061cf9b34898",

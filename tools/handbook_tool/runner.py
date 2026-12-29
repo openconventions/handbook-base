@@ -14,9 +14,10 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from .base import CHECK_ENVIRONMENT, KIT_FILE, REPOSITORY_FILE, TOOL_ROOT, Findings
-from .files import applies, load_schemas, read_file, safe_path
+from .files import applies, load_schemas, safe_path
 from .labels import advice, english, say
 from .profile import ReleaseHandbook
+from .repository import git
 
 CHECK_SECONDS = 60  # the time limit of one check
 CHECK_OUTPUT = 1 << 20  # at most 1 MiB of each output stream of a check
@@ -63,19 +64,14 @@ def check_components(hb, release):
 
 
 def in_working_tree(repo):
-    """Whether the folder lies in a Git working tree, as Git finds one: a .git here or above that leads to
-    a repository. A copy without .git is none, nor one with the .git file of a worktree whose repository is
-    not there, such as in a container."""
-    for folder in (repo, *repo.parents):
-        git = folder / ".git"
-        try:
-            if git.is_file():
-                git = folder / read_file(git).decode("utf-8", "replace").removeprefix("gitdir:").strip()
-            if os.path.lexists(git / "HEAD"):
-                return True
-        except (OSError, ValueError):
-            return True  # unknown: the check itself says what it cannot read
-    return False
+    """Whether a check that needs Git runs on the folder: it has a .git, also one that leads nowhere, for
+    which the check says that it could not run; or it lies in the repository of a .git above, but in no
+    ignored folder such as .cache/, where Git lists no file. Like Git, it passes by a folder .git above that
+    is no repository, such as an empty one."""
+    if os.path.lexists(repo / ".git"):
+        return True
+    above = next((d for d in repo.parents if (d / ".git").is_file() or (d / ".git/HEAD").exists()), None)
+    return above is not None and git(above, "-c", "core.fsmonitor=false", "check-ignore", str(repo)) is None
 
 
 def run_checks(hb, checks, repo, name, declaration, result, silenced, outside=frozenset(), explained=frozenset()):

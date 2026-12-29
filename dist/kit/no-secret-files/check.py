@@ -134,9 +134,12 @@ def git(repo, *args, data=b""):
 
 def candidates(repo):
     """{name: object in the index} of the tracked files and of the untracked ones that .gitignore does not
-    exclude, whose object is None as is that of a link or a submodule; None outside a Git working tree."""
+    exclude, whose object is None as is that of a link or a submodule; None outside a Git working tree and in
+    a folder that one ignores."""
     here = repo.resolve()
-    if shutil.which("git") is None and not any((d / ".git").exists() for d in (here, *here.parents)):
+    root = here if os.path.lexists(here / ".git") else next(
+        (d for d in here.parents if (d / ".git").is_file() or (d / ".git/HEAD").exists()), None)
+    if shutil.which("git") is None and root is None:
         # such as a copy in a build sandbox
         return None
     probe = git(repo, "rev-parse", "--is-inside-work-tree")
@@ -144,11 +147,16 @@ def candidates(repo):
     if probe.returncode == 0 and answer == b"false":  # inside .git or a bare repository
         return None
     if probe.returncode != 0 and "not a git repository" in reason.lower():
-        return None
+        if root is None:
+            return None
+        raise CouldNotRun(f"{root / '.git'} leads to no Git repository, so the files that would be committed are "
+                          "unknown", "Repair it (git worktree repair for a linked worktree), or remove it from a copy.")
     if probe.returncode != 0 or answer != b"true":  # such as "dubious ownership": unknown, never "no tree"
         raise CouldNotRun(f"git cannot read the working tree: {reason or f'exit code {probe.returncode}'}",
                           "Fix the working tree, or mark it as safe with git config --global --add "
                           "safe.directory <path> when it belongs to another user.")
+    if root != here and git(repo, "check-ignore", "-q", ".").returncode == 0:
+        return None  # a copy in an ignored folder of another repository, whose files Git does not list
     found = {}
     for options in (("-o", "--exclude-standard"), ("-s",)):
         done = git(repo, "ls-files", "-z", *options)

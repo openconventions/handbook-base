@@ -107,11 +107,12 @@ class RepositoryTest(Case):
 
     def test_the_secret_check_passes_a_copy_without_git(self):
         check = self.repo / "external/handbook/kit/no-secret-files/check.py"
-        # A Git folder above the temporary one counts too, as it does for Git itself.
-        outside = 2 if any((folder / ".git").exists() for folder in self.repo.resolve().parents) else 0
+        # A repository above the temporary folder counts too, as it does for Git itself; an empty .git is none.
+        outside = 2 if any((folder / ".git/HEAD").exists() for folder in self.repo.resolve().parents) else 0
         for git_folder, code in ((False, outside), (True, 2)):
             if git_folder:
                 (self.repo / ".git").mkdir(exist_ok=True)
+                (self.repo / ".git/HEAD").write_text("ref: refs/heads/main\n")
             for part in (self.repo, self.repo / "external"):
                 done = subprocess.run([sys.executable, "-I", check, part], capture_output=True, text=True,
                                       env={"PATH": ""})

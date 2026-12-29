@@ -313,16 +313,18 @@ The audit runs the [checks](../spec/kit.md#checks) of its own handbook release a
 ### Gates that check a copy
 
 Some gates check a copy of the working tree without `.git`, such as a snapshot for a build sandbox.
-What would be committed is unknown there, so `no-secret-files` does not run: the audit lists it as
-skipped, counts it in its summary and warns with `--strict`. Let such a gate audit the repository
-itself, whose path it notes before it changes into the copy; the tool may be the one in the copy:
+What would be committed is unknown there, as in a copy in an ignored folder of the repository, such
+as `.cache/`, so `no-secret-files` does not run: the audit lists it as skipped, counts it in its
+summary and warns with `--strict`. Let such a gate audit the repository itself, whose path it notes
+before it changes into the copy; the tool may be the one in the copy:
 
 ```sh
 python3 external/handbook/tools/handbook.py audit external/handbook/ "$repository" --strict
 ```
 
 Or run that check alone in the repository, before the copy is made. It needs only Python and Git,
-and exits with 1 when it finds something:
+and exits with 1 when it finds something. A `.git` in the copy that leads nowhere, such as the file
+of a linked worktree, is an error: leave it out of the copy.
 
 ```sh
 python3 external/handbook/kit/no-secret-files/check.py .
