@@ -6,6 +6,11 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
+Security in daily operation: updates that nobody proposes, backups that count, and what to do when
+a host or a key is compromised.
+
 ### Migration
 
 - **Gates that audit a copy without `.git`.** `no-secret-files` never looked at anything there, and

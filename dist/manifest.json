@@ -1,13 +1,13 @@
 {
   "name": "openconventions/handbook-base",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "executable": [
     "tools/handbook.py"
   ],
   "files": {
     "CHANGELOG.md": {
-      "sha256": "7a6761d849a863d0d26bd2319cc971977f1c6d1afa824f7d68864e5909203f32",
-      "bytes": 45135
+      "sha256": "77c14a8a2fbcb24f17de5e520dc52b210544409acba2dd31b1d910c40e82c53e",
+      "bytes": 45293
     },
     "LICENSES/Apache-2.0.txt": {
       "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
@@ -26,7 +26,7 @@
       "bytes": 1186
     },
     "VERSION": {
-      "sha256": "dc24feb5bd35084d8ae32a4eafbec12352707d4662401fcbcc9bbd696cde77a9",
+      "sha256": "795d6bc79574d2aec03ad9cfec404bb95083c9dd210e6521e0d4199772d28d44",
       "bytes": 7
     },
     "catalog/catalog.toml": {
