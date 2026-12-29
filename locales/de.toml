@@ -221,7 +221,7 @@ audit_name_differs_hint = "name = \"{found}\" in {repository}/repository.toml se
 audit_checks_not_run = "{count} Prüfung(en) des Kits sind nicht gelaufen: {checks}; dieser Bericht sagt nichts über das, was sie suchen"
 audit_checks_not_run_hint = "Aus dem Handbuch-Repository prüfen, oder mit einem Handbuch-Release außerhalb der geprüften Repositorys, ohne --no-checks; eine Prüfung, die das Netz braucht, läuft mit --network, eine, die Git braucht, im Repository selbst, nicht in einer Kopie ohne .git."
 audit_check_needs_git = "Prüfung {check} lief nicht: Dieser Ordner ist kein Git-Arbeitsbaum"
-audit_check_needs_git_hint = "Das Repository selbst prüfen, nicht eine Kopie ohne .git (docs/reference-tool.md, Gates that check a copy)."
+audit_check_needs_git_hint = "Dem Audit den Pfad des Repositorys selbst statt dieser Kopie geben; Werkzeug und Release dürfen die der Kopie bleiben."
 audit_check_deselected_must = "wählt den Check {check} ab, darum prüft nichts die MUST-Regel {rules}; Abwählen ist keine Abweichung, die Regel gilt weiter"
 audit_check_deselected_must_hint = "{check} aus kit.deselect in {repository}/repository.toml entfernen, oder {rules} auf andere Weise prüfen."
 audit_foreign_release = "bindet {pinned} ein, nicht {release}"

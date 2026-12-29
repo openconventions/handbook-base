@@ -234,7 +234,7 @@ audit_name_differs_hint = "Set name = \"{found}\" in {repository}/repository.tom
 audit_checks_not_run = "{count} check(s) of the kit did not run: {checks}; this report says nothing about what they look for"
 audit_checks_not_run_hint = "Audit from the handbook repository, or with a handbook release outside the audited repositories, without --no-checks; a check that needs the network runs with --network, one that needs Git on the repository itself, not on a copy without .git."
 audit_check_needs_git = "check {check} did not run: this folder is no Git working tree"
-audit_check_needs_git_hint = "Audit the repository itself, not a copy without .git (docs/reference-tool.md, Gates that check a copy)."
+audit_check_needs_git_hint = "Give the audit the path of the repository itself instead of this copy; the tool and the release may stay those of the copy."
 audit_check_deselected_must = "deselects the check {check}, so nothing checks the MUST rule {rules}; deselecting is no deviation, but the rule still holds"
 audit_check_deselected_must_hint = "Remove {check} from kit.deselect in {repository}/repository.toml, or check {rules} another way."
 audit_foreign_release = "pins {pinned}, not {release}"

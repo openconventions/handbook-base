@@ -1054,12 +1054,12 @@
       "bytes": 377
     },
     "locales/de.toml": {
-      "sha256": "5ab00eff0da7954ba359d67f992e997c2e048283eb63c30306fdb9b644500634",
-      "bytes": 28148
+      "sha256": "c0ebe943009e3a8c06b78cfff331d589ff03c889296083493fec4d18290d00f9",
+      "bytes": 28159
     },
     "locales/en.toml": {
-      "sha256": "276a3851c657b56adb857ae1038548b58e55e7f537ad995ad3bdcab0864ffa2f",
-      "bytes": 27144
+      "sha256": "063e5e702d6fc9e0ac04e8dc5c2c3b2f7486787460d9e0006d483e9b7ca28a91",
+      "bytes": 27164
     },
     "schemas/common/v1/findings.schema.json": {
       "sha256": "3cff79b47fba8d24a3b2d8433b43dbd4d5420be5b55b35d470e333464a05e330",
