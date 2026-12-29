@@ -19,11 +19,13 @@ All notable changes to this repository are documented here. The format follows
 - **Security fixes (DEP-2).** Look for images with a moving tag and no digest, such as
   `postgres:18`: no pull request ever comes for their fixes. Name the full version where the
   application is reachable from the internet, or pull and compare in a fixed routine.
+- **Backups (ENV-4).** Check that one copy is out of reach of the host, when a restore was last
+  rehearsed, and that a missing backup raises an alert.
 - **Renovate that you run yourself** should be 44.61.3 or later, not 44.20 as the notes of 0.10.0
   say: in an older one, the box that rebases a pull request also skips the waiting time for new
   releases
   ([GHSA-2frq-pm48-6j4h](https://github.com/renovatebot/renovate/security/advisories/GHSA-2frq-pm48-6j4h)).
-- Only an explanation or exception of DEP-2 that records a `revision` asks for a review.
+- Only an explanation or exception of DEP-2 or ENV-4 that records a `revision` asks for a review.
 
 ### Added
 
@@ -35,6 +37,9 @@ All notable changes to this repository are documented here. The format follows
 - ENV-2 has a text of the pack `reference`: the layout of a repository `infra` with NixOS hosts and
   Compose projects, and the names of its containers and data folders. An organisation that does it
   another way says so in its amendment.
+- ENV-2, pack `reference`: what `docs/security.md` of a repository `infra` covers (a compromised
+  host, a compromised key, an operator who leaves), user IDs of people and containers, and sockets
+  that take commands without a login.
 
 ### Changed
 
@@ -42,6 +47,8 @@ All notable changes to this repository are documented here. The format follows
   production within three days, every other one with the next routine updates. Someone subscribes to
   the security notices of what the update service has no database for, such as images. The text of
   the pack `reference` says what Renovate does not see.
+- ENV-4 (revision 4): one copy of a backup is out of reach of its host, restoring is rehearsed once
+  a year, and a backup that does not happen raises an alert.
 - `hooks-path` notes when there is no Git repository to ask for `core.hooksPath`.
 
 ### Security
